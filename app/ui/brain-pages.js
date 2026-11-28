@@ -467,8 +467,8 @@ function auto() {
       <small>${[PLANS[brain.provider] ? '' : describe(brain).name, isLocal(brain) ? t('brain.free') : price(brain, brain.model, modelsOf(brain).find((info) => info.id === brain.model)?.pricing)].filter(Boolean).join(' · ')}</small></span>
       <select title=${t('auto.brain')} dir="ltr" ?disabled=${stepsFixed} @change=${choose}>${choosable.map((one) => html`<optgroup label=${PLANS[one.provider] ?? describe(one).name}>${versions.map((version, i) => (version.brain === one
         ? html`<option value=${i} ?selected=${one.id === brain.id && version.model === brain.model}>${version.model.split('/').at(-1)}</option>` : nothing))}</optgroup>`)}</select>
-      ${thinks(brain) ? html`<select title=${t('brain.thinking')} ?disabled=${stepsFixed} @change=${(/** @type {Event} */ e) => setStep(level, { effort: /** @type {Effort} */ (valueOf(e)) || undefined }).catch(showError)}>
-        ${['', ...EFFORTS].map((one) => html`<option value=${one} ?selected=${effort === one}>${t(one ? `brain.thinking.${one}` : 'auto.name')}</option>`)}</select>` : nothing}</li>`
+      <select title=${t('brain.thinking')} ?disabled=${stepsFixed} @change=${(/** @type {Event} */ e) => setStep(level, { effort: /** @type {Effort} */ (valueOf(e)) || undefined }).catch(showError)}>
+        ${['', ...EFFORTS].map((one) => html`<option value=${one} ?selected=${effort === one}>${t(one ? `brain.thinking.${one}` : 'auto.name')}</option>`)}</select></li>`
   }
   const here = (/** @type {unknown} */ icon, /** @type {string} */ kind) => html`<li><span class="item-icon">${icon}</span><span class="item-text"><strong>${t(`auto.${kind}`)}</strong>
     <small><bdi dir="ltr">${describe(/** @type {BrainConfig} */ (near)).name}</bdi></small></span><span class="brain-price">${t('brain.free')}</span></li>`
@@ -489,9 +489,6 @@ function auto() {
 
 /** The versions a brain's service lists, once asked. @param {BrainConfig} brain */
 const modelsOf = (brain) => app.models.value[brain.id] ?? []
-
-/** Whether how much a brain thinks can be set: Copilot's program decides it itself, Claude Code and Antigravity take it (D414). @param {BrainConfig} brain */
-const thinks = (brain) => brain.provider !== 'copilot'
 
 /**
  * Auto's steps here (D773): the brains it may set a step to, those in the cloud then those on this device or this computer,
@@ -553,7 +550,7 @@ function page(brain, closed) {
         <div class="list brains" role="radiogroup" aria-labelledby="brain-version">${shown.map(version)}${shown.includes(brain.model) ? nothing : version(brain.model, shown.length)}</div>` : nothing}
       ${plan ? nothing : html`<input class="model-input" aria-labelledby="brain-version" title=${t('brain.model')} list=${`models-${brain.id}`} .value=${live(brain.model)} dir="ltr" @change=${(/** @type {Event} */ e) => setVersion(brain.id, valueOf(e).trim())}>
       <datalist id=${`models-${brain.id}`}>${models.map((model) => html`<option value=${model.id}>${model.name ?? ''}</option>`)}</datalist>`}
-      ${!closed && thinks(brain) && (effective.value.settings.hurried || brain.effort) ? html`<label for="brain-effort">${t('brain.thinking')}<select id="brain-effort" @change=${(/** @type {Event} */ e) => setEffort(brain.id, valueOf(e)).catch(showError)}>
+      ${!closed && (effective.value.settings.hurried || brain.effort) ? html`<label for="brain-effort">${t('brain.thinking')}<select id="brain-effort" @change=${(/** @type {Event} */ e) => setEffort(brain.id, valueOf(e)).catch(showError)}>
         ${['', 'low', 'medium', 'high'].map((effort) => html`<option value=${effort} ?selected=${(brain.effort ?? '') === effort}>${t(effort ? `brain.thinking.${effort}` : 'auto.name')}</option>`)}</select></label>` : nothing}
     </section>`}
     ${closed || !placeable(brain) ? nothing : html`<section>${where(brain, (projects) => keepBrain(brain.id, projects).catch(showError))}</section>`}

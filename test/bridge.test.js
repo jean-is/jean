@@ -423,6 +423,16 @@ describe('Copilot through the bridge (D262)', { skip: process.platform === 'win3
     await assert.rejects(step([{ role: 'user', content: 'over the limit' }]), { code: 'rate_limit', message: /premium request quota/ })
   })
 
+  test('Copilot thinks as much as Jean asks, its session’s Reasoning Effort, whichever model it runs (D414)', async () => {
+    const ask = async (/** @type {import('../app/core/types.js').Effort | undefined} */ effort) => {
+      let text = ''
+      for await (const event of llm.streamChat({ brain, apiKey: KEY, system: 'You are Jean, briefly.', messages: [{ role: 'user', content: 'how hard?' }], effort })) if (event.type === 'text') text += event.delta
+      return text
+    }
+    assert.equal(await ask('high'), 'Thinking high', 'Copilot’s notice of the tools it left out, before, is no answer')
+    assert.equal(await ask(undefined), 'Thinking medium', 'asked none, its own')
+  })
+
   test('beyond eight conversations, one whose call waits for Jean’s result keeps its Copilot', async () => {
     const weather = { name: 'weather', description: 'The weather in a city', parameters: { type: 'object', properties: { city: { type: 'string' } } } }
     /** @type {any[]} */

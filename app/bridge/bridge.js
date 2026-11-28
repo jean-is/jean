@@ -1035,7 +1035,7 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
    * flags, its model one of them. Antigravity (D756): Jean's prompt as the folder's custom agent, which lists no tools of its
    * own, Jean's coming over MCP, which needs a process for each session; its model chosen once the session is open; any
    * action of its own it asks to take refused. A step goes on until its turn ends, or until it has called Jean's tools and
-   * the calls it announced have come. Antigravity thinks as much as Jean asks when its session offers that level (D414).
+   * the calls it announced have come. Each thinks as much as Jean asks when its session offers that level (D414).
    * @param {Speaker} agent @param {string} model @param {string} system @param {object[]} tools @param {string} [effort] one of EFFORTS
    */
   async function speaker(agent, model, system, tools, effort) {
@@ -1284,8 +1284,8 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
     if (last?.role !== 'user') return res.writeHead(400).end()
     const system = [body.system ?? []].flat().map((part) => part?.text ?? String(part)).join('\n\n')
     const tools = (body.tools ?? []).map((/** @type {any} */ tool) => (tool.type?.startsWith('web_search') ? SEARCH : { name: tool.name, description: tool.description, inputSchema: tool.input_schema }))
-    // How much Claude Code or Antigravity thinks is set as its process starts: a request asking another level starts one afresh (D414).
-    const effort = agent !== 'copilot' && EFFORTS.includes(body.output_config?.effort) ? String(body.output_config.effort) : undefined
+    // How much a plan's program thinks is set as its process starts: a request asking another level starts one afresh (D414).
+    const effort = EFFORTS.includes(body.output_config?.effort) ? String(body.output_config.effort) : undefined
     const mark = (/** @type {Turn[]} */ upTo) => digest(JSON.stringify([agent, body.model, effort, system, tools, upTo.filter((turn) => turn.role === 'user')])).toString('hex')
     const results = last.content.filter((block) => block.type === 'tool_result')
     // Its process goes on when this request brings exactly what it waits for: the results of its calls, or the next message.
