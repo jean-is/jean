@@ -205,7 +205,7 @@ Later, in no order: jean-cli on npm, its `plan` tool (D364) and steering through
 - [ ] Tiles dragged from the drawer, and panes by their heads, by hand in Safari, Firefox and Edge, and with a trackpad (D635: Playwright drags in Chromium and WebKit), and on a change's diff
 - [ ] A person through RGAA's tests of what is announced, with VoiceOver and NVDA, and Word's and Excel's checkers on what is saved; then the audit again, its share and status on jean.is/accessibility (D672)
 - [ ] An outside audit against WCAG 2.2 AA
-- [ ] The register (D776) beyond what was tried by hand, on Claude Haiku and Sonnet through Claude Code: a greeting, an explanation, a mail for someone else and a change mid-conversation in French, a greeting in German, Japanese, English and Arabic. Still to check: a long task with tools, a small brain on the device, Korean and the other languages, whether Vieux françois stays clear to someone who needs the answer, and whether each language's word for the row is the one its speakers would use
+- [ ] The register (D776) beyond what was tried by hand, on Claude Haiku and Sonnet through Claude Code: a greeting, an explanation, a mail for someone else and a change mid-conversation in French, a greeting in German, Japanese, English and Arabic. Still to check: a long task with tools, a small brain on the device, Korean and the other languages, whether a language's own stays clear to someone who needs the answer, whether Argotique and 関西弁 read as their speakers' own, Siglo de Oro on a small brain, on more than Haiku and Sonnet, and whether each language's word for the row is the one its speakers would use
 
 ## Before the public launch
 

@@ -289,8 +289,8 @@ export interface Settings {
   rules: Record<string, RuleValue>
   guards?: import('./rules.js').Guard[]
   voice: string | null
-  /** the register answers address the person in, none for the everyday one; `old`, French's own, the French of Rabelais and Montaigne (D776) */
-  register?: 'formal' | 'casual' | 'old'
+  /** the register answers address the person in, none for the everyday one; or a language's own: French's `old` and `street`, English's `shakespeare`, Spanish's `golden`, Russian's `prereform`, Japanese's `samurai` and `kansai` (D776) */
+  register?: 'formal' | 'casual' | 'old' | 'street' | 'shakespeare' | 'golden' | 'prereform' | 'samurai' | 'kansai'
   /** what the user is called, set by them or once by Jean from a conversation; '' when they cleared it */
   name?: string
   /** capabilities discovered so far */

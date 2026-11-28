@@ -15,7 +15,7 @@ import { site } from './csp.js'
 import { t, tParts, locale, dir, intlLocales, useStrings, languageName, preferredLocales } from '../core/i18n.js'
 import { deviceVoices, listen, natural, SPEAKERS } from './voices.js'
 import { voiceMenu } from './language.js'
-import { registersOf, OLD_FRENCH } from './register.js'
+import { registersOf, NAMES } from './register.js'
 import { speaking } from './speech.js'
 import { icons } from './menu-icons.js'
 import { sidebarBody, keyNames, backwards } from './inbox.js'
@@ -188,7 +188,7 @@ function general() {
   const chosen = [...plain, ...others].some(({ voice }) => voice.name === settings.voice) ? settings.voice : reads ? '' : plain[0]?.voice.name
   const option = (/** @type {{ voice: SpeechSynthesisVoice, label: string }} */ { voice, label }) => html`<option value=${voice.name} ?selected=${voice.name === chosen}>${label}</option>`
   const sample = speaking.value === 'sample'
-  // One kept for French shows as the everyday one elsewhere, and is there again in French.
+  // A language's own kept shows as the everyday one in another, and is there again in its language.
   const register = registersOf(tag).includes(settings.register ?? '') ? settings.register ?? '' : ''
   const voice = plain.length || others.length || reads ? html`<li><span class="item-icon">${icons.speaker}</span>
     <span class="item-text"><strong id="general-voice">${t('settings.voice')}</strong><small>${t('settings.voiceText')}</small></span>
@@ -212,7 +212,7 @@ function general() {
       <li><span class="item-icon">${icons.compose}</span>
       <span class="item-text"><strong id="general-register">${t('settings.register')}</strong><small>${t('settings.registerText')}</small></span>
       <select class="register" aria-labelledby="general-register" @change=${(/** @type {Event} */ e) => updateSettings({ register: /** @type {import('../core/types.js').Settings['register']} */ (valueOf(e) || undefined) })}>
-        ${registersOf(tag).map((id) => html`<option value=${id} lang=${id === 'old' ? 'fr' : nothing} ?selected=${id === register}>${id === 'old' ? OLD_FRENCH : t(`register.${id || 'everyday'}`)}</option>`)}</select></li></ul>
+        ${registersOf(tag).map((id) => html`<option value=${id} lang=${NAMES[id] ? lang : nothing} ?selected=${id === register}>${NAMES[id] ?? t(`register.${id || 'everyday'}`)}</option>`)}</select></li></ul>
     ${group('reading', [voice, ...drawn('reading')].filter((row) => row !== nothing))}
     ${group('away', drawn('away'))}
     ${version && date ? html`<p class="muted small version">${tParts('settings.version', { name: BRAND.name, version, date: html`<time datetime=${date}>${madeOn(date)}</time>` })}</p>` : nothing}

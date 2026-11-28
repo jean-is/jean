@@ -3,13 +3,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSystemPrompt, promptState, promptRecord, frozenPrompt, changeNotes, basePromptForBudget } from '../app/core/prompt.js'
-import { registersOf, registerLine, OLD_FRENCH } from '../app/ui/register.js'
+import { registersOf, registerLine, NAMES } from '../app/ui/register.js'
 import { LOCALES } from './fixtures/locales.js'
 
-test('every language offers formal, everyday and casual, in that order, and French alone the French of Rabelais and Montaigne', () => {
-  for (const lang of LOCALES) assert.deepEqual(registersOf(lang), /^fr\b/.test(lang) ? ['formal', '', 'casual', 'old'] : ['formal', '', 'casual'], lang)
-  assert.deepEqual([registersOf('fr').at(-1), registersOf('fr-CA').at(-1)], ['old', 'old'])
-  assert.equal(OLD_FRENCH, 'Vieux françois', 'named as it wrote itself')
+/** A language's own registers, in the menu's order, and the language each line names. */
+const OWN = { fr: ['old', 'formal', '', 'casual', 'street'], en: ['shakespeare', 'formal', '', 'casual'], es: ['golden', 'formal', '', 'casual'], ru: ['prereform', 'formal', '', 'casual'], ja: ['samurai', 'formal', '', 'casual', 'kansai'] }
+const LANGUAGE = /** @type {Record<string, string>} */ ({ fr: 'French', en: 'English', es: 'Spanish', ru: 'Russian', ja: 'Japanese' })
+const own = Object.entries(OWN).flatMap(([lang, ids]) => ids.filter((id) => NAMES[id]).map((id) => [id, lang]))
+
+test('every language offers formal, everyday and casual, in that order, and a few their own in the same scale, the old above and slang or dialect below', () => {
+  for (const lang of LOCALES) assert.deepEqual(registersOf(lang), OWN[/** @type {keyof OWN} */ (lang.split('-')[0])] ?? ['formal', '', 'casual'], lang)
+  assert.deepEqual(registersOf('fr-CA'), registersOf('fr'))
+  assert.deepEqual(registersOf('pt'), ['formal', '', 'casual'], 'none for a language with none of its own')
+  // Named in their own language, Vieux françois and Старый слогъ as they wrote themselves.
+  assert.deepEqual(NAMES, { old: 'Vieux françois', street: 'Argotique', shakespeare: 'Shakespearean', golden: 'Siglo de Oro', prereform: 'Старый слогъ', samurai: '武士言葉', kansai: '関西弁' })
+  assert.equal(own.length, Object.keys(NAMES).length, 'each named one in a language')
 })
 
 test('the everyday register says nothing; another is one line on the whole way of writing, in every reply, what is written for others keeping its own', () => {
@@ -19,16 +27,30 @@ test('the everyday register says nothing; another is one line on the whole way o
   assert.match(registerLine('formal', 'ja'), /^Write every reply to the user in a formal, elevated register, explanations included, /)
   assert.match(registerLine('casual', 'de'), /^Write every reply to the user in a casual register, explanations included, /)
   assert.match(registerLine('old', 'fr'), /^When you reply in French, write every sentence in the French of the sixteenth century, as Rabelais and Montaigne wrote it, not today’s French with a few old spellings/)
+  // Told its features alone, a brain writes standard French opening on a wesh: its word takes the standard one's place.
+  assert.match(registerLine('street', 'fr'), /^When you reply in French, write every sentence in the slang of the French cités, explanations included, as friends speak it: tu, ne dropped, its word wherever it has one in place of the standard one \(verlan: relou, .*\), and short spoken sentences\./)
+  // The marks each keeps in every sentence: forms, spellings, endings.
+  assert.match(registerLine('shakespeare', 'en'), /^When you reply in English, write every sentence in the English of Shakespeare’s time, not today’s English with a few thees: its forms throughout, explanations included \(thou, thee and thy for the user, /)
+  assert.match(registerLine('golden', 'es'), /^When you reply in Spanish, write every sentence in the Spanish of the Golden Age, as Cervantes wrote it, .*vuestra merced for the user, with its verbs in the third person/)
+  assert.match(registerLine('prereform', 'ru'), /^When you reply in Russian, write every sentence in the Russian of the nineteenth century, .*in its spelling from before 1918 throughout: ѣ where it stood/)
+  assert.match(registerLine('samurai', 'ja'), /^When you reply in Japanese, write every sentence as a samurai speaks in period fiction, explanations included, not today’s Japanese with a ござる at the end: .*〜でござる.* in place of です and ます throughout/)
+  // Told its words, Haiku slipped back to standard Japanese in a how-to: its endings take the standard ones' place, in lists too.
+  assert.match(registerLine('kansai', 'ja'), /^When you reply in Japanese, write every sentence in Kansai dialect as it is spoken in Osaka among friends, explanations, steps and lists included, .*や, やで and やねん in place of です and だ throughout/)
+  // None guesses the person's sex: told the Russian of Tolstoy, a brain says сударь.
+  assert.match(registerLine('prereform', 'ru'), /but no сударь or сударыня/)
   // The form of address alone gets tu in the everyday register: each says the words and the sentences too.
   assert.match(registerLine('formal', 'fr'), /polite forms of address throughout, literary words .*carefully built sentences/)
   assert.match(registerLine('casual', 'fr'), /familiar forms of address throughout, colloquial words and slang, contractions, .*loose sentences/)
-  // A language named as an example is one a brain then answers in: French's own register alone names French.
-  for (const lang of LOCALES) for (const register of ['formal', 'casual']) assert.doesNotMatch(registerLine(register, lang), /French|German|Japanese|English/, `${register} in ${lang}`)
-  assert.equal(registerLine('old', 'fr-CA'), registerLine('old', 'fr'))
-  // Kept for French, it is none while the interface is in another language.
-  assert.equal(registerLine('old', 'en'), '')
-  for (const register of ['formal', 'casual', 'old']) {
-    const line = registerLine(register, 'fr')
+  // A language named as an example is one a brain then answers in: a language's own alone names its language.
+  for (const lang of LOCALES) for (const register of ['formal', 'casual']) assert.doesNotMatch(registerLine(register, lang), /French|German|Japanese|English|Spanish|Russian/, `${register} in ${lang}`)
+  for (const [register, lang] of own) {
+    assert.match(registerLine(register, lang), new RegExp(`^When you reply in ${LANGUAGE[lang]}, write every sentence `), register)
+    // Kept for its language, it is none while the interface is in another.
+    assert.equal(registerLine(register, lang === 'en' ? 'fr' : 'en'), '', register)
+  }
+  for (const register of Object.keys(NAMES)) assert.equal(registerLine(register, 'fr-CA'), registerLine(register, 'fr'), register)
+  for (const [register, lang] of [['formal', 'fr'], ['casual', 'fr'], ...own]) {
+    const line = registerLine(register, lang)
     assert.match(line, / What you write for the user to send or keep takes the register it needs\.$/, register)
     assert.ok(!line.includes('\n') && line.length / 4 <= 120, `${register}: one line`)
     // No shouting (AGENTS.md).
