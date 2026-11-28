@@ -100,5 +100,10 @@
   "auto.personal": "Anything personal",
   "auto.offline": "While you’re offline",
   "auto.all": "Every message",
-  "auto.steps": "Within a task, Auto steps up when an answer falls short, and never steps back down. A new task starts again from the bottom."
+  "auto.steps": "Within a task, Auto steps up when an answer falls short, and never steps back down. A new task starts again from the bottom.",
+  "auto.kind": "A kind of message, in your words",
+  "auto.kindExample": "Contracts and law",
+  "auto.kindAdd": "Add a kind of message",
+  "auto.kindRemove": "Remove this kind of message",
+  "auto.kindHint": "{name} reads each message for the kinds you add. Once one fits, its brain answers the rest of the task."
 }

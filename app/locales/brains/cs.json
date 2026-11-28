@@ -100,5 +100,10 @@
   "auto.personal": "Cokoli osobního",
   "auto.offline": "Když jste offline",
   "auto.all": "Každá zpráva",
-  "auto.steps": "V rámci úkolu Auto přidá, když odpověď nestačí, a nikdy neubere; nový úkol začíná znovu zdola."
+  "auto.steps": "V rámci úkolu Auto přidá, když odpověď nestačí, a nikdy neubere; nový úkol začíná znovu zdola.",
+  "auto.kind": "Druh zprávy, vašimi slovy",
+  "auto.kindExample": "Smlouvy a právo",
+  "auto.kindAdd": "Přidat druh zprávy",
+  "auto.kindRemove": "Odebrat tento druh zprávy",
+  "auto.kindHint": "{name} u každé zprávy hledá druhy, které přidáte. Jakmile jeden sedí, odpovídá na zbytek úkolu jeho mozek."
 }

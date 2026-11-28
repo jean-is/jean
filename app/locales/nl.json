@@ -263,6 +263,7 @@
   "auto.reason.offline": "op dit apparaat gehouden: je bent offline",
   "auto.reason.unhappy": "een stap hoger na het vorige antwoord",
   "auto.reason.default": "de gebruikelijke keuze",
+  "auto.reason.kind": "jouw keuze voor ‘{kind}’",
   "auto.noPrivate": "Er is op dit apparaat geen brein dat zonder de cloud werkt. Voeg er een toe of sta de cloud toe.",
   "offer.title": "Iets nieuws",
   "offer.yes": "Aanzetten",

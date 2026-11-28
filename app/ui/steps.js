@@ -181,9 +181,9 @@ function brainLine(brain) {
     ${brain.status === 'failed' && brain.rawOutput?.error ? html`<span class="muted"> — ${brain.rawOutput.error}</span>` : nothing}`
 }
 
-/** Why Auto chose a brain, in plain words. @param {{ level: number, reason: string }} auto */
-function autoReason({ level, reason }) {
-  return reason === 'demand' ? t(`auto.demand.${level}`) : t(`auto.reason.${reason}`)
+/** Why Auto chose a brain, in plain words: a kind of message of the person's own in their words (D777). @param {{ level: number, reason: string, about?: string }} auto */
+function autoReason({ level, reason, about }) {
+  return reason === 'demand' ? t(`auto.demand.${level}`) : reason === 'kind' ? t('auto.reason.kind', { kind: about ?? '' }) : t(`auto.reason.${reason}`)
 }
 
 /** @param {ToolCallInfo} entry a call, or a brain asked @param {Step | undefined} step what that brain thought and wrote */

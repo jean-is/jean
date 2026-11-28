@@ -263,6 +263,7 @@
   "auto.reason.offline": "hölls på den här enheten: du är offline",
   "auto.reason.unhappy": "ett steg upp efter det senaste svaret",
   "auto.reason.default": "det vanliga valet",
+  "auto.reason.kind": "ditt val för ”{kind}”",
   "auto.noPrivate": "Det finns ingen hjärna på den här enheten att använda utan molnet. Lägg till en, eller tillåt molnet.",
   "offer.title": "Något nytt",
   "offer.yes": "Slå på",

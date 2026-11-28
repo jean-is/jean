@@ -100,5 +100,10 @@
   "auto.personal": "Semua hal pribadi",
   "auto.offline": "Saat Anda offline",
   "auto.all": "Setiap pesan",
-  "auto.steps": "Dalam satu tugas, Otomatis naik satu tingkat saat jawaban kurang, dan tidak pernah turun lagi; tugas baru mulai lagi dari bawah."
+  "auto.steps": "Dalam satu tugas, Otomatis naik satu tingkat saat jawaban kurang, dan tidak pernah turun lagi; tugas baru mulai lagi dari bawah.",
+  "auto.kind": "Jenis pesan, dengan kata-kata Anda",
+  "auto.kindExample": "Kontrak dan hukum",
+  "auto.kindAdd": "Tambahkan jenis pesan",
+  "auto.kindRemove": "Hapus jenis pesan ini",
+  "auto.kindHint": "{name} membaca setiap pesan untuk mencari jenis yang Anda tambahkan. Begitu satu cocok, otaknya menjawab sisa tugas."
 }

@@ -100,5 +100,10 @@
   "auto.personal": "Alt personligt",
   "auto.offline": "Mens du er offline",
   "auto.all": "Hver besked",
-  "auto.steps": "Inden for en opgave går Auto et trin op, når et svar ikke er godt nok, og aldrig ned igen; en ny opgave starter forfra nedefra."
+  "auto.steps": "Inden for en opgave går Auto et trin op, når et svar ikke er godt nok, og aldrig ned igen; en ny opgave starter forfra nedefra.",
+  "auto.kind": "En slags besked, med dine egne ord",
+  "auto.kindExample": "Kontrakter og jura",
+  "auto.kindAdd": "Tilføj en slags besked",
+  "auto.kindRemove": "Fjern denne slags besked",
+  "auto.kindHint": "{name} læser hver besked for de slags, du tilføjer. Når én passer, svarer dens hjerne resten af opgaven."
 }

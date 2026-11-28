@@ -100,5 +100,10 @@
   "auto.personal": "Orice e personal",
   "auto.offline": "Cât sunteți offline",
   "auto.all": "Fiecare mesaj",
-  "auto.steps": "Într-o sarcină, Auto urcă o treaptă când un răspuns nu e suficient și nu coboară niciodată; o sarcină nouă începe din nou de jos."
+  "auto.steps": "Într-o sarcină, Auto urcă o treaptă când un răspuns nu e suficient și nu coboară niciodată; o sarcină nouă începe din nou de jos.",
+  "auto.kind": "Un tip de mesaj, cu cuvintele dvs.",
+  "auto.kindExample": "Contracte și drept",
+  "auto.kindAdd": "Adăugați un tip de mesaj",
+  "auto.kindRemove": "Eliminați acest tip de mesaj",
+  "auto.kindHint": "{name} citește fiecare mesaj căutând tipurile pe care le adăugați. Imediat ce unul se potrivește, creierul lui răspunde pentru restul sarcinii."
 }

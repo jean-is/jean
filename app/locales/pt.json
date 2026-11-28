@@ -270,6 +270,7 @@
   "auto.reason.offline": "ficou neste dispositivo: estás sem internet",
   "auto.reason.unhappy": "um nível acima depois da última resposta",
   "auto.reason.default": "a escolha habitual",
+  "auto.reason.kind": "a tua escolha para «{kind}»",
   "auto.noPrivate": "Não há neste dispositivo nenhum cérebro que funcione sem a nuvem. Adiciona um ou permite a nuvem.",
   "offer.title": "Algo novo",
   "offer.yes": "Ativar",

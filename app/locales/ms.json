@@ -256,6 +256,7 @@
   "auto.reason.offline": "kekal pada peranti ini: anda di luar talian",
   "auto.reason.unhappy": "naik satu tahap selepas jawapan terakhir",
   "auto.reason.default": "pilihan biasa",
+  "auto.reason.kind": "pilihan anda untuk “{kind}”",
   "auto.noPrivate": "Tiada otak pada peranti ini yang boleh digunakan tanpa awan. Tambah satu, atau benarkan awan.",
   "offer.title": "Sesuatu yang baharu",
   "offer.yes": "Hidupkan",

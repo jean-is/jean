@@ -263,6 +263,7 @@
   "auto.reason.offline": "આ ડિવાઇસ પર જ: તમે ઑફલાઇન છો",
   "auto.reason.unhappy": "છેલ્લા જવાબ પછી એક પગલું ઉપર",
   "auto.reason.default": "સામાન્ય પસંદગી",
+  "auto.reason.kind": "“{kind}” માટે તમારી પસંદગી",
   "auto.noPrivate": "ક્લાઉડ વિના ચાલે એવું કોઈ મગજ આ ડિવાઇસ પર નથી. એક ઉમેરો, અથવા ક્લાઉડની મંજૂરી આપો.",
   "offer.title": "કંઈક નવું",
   "offer.yes": "ચાલુ કરો",

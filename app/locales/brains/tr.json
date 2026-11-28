@@ -100,5 +100,10 @@
   "auto.personal": "Kişisel olan her şey",
   "auto.offline": "Çevrimdışıyken",
   "auto.all": "Her mesaj",
-  "auto.steps": "Bir görevde Otomatik, bir yanıt yetmediğinde bir basamak çıkar ve asla geri inmez; yeni bir görev yeniden en alttan başlar."
+  "auto.steps": "Bir görevde Otomatik, bir yanıt yetmediğinde bir basamak çıkar ve asla geri inmez; yeni bir görev yeniden en alttan başlar.",
+  "auto.kind": "Bir mesaj türü, kendi sözlerinle",
+  "auto.kindExample": "Sözleşmeler ve hukuk",
+  "auto.kindAdd": "Mesaj türü ekle",
+  "auto.kindRemove": "Bu mesaj türünü kaldır",
+  "auto.kindHint": "{name}, eklediğin türleri bulmak için her mesajı okur. Biri uyduğu anda görevin geri kalanını onun beyni yanıtlar."
 }

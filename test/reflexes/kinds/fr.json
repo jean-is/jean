@@ -1,5 +1,11 @@
 {
   "format": 1,
+  "own": {
+    "writing": "écrire ou réécrire un texte",
+    "numbers": "des chiffres, des données, des tableaux ou des graphiques",
+    "making": "créer une appli, un site, un jeu ou un script",
+    "research": "chercher des informations ou lire de longs documents"
+  },
   "states": {
     "w1": "Écris un e-mail poli à mon propriétaire pour lui demander de réparer le chauffage.",
     "w2": "Reformule ceci pour que ce soit plus aimable : « Votre demande a été refusée. »",

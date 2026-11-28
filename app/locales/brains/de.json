@@ -100,5 +100,10 @@
   "auto.personal": "Alles Persönliche",
   "auto.offline": "Wenn du offline bist",
   "auto.all": "Jede Nachricht",
-  "auto.steps": "In einer Aufgabe geht Auto eine Stufe höher, wenn eine Antwort nicht reicht, und nie wieder zurück. Eine neue Aufgabe beginnt wieder ganz unten."
+  "auto.steps": "In einer Aufgabe geht Auto eine Stufe höher, wenn eine Antwort nicht reicht, und nie wieder zurück. Eine neue Aufgabe beginnt wieder ganz unten.",
+  "auto.kind": "Eine Art Nachricht, in deinen Worten",
+  "auto.kindExample": "Verträge und Recht",
+  "auto.kindAdd": "Art Nachricht hinzufügen",
+  "auto.kindRemove": "Diese Art Nachricht entfernen",
+  "auto.kindHint": "{name} liest jede Nachricht auf die Arten hin, die du hinzufügst. Sobald eine passt, antwortet ihr Gehirn für den Rest der Aufgabe."
 }

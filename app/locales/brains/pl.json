@@ -100,5 +100,10 @@
   "auto.personal": "Wszystko, co osobiste",
   "auto.offline": "Bez internetu",
   "auto.all": "Każda wiadomość",
-  "auto.steps": "W zadaniu Auto wchodzi o stopień wyżej, gdy odpowiedź nie wystarcza, i nigdy nie schodzi z powrotem; nowe zadanie znów zaczyna od dołu."
+  "auto.steps": "W zadaniu Auto wchodzi o stopień wyżej, gdy odpowiedź nie wystarcza, i nigdy nie schodzi z powrotem; nowe zadanie znów zaczyna od dołu.",
+  "auto.kind": "Rodzaj wiadomości, twoimi słowami",
+  "auto.kindExample": "Umowy i prawo",
+  "auto.kindAdd": "Dodaj rodzaj wiadomości",
+  "auto.kindRemove": "Usuń ten rodzaj wiadomości",
+  "auto.kindHint": "{name} czyta każdą wiadomość, szukając dodanych przez ciebie rodzajów. Gdy któryś pasuje, na resztę zadania odpowiada jego mózg."
 }

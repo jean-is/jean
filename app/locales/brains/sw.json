@@ -100,5 +100,10 @@
   "auto.personal": "Chochote cha binafsi",
   "auto.offline": "Ukiwa nje ya mtandao",
   "auto.all": "Kila ujumbe",
-  "auto.steps": "Ndani ya kazi moja, Otomatiki hupanda daraja jibu linapopungua, na kamwe haishuki tena; kazi mpya huanza tena kutoka chini."
+  "auto.steps": "Ndani ya kazi moja, Otomatiki hupanda daraja jibu linapopungua, na kamwe haishuki tena; kazi mpya huanza tena kutoka chini.",
+  "auto.kind": "Aina ya ujumbe, kwa maneno yako",
+  "auto.kindExample": "Mikataba na sheria",
+  "auto.kindAdd": "Ongeza aina ya ujumbe",
+  "auto.kindRemove": "Ondoa aina hii ya ujumbe",
+  "auto.kindHint": "{name} husoma kila ujumbe kutafuta aina unazoongeza. Mara moja inapolingana, ubongo wake hujibu kazi iliyobaki."
 }

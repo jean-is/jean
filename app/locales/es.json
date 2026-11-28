@@ -270,6 +270,7 @@
   "auto.reason.offline": "se queda en este dispositivo: no tienes conexión",
   "auto.reason.unhappy": "un nivel más tras la última respuesta",
   "auto.reason.default": "la elección habitual",
+  "auto.reason.kind": "tu elección para «{kind}»",
   "auto.noPrivate": "No hay ningún cerebro en este dispositivo que funcione sin la nube. Añade uno o permite la nube.",
   "offer.title": "Algo nuevo",
   "offer.yes": "Activar",

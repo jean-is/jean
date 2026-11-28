@@ -100,5 +100,10 @@
   "auto.personal": "Kement tra personel",
   "auto.offline": "Pa vezit ezlinenn",
   "auto.all": "Pep kemennadenn",
-  "auto.steps": "En un drevell e sav Emgefre ur bazenn pa ne vez ket a-walc’h ur respont, ha ne ziskenn morse en-dro. Un drevell nevez a grog adarre en traoñ."
+  "auto.steps": "En un drevell e sav Emgefre ur bazenn pa ne vez ket a-walc’h ur respont, ha ne ziskenn morse en-dro. Un drevell nevez a grog adarre en traoñ.",
+  "auto.kind": "Ur seurt kemennadenn, gant ho komzoù",
+  "auto.kindExample": "Kevratoù ha gwir",
+  "auto.kindAdd": "Ouzhpennañ ur seurt kemennadenn",
+  "auto.kindRemove": "Lemel ar seurt kemennadenn-mañ",
+  "auto.kindHint": "{name} a lenn pep kemennadenn o klask ar seurtoù a ouzhpennit. Kerkent ha ma klot unan, e empenn a respont betek fin an drevell."
 }

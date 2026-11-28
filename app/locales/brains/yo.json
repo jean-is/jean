@@ -100,5 +100,10 @@
   "auto.personal": "Ohunkóhun tí ó jẹ́ ti ara ẹni",
   "auto.offline": "Nígbà tí ẹ kò bá sí lórí íntánẹ́ẹ̀tì",
   "auto.all": "Gbogbo ìfiránṣẹ́",
-  "auto.steps": "Nínú iṣẹ́ kan, Aládàáṣe máa ń gòkè ìpele kan tí ìdáhùn kò bá tó, kò sì ní padà sísàlẹ̀ láé; iṣẹ́ tuntun yóò tún bẹ̀rẹ̀ láti ìsàlẹ̀."
+  "auto.steps": "Nínú iṣẹ́ kan, Aládàáṣe máa ń gòkè ìpele kan tí ìdáhùn kò bá tó, kò sì ní padà sísàlẹ̀ láé; iṣẹ́ tuntun yóò tún bẹ̀rẹ̀ láti ìsàlẹ̀.",
+  "auto.kind": "Irú ìfiránṣẹ́ kan, ní ọ̀rọ̀ tiyín",
+  "auto.kindExample": "Àdéhùn àti òfin",
+  "auto.kindAdd": "Fi irú ìfiránṣẹ́ kún un",
+  "auto.kindRemove": "Yọ irú ìfiránṣẹ́ yìí kúrò",
+  "auto.kindHint": "{name} máa ń ka ìfiránṣẹ́ kọ̀ọ̀kan láti wá àwọn irú tí ẹ fi kún un. Ní kété tí ọ̀kan bá bá a mu, ọpọlọ rẹ̀ ni yóò dáhùn iṣẹ́ tó kù."
 }

@@ -100,5 +100,10 @@
   "auto.personal": "Todo lo personal",
   "auto.offline": "Sin conexión",
   "auto.all": "Cada mensaje",
-  "auto.steps": "En una tarea, Auto sube un nivel cuando una respuesta se queda corta, y nunca vuelve a bajar. Una tarea nueva empieza otra vez desde abajo."
+  "auto.steps": "En una tarea, Auto sube un nivel cuando una respuesta se queda corta, y nunca vuelve a bajar. Una tarea nueva empieza otra vez desde abajo.",
+  "auto.kind": "Un tipo de mensaje, con tus palabras",
+  "auto.kindExample": "Contratos y derecho",
+  "auto.kindAdd": "Añadir un tipo de mensaje",
+  "auto.kindRemove": "Quitar este tipo de mensaje",
+  "auto.kindHint": "{name} lee cada mensaje buscando los tipos que añades. En cuanto uno encaja, su cerebro responde el resto de la tarea."
 }

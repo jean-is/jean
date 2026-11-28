@@ -274,6 +274,7 @@
   "auto.reason.offline": "נשאר במכשיר הזה: אין חיבור לאינטרנט",
   "auto.reason.unhappy": "דרגה אחת למעלה אחרי התשובה הקודמת",
   "auto.reason.default": "הבחירה הרגילה",
+  "auto.reason.kind": "הבחירה שלכם עבור „{kind}”",
   "auto.noPrivate": "אין במכשיר הזה מוח שעובד בלי הענן. הוסיפו אחד או אפשרו את הענן.",
   "offer.title": "משהו חדש",
   "offer.yes": "הפעלה",

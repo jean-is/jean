@@ -270,6 +270,7 @@
   "auto.reason.offline": "păstrat pe acest dispozitiv: sunteți offline",
   "auto.reason.unhappy": "o treaptă mai sus după ultimul răspuns",
   "auto.reason.default": "alegerea obișnuită",
+  "auto.reason.kind": "alegerea dvs. pentru „{kind}”",
   "auto.noPrivate": "Nu există niciun creier pe acest dispozitiv de folosit fără cloud. Adăugați unul sau permiteți cloudul.",
   "offer.title": "Ceva nou",
   "offer.yes": "Activați",

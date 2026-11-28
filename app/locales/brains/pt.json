@@ -100,5 +100,10 @@
   "auto.personal": "Tudo o que é pessoal",
   "auto.offline": "Sem internet",
   "auto.all": "Cada mensagem",
-  "auto.steps": "Numa tarefa, o Auto sobe um nível quando uma resposta fica aquém, e nunca volta a descer. Uma tarefa nova recomeça de baixo."
+  "auto.steps": "Numa tarefa, o Auto sobe um nível quando uma resposta fica aquém, e nunca volta a descer. Uma tarefa nova recomeça de baixo.",
+  "auto.kind": "Um tipo de mensagem, por palavras tuas",
+  "auto.kindExample": "Contratos e direito",
+  "auto.kindAdd": "Adicionar um tipo de mensagem",
+  "auto.kindRemove": "Remover este tipo de mensagem",
+  "auto.kindHint": "{name} lê cada mensagem à procura dos tipos que adicionas. Assim que um encaixa, o cérebro dele responde ao resto da tarefa."
 }

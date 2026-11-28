@@ -11,7 +11,7 @@ import { effect, signal } from '@preact/signals-core'
 import { register, unlock, isDenied, loaded, contributions, WEIGHTS, AT_START } from './caps.js'
 import { app, effective, answerOffer, notify, send, updateSettings, conversationOf, CITED } from './state.js'
 import { findTools, reach } from '../core/deferred.js'
-import { REFLEXES, CAPABILITIES, OFFERED, FOLLOW_UPS, YES, likeliest, exchange, dangerOf } from './questions.js'
+import { REFLEXES, CAPABILITIES, OFFERED, FOLLOW_UPS, YES, likeliest, exchange, dangerOf, kindsAsked, kindsFound } from './questions.js'
 import { sheetLike } from './sheet-like.js'
 import { words, alike, restated } from '../core/search.js'
 import { foldTurns, openingOf, noteRecord, routineOf, isPicture } from '../core/events.js'
@@ -344,11 +344,11 @@ const quickly = (promise, ms = 2500) => Promise.race([promise.catch(() => null),
 /**
  * What the reflexes make of a message, when they're on: how demanding it is, whether it is
  * personal, whether the previous answer missed, and which capability would help, which is
- * then offered. Never slows a message down for long.
- * @param {string} text @param {string} [previous] the answer before it
+ * then offered; and of which of the person's kinds of message it is, in the same pass (D777). Never slows a message down for long.
+ * @param {string} text @param {string} [previous] the answer before it @param {{ id: string, about: string }[]} [kinds] those to ask
  * @returns {Promise<Signals>}
  */
-export async function sense(text, previous) {
+export async function sense(text, previous, kinds = []) {
   const decide = loaded.value.get('reflexes')?.decide
   if (!decide || !text) return {}
   const { offers } = effective.value.settings
@@ -361,6 +361,7 @@ export async function sense(text, previous) {
       ...(Object.keys(candidates).length && { capability: REFLEXES.capability(candidates) }),
       ...(open('memory') && { lasting: REFLEXES.lasting }),
       ...(app.policy.child && { danger: REFLEXES.danger, home: REFLEXES.home }),
+      ...kindsAsked(kinds),
     })),
     previous ? quickly(decide(exchange(clip(previous), clip(text)), { unhappy: REFLEXES.unhappy })) : null,
   ])
@@ -374,6 +375,7 @@ export async function sense(text, previous) {
     ...(personal?.type === 'noul' && { personal: personal.noul >= YES }),
     ...(after?.unhappy?.type === 'noul' && { unhappy: after.unhappy.noul >= YES }),
     danger: dangerOf(about ?? {}),
+    ...(kinds.length && about && { kinds: kindsFound(about, kinds) }),
   }
 }
 

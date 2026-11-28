@@ -263,6 +263,7 @@
   "auto.reason.offline": "meeshaa kana irratti: interneetii hin qabdu",
   "auto.reason.unhappy": "deebii darbe booda sadarkaa ol",
   "auto.reason.default": "filannoo baratamaa",
+  "auto.reason.kind": "filannoo kee “{kind}”-dhaaf",
   "auto.noPrivate": "Sammuun meeshaa kana irratti duumessa malee hojjetu hin jiru. Tokko dabali, ykn duumessa hayyami.",
   "offer.title": "Waan haaraa",
   "offer.yes": "Kaasi",

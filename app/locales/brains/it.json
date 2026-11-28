@@ -100,5 +100,10 @@
   "auto.personal": "Tutto ciò che è personale",
   "auto.offline": "Quando sei offline",
   "auto.all": "Ogni messaggio",
-  "auto.steps": "In un’attività, Auto sale di un livello quando una risposta non basta, e non scende mai. Una nuova attività riparte dal basso."
+  "auto.steps": "In un’attività, Auto sale di un livello quando una risposta non basta, e non scende mai. Una nuova attività riparte dal basso.",
+  "auto.kind": "Un tipo di messaggio, con parole tue",
+  "auto.kindExample": "Contratti e diritto",
+  "auto.kindAdd": "Aggiungi un tipo di messaggio",
+  "auto.kindRemove": "Rimuovi questo tipo di messaggio",
+  "auto.kindHint": "{name} legge ogni messaggio cercando i tipi che aggiungi. Appena uno corrisponde, il suo cervello risponde per il resto dell’attività."
 }

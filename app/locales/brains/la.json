@@ -100,5 +100,10 @@
   "auto.personal": "Res privata quaevis",
   "auto.offline": "Dum sine conexione es",
   "auto.all": "Omnis nuntius",
-  "auto.steps": "Intra opus, Auto ascendit cum responsum deficit, et numquam descendit. Opus novum rursus ab imo incipit."
+  "auto.steps": "Intra opus, Auto ascendit cum responsum deficit, et numquam descendit. Opus novum rursus ab imo incipit.",
+  "auto.kind": "Genus nuntii, tuis verbis",
+  "auto.kindExample": "Pacta et ius",
+  "auto.kindAdd": "Adde genus nuntii",
+  "auto.kindRemove": "Remove hoc genus nuntii",
+  "auto.kindHint": "{name} quemque nuntium legit quaerens genera quae addis. Simul ac unum convenit, cerebrum eius reliquo operi respondet."
 }

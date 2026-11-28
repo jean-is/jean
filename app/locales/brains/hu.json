@@ -100,5 +100,10 @@
   "auto.personal": "Bármi személyes",
   "auto.offline": "Amíg offline vagy",
   "auto.all": "Minden üzenet",
-  "auto.steps": "Egy feladaton belül az Auto feljebb lép, ha egy válasz nem elég jó, és soha nem lép vissza; egy új feladat újra alulról indul."
+  "auto.steps": "Egy feladaton belül az Auto feljebb lép, ha egy válasz nem elég jó, és soha nem lép vissza; egy új feladat újra alulról indul.",
+  "auto.kind": "Egy üzenetfajta, a saját szavaiddal",
+  "auto.kindExample": "Szerződések és jog",
+  "auto.kindAdd": "Üzenetfajta hozzáadása",
+  "auto.kindRemove": "Az üzenetfajta eltávolítása",
+  "auto.kindHint": "{name} minden üzenetben keresi a hozzáadott fajtákat. Amint egy illik, a feladat hátralévő részében annak agya válaszol."
 }

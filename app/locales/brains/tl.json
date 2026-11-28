@@ -100,5 +100,10 @@
   "auto.personal": "Anumang personal",
   "auto.offline": "Kapag offline ka",
   "auto.all": "Bawat mensahe",
-  "auto.steps": "Sa loob ng isang gawain, umaakyat ang Auto ng isang baitang kapag kulang ang sagot, at hindi na bumababa; ang bagong gawain ay muling nagsisimula sa ibaba."
+  "auto.steps": "Sa loob ng isang gawain, umaakyat ang Auto ng isang baitang kapag kulang ang sagot, at hindi na bumababa; ang bagong gawain ay muling nagsisimula sa ibaba.",
+  "auto.kind": "Isang uri ng mensahe, sa sarili mong salita",
+  "auto.kindExample": "Mga kontrata at batas",
+  "auto.kindAdd": "Magdagdag ng uri ng mensahe",
+  "auto.kindRemove": "Alisin ang uri ng mensaheng ito",
+  "auto.kindHint": "Binabasa ng {name} ang bawat mensahe para hanapin ang mga uring idinagdag mo. Kapag may tumugma, ang utak nito ang sasagot sa natitirang gawain."
 }

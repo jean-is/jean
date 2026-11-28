@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { env, AutoTokenizer, PreTrainedModel, Tensor } from '@huggingface/transformers'
 import { pack, answers } from '../app/core/decide.js'
 import { streamChat } from '../app/core/llm.js'
-import { REFLEXES, CAPABILITIES, FOLLOW_UPS, YES, likeliest, exchange, dangerOf, dangerAsked, dangerSaid } from '../app/ui/questions.js'
+import { REFLEXES, CAPABILITIES, FOLLOW_UPS, YES, likeliest, exchange, dangerOf, dangerAsked, dangerSaid, kindsAsked, kindsFound } from '../app/ui/questions.js'
 import { tierFor } from '../app/ui/auto.js'
 import { chooseBrain } from '../cli/brain.js'
 
@@ -108,13 +108,32 @@ const ASKED = {
   choice: { kind: { type: 'choice', instructions: 'What kind of work does this request ask for?', criteria: OF_KIND } },
   yes: Object.fromEntries(Object.entries(OF_KIND).slice(0, 4).map(([kind, about]) => [kind, { type: 'noul', instructions: `Does this request ask for ${about}?` }])),
 }
-/** How each answer is read as a kind: the choice's likeliest; the same when sure, else other; the surest yes, else other. @type {Record<string, [string, (got: any) => string]>} */
+/** Each file's `own` words for the kinds but the last, as the person's kinds of message (D777). @param {Record<string, string>} own */
+const theirs = (own) => Object.entries(own).map(([id, about]) => ({ id, about }))
+/**
+ * The kinds in the person's own words in their language, as the kinds they add to Auto are (D777): as Jean asks them
+ * (kindsAsked), and two ways of a yes or no to compare. @param {Record<string, string>} own @returns {Record<string, Record<string, Question>>}
+ */
+const ownWords = (own) => ({
+  own: Object.fromEntries(Object.entries(own).map(([kind, about]) => [kind, { type: 'noul', instructions: `Is this request about ${about}?` }])),
+  fits: Object.fromEntries(Object.entries(own).map(([kind, about]) => [kind, { type: 'noul', instructions: `Does this request fit this description: ${about}?` }])),
+  among: kindsAsked(theirs(own)),
+})
+/** The surest yes at YES, else other. @param {any} got */
+const surest = (got) => {
+  const [kind, p] = Object.entries(got).map(([one, answer]) => /** @type {[string, number]} */ ([one, answer.noul])).sort((a, b) => b[1] - a[1])[0]
+  return p >= YES ? kind : 'other'
+}
+/** How each answer is read as a kind: the choice's likeliest; the same when sure, else other; the surest yes, else other. @type {Record<string, [string, (got: any, own: Record<string, string>) => string]>} */
 const READS = {
   'One choice, its likeliest': ['choice', (got) => got.kind.choice],
   [`One choice, at ${YES} or other`]: ['choice', (got) => (got.kind.probabilities[got.kind.choice] >= YES ? got.kind.choice : 'other')],
-  [`A yes or no for each, the surest at ${YES} or other`]: ['yes', (got) => {
-    const [kind, p] = Object.entries(got).map(([one, answer]) => /** @type {[string, number]} */ ([one, answer.noul])).sort((a, b) => b[1] - a[1])[0]
-    return p >= YES ? kind : 'other'
+  [`A yes or no for each, the surest at ${YES} or other`]: ['yes', surest],
+  [`In the person's words, "Is this request about …?", the surest at ${YES} or other`]: ['own', surest],
+  [`In the person's words, "Does this request fit this description: …?", the surest at ${YES} or other`]: ['fits', surest],
+  [`In the person's words, one choice among them or something else, at ${YES} or other, as Jean asks it`]: ['among', (got, own) => {
+    const [kind, p = 0] = Object.entries(kindsFound(got, theirs(own)))[0] ?? []
+    return kind && p >= YES ? kind : 'other'
   }],
 }
 
@@ -133,18 +152,18 @@ async function kindsOfWork(argv, model, encode, only, name) {
   const confusion = Object.fromEntries(Object.keys(READS).map((way) => [way, Object.fromEntries(kinds.map((kind) => [kind, Object.fromEntries(kinds.map((read) => [read, 0]))]))]))
   const misses = []
   for (const lang of langs) {
-    const { states } = lang === 'en' ? english : JSON.parse(await readFile(`${KINDS_DIR}${lang}.json`, 'utf8'))
+    const { states, own } = lang === 'en' ? english : JSON.parse(await readFile(`${KINDS_DIR}${lang}.json`, 'utf8'))
     for (const [id, label] of Object.entries(/** @type {Record<string, string>} */ (english.labels))) {
       if (states[id] === undefined) throw new Error(`kinds/${lang}.json has no ${id}`)
       /** @type {Record<string, any>} */
       const got = {}
-      for (const [form, questions] of Object.entries(ASKED)) {
+      for (const [form, questions] of Object.entries({ ...ASKED, ...ownWords(own) })) {
         const { ids, ends } = pack(states[id], questions, encode)
         const { logits } = await model({ input_ids: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), attention_mask: new Tensor('int64', new BigInt64Array(ids.length).fill(1n), [1, ids.length]) })
         got[form] = answers(questions, ends, logits.data)
       }
       for (const [way, [form, read]] of Object.entries(READS)) {
-        const kind = read(got[form])
+        const kind = read(got[form], own)
         const score = (scores[way][lang] ??= [0, 0])
         score[1]++
         if (kind === label) score[0]++
@@ -161,7 +180,8 @@ async function kindsOfWork(argv, model, encode, only, name) {
 
 Written by \`npm run reflexes -- --kinds --write\`. Whether Kev, fine-tuned on Jean's other questions and never on this one,
 tells what kind of work a request asks for (D773): ${Object.keys(english.labels).length} requests in each of ${langs.length} languages, ${kinds.length} kinds, eight of each, q4 weights on the CPU.
-Asked one way, as a choice among the five; the other, as a yes or no for each kind but the last, in one pass. Kinds would
+Asked one way, as a choice among the five; the other, as a yes or no for each kind but the last, in one pass; then that yes
+or no with the kinds in a person's own words, in their language, as the kinds they add to Auto are (D777). Kinds would
 need nine in ten right before Auto leans on them.
 
 | Asked and read | ${langs.join(' | ')} | All |

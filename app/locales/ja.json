@@ -256,6 +256,7 @@
   "auto.reason.offline": "オフラインのためこの端末で処理",
   "auto.reason.unhappy": "前の回答を受けて一段上げました",
   "auto.reason.default": "いつもの選択",
+  "auto.reason.kind": "「{kind}」用にあなたが選んだもの",
   "auto.noPrivate": "クラウドなしで使える頭脳がこの端末にありません。追加するか、クラウドを許可してください。",
   "offer.title": "新しい機能",
   "offer.yes": "オンにする",

@@ -263,6 +263,7 @@
   "auto.reason.offline": "kept on this device: you’re offline",
   "auto.reason.unhappy": "a step up after the last answer",
   "auto.reason.default": "the usual choice",
+  "auto.reason.kind": "your choice for “{kind}”",
   "auto.noPrivate": "There is no brain on this device to use without the cloud. Add one, or allow the cloud.",
   "offer.title": "Something new",
   "offer.yes": "Turn it on",

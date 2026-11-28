@@ -270,6 +270,7 @@
   "auto.reason.offline": "ostaje na ovom uređaju: izvanmrežni ste",
   "auto.reason.unhappy": "stupanj više nakon posljednjeg odgovora",
   "auto.reason.default": "uobičajeni izbor",
+  "auto.reason.kind": "vaš izbor za „{kind}”",
   "auto.noPrivate": "Na ovom uređaju nema mozga za rad bez oblaka. Dodajte ga ili dopustite oblak.",
   "offer.title": "Nešto novo",
   "offer.yes": "Uključi",

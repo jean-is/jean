@@ -270,6 +270,7 @@
   "auto.reason.offline": "tenutu nant’à st’apparechju : site fora di linea",
   "auto.reason.unhappy": "un scalinu più in sù dopu à l’ultima risposta",
   "auto.reason.default": "a scelta abituale",
+  "auto.reason.kind": "a vostra scelta per « {kind} »",
   "auto.noPrivate": "Ùn ci hè nisunu cervellu nant’à st’apparechju da impiegà senza u nivulu. Aghjunghjitene unu, o permettite u nivulu.",
   "offer.title": "Qualcosa di novu",
   "offer.yes": "Attivà",

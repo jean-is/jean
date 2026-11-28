@@ -263,6 +263,7 @@
   "auto.reason.offline": "kugcinwe kule divayisi: awuxhunyiwe",
   "auto.reason.unhappy": "isinyathelo phezulu ngemuva kwempendulo yokugcina",
   "auto.reason.default": "ukukhetha okujwayelekile",
+  "auto.reason.kind": "ukukhetha kwakho ku-“{kind}”",
   "auto.noPrivate": "Ayikho ingqondo kule divayisi esebenza ngaphandle kwefu. Engeza eyodwa, noma uvumele ifu.",
   "offer.title": "Okuthile okusha",
   "offer.yes": "Kuvule",

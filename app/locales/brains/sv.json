@@ -100,5 +100,10 @@
   "auto.personal": "Allt personligt",
   "auto.offline": "Medan du är offline",
   "auto.all": "Varje meddelande",
-  "auto.steps": "Inom en uppgift kliver Auto upp när ett svar inte räcker, och aldrig ner igen; en ny uppgift börjar om från botten."
+  "auto.steps": "Inom en uppgift kliver Auto upp när ett svar inte räcker, och aldrig ner igen; en ny uppgift börjar om från botten.",
+  "auto.kind": "En sorts meddelande, med dina egna ord",
+  "auto.kindExample": "Avtal och juridik",
+  "auto.kindAdd": "Lägg till en sorts meddelande",
+  "auto.kindRemove": "Ta bort den här sortens meddelande",
+  "auto.kindHint": "{name} läser varje meddelande efter de sorter du lägger till. Så snart en passar svarar dess hjärna resten av uppgiften."
 }

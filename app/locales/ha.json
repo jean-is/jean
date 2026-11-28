@@ -263,6 +263,7 @@
   "auto.reason.offline": "an ajiye a wannan na'urar: ba ka da intanet",
   "auto.reason.unhappy": "mataki ɗaya sama bayan amsar da ta gabata",
   "auto.reason.default": "zaɓin da aka saba",
+  "auto.reason.kind": "zaɓinka don “{kind}”",
   "auto.noPrivate": "Babu ƙwaƙwalwa a wannan na'urar da ke aiki ba tare da gajimare ba. Ƙara ɗaya, ko ba gajimare izini.",
   "offer.title": "Wani sabon abu",
   "offer.yes": "Kunna",

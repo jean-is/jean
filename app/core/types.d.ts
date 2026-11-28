@@ -41,6 +41,9 @@ export type Effort = 'low' | 'medium' | 'high'
 /** One of Auto's three steps as the user set it (D773): a brain in the cloud by its id and its version, how much it thinks. */
 export type Step = { brain?: string, model?: string, effort?: Effort }
 
+/** A kind of message the person named in their own words, which Auto gives the brain, version and thinking they chose once Intuition says a message is of it (D777). */
+export type OwnKind = { id: string, about: string, brain: string, model: string, effort?: Effort }
+
 // ─── Provider-neutral chat ───────────────────────────────────────────────────
 
 export type ToolCall = { id: string, name: string, args: any }
@@ -307,6 +310,8 @@ export interface Settings {
   mix?: 'less' | 'balanced' | 'best'
   /** Auto's quick, everyday and demanding steps as the user set them, null where Auto chooses (D773) */
   steps?: (Step | null)[]
+  /** Kinds of message the person named, the first Intuition finds a task's message of answering it for the rest of the task (D777) */
+  kinds?: OwnKind[]
   /** true: Double-check asks a brain of another maker than the one that answered (D100) */
   crossCheck?: boolean
   /** The brain a task that starts with a skill answers with, by the skill's name, while Auto chooses (D773) */

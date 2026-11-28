@@ -100,5 +100,10 @@
   "auto.personal": "Duk abin da ke na sirri",
   "auto.offline": "Lokacin da ba ka da intanet",
   "auto.all": "Kowane saƙo",
-  "auto.steps": "A cikin aiki ɗaya, Atomatik na hawa mataki ɗaya idan amsa ba ta isa ba, kuma ba ya sake saukowa; sabon aiki yana farawa daga ƙasa kuma."
+  "auto.steps": "A cikin aiki ɗaya, Atomatik na hawa mataki ɗaya idan amsa ba ta isa ba, kuma ba ya sake saukowa; sabon aiki yana farawa daga ƙasa kuma.",
+  "auto.kind": "Irin saƙo, da kalmominka",
+  "auto.kindExample": "Kwangiloli da shari'a",
+  "auto.kindAdd": "Ƙara irin saƙo",
+  "auto.kindRemove": "Cire wannan irin saƙo",
+  "auto.kindHint": "{name} na karanta kowane saƙo don nemo irin da ka ƙara. Da zarar ɗaya ya dace, ƙwaƙwalwarsa ce ke amsa sauran aikin."
 }

@@ -100,5 +100,10 @@
   "auto.personal": "Noma yini engokwakho",
   "auto.offline": "Ngenkathi ungaxhunyiwe",
   "auto.all": "Yonke imilayezo",
-  "auto.steps": "Ngaphakathi komsebenzi, Okuzenzakalelayo kukhuphuka uma impendulo ingenele, futhi akwehli neze. Umsebenzi omusha uqala futhi phansi."
+  "auto.steps": "Ngaphakathi komsebenzi, Okuzenzakalelayo kukhuphuka uma impendulo ingenele, futhi akwehli neze. Umsebenzi omusha uqala futhi phansi.",
+  "auto.kind": "Uhlobo lomlayezo, ngamazwi akho",
+  "auto.kindExample": "Izinkontileka nomthetho",
+  "auto.kindAdd": "Engeza uhlobo lomlayezo",
+  "auto.kindRemove": "Susa lolu hlobo lomlayezo",
+  "auto.kindHint": "{name} ifunda umlayezo ngamunye ifuna izinhlobo ozengezayo. Lapho olunye lufanela, ingqondo yalo iphendula umsebenzi osele."
 }

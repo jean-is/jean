@@ -4,15 +4,18 @@
 // provider's cache stays warm; a new conversation starts again from the bottom. Its three
 // steps may each be any brain in the cloud, and a mix says how it climbs them (D773).
 import { isLocal } from '../core/settings.js'
+import { YES } from './questions.js'
 
 /** @typedef {import('../core/types.js').BrainConfig} BrainConfig */
 /** @typedef {import('../core/types.js').Effort} Effort */
 /** @typedef {import('../core/types.js').Step} Step */
+/** @typedef {import('../core/types.js').OwnKind} OwnKind */
 /** @typedef {'less' | 'balanced' | 'best'} Mix */
-/** @typedef {'only' | 'private' | 'offline' | 'personal' | 'demand' | 'unhappy' | 'default'} Reason */
+/** @typedef {'only' | 'private' | 'offline' | 'personal' | 'demand' | 'unhappy' | 'default' | 'kind'} Reason */
 /**
- * What the reflexes made of a message, when they're on (ui/discovery.js), and whether it shares a picture; in a child's profile, a danger (D228).
- * @typedef {{ demand?: number, personal?: boolean, unhappy?: boolean, pictures?: boolean, danger?: string }} Signals  demand: 0 (chat) to 3 (expert)
+ * What the reflexes made of a message, when they're on (ui/discovery.js), and whether it shares a picture; in a child's profile, a danger (D228);
+ * how sure they are it is of each kind of message the person named, by its id (D777).
+ * @typedef {{ demand?: number, personal?: boolean, unhappy?: boolean, pictures?: boolean, danger?: string, kinds?: Record<string, number> }} Signals  demand: 0 (chat) to 3 (expert)
  */
 
 /**
@@ -69,6 +72,19 @@ export function stepsOf({ brains, preferred, steps = [], tiers = TIERS, has = ()
     const model = lean && tiers[lean.provider]?.[level]
     return set ? { ...set, model: /** @type {string} */ (steps[level]?.model) } : model && has(lean, model) ? { ...lean, model } : null
   })
+}
+
+/**
+ * The kind of message of the person's own a task is of (D777): the one an earlier message of it was found of while it is still
+ * theirs, so a task keeps its brain; else the one Intuition is surest this message is of, at YES. With the brain it gives, at
+ * its version, while that brain is among those Auto may choose here and sees a picture the task shares; else none, and Auto's
+ * steps answer. @param {{ kinds?: OwnKind[], kept?: string, found?: Record<string, number>, brains: BrainConfig[],
+ *   sees?: (brain: BrainConfig) => boolean, pictures?: boolean }} input brains: those Auto may choose here
+ * @returns {{ kind: OwnKind, brain: BrainConfig } | undefined}
+ */
+export function ownKind({ kinds = [], kept, found = {}, brains, sees = () => true, pictures = false }) {
+  const given = (/** @type {OwnKind | undefined} */ kind, brain = kind && brains.find((one) => one.id === kind.brain)) => (kind && brain && (!pictures || sees(brain)) ? { kind, brain: { ...brain, model: kind.model || brain.model } } : undefined)
+  return given(kinds.find((kind) => kind.id === kept) ?? kinds.filter((kind) => kind.about.trim() && (found[kind.id] ?? 0) >= YES).sort((a, b) => (found[b.id] ?? 0) - (found[a.id] ?? 0))[0])
 }
 
 /**

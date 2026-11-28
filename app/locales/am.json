@@ -263,6 +263,7 @@
   "auto.reason.offline": "በዚህ መሣሪያ ላይ ቀርቷል፦ ከኢንተርኔት ውጭ ነዎት",
   "auto.reason.unhappy": "ካለፈው መልስ በኋላ አንድ ደረጃ ከፍ ያለ",
   "auto.reason.default": "የተለመደው ምርጫ",
+  "auto.reason.kind": "ለ«{kind}» የመረጡት",
   "auto.noPrivate": "ያለ ደመና የሚሠራ አንጎል በዚህ መሣሪያ ላይ የለም። አንድ ያክሉ፣ ወይም ደመናን ይፍቀዱ።",
   "offer.title": "አዲስ ነገር",
   "offer.yes": "ያብሩት",

@@ -277,6 +277,7 @@
   "auto.reason.offline": "zostało na tym urządzeniu: jesteś offline",
   "auto.reason.unhappy": "poziom wyżej po ostatniej odpowiedzi",
   "auto.reason.default": "zwykły wybór",
+  "auto.reason.kind": "twój wybór dla „{kind}”",
   "auto.noPrivate": "Na tym urządzeniu nie ma mózgu, który działa bez chmury. Dodaj go albo zezwól na chmurę.",
   "offer.title": "Coś nowego",
   "offer.yes": "Włącz",

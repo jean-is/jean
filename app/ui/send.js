@@ -261,8 +261,10 @@ const lastAnswer = (records) => {
  */
 async function pickBrain(text, records, boost = 0, chosen, pictured = false) {
   const { settings } = effective.value
-  const [{ sense }, { chooseBrain, chooseEffort, startedWith, EFFORTS, TIERS }, { mayRead, limitedUse }] = await Promise.all([import('./discovery.js'), import('./auto.js'), import('../core/llm.js')])
-  const signals = await sense(text, lastAnswer(records))
+  const [{ sense }, { chooseBrain, chooseEffort, startedWith, ownKind, EFFORTS, TIERS }, { mayRead, limitedUse }] = await Promise.all([import('./discovery.js'), import('./auto.js'), import('../core/llm.js')])
+  // While Auto chooses, the person's kinds of message are asked too, until one of them answers the task, which then keeps it; none where policy set the steps (D777).
+  const kinds = effective.value.locked.has('steps') || (chosen !== 'auto' && (chosen !== undefined || !settings.auto)) ? [] : settings.kinds ?? [], kept = kinds.length ? kindKept(records) : undefined
+  const signals = await sense(text, lastAnswer(records), kept ? [] : kinds.filter((kind) => kind.about.trim()))
   // How much it thinks: the brain's own setting, or as much as the request demands, never less than before (D414).
   const floor = effortLevel(records, EFFORTS)
   const meta = (/** @type {BrainConfig} */ brain, /** @type {Record<string, unknown>} */ more = {}, setting = brain.effort) => ({ ...more, effort: chooseEffort({ setting, signals: { ...signals, unhappy: signals.unhappy || boost > 0 }, floor }) })
@@ -292,8 +294,14 @@ async function pickBrain(text, records, boost = 0, chosen, pictured = false) {
     mix: settings.mix,
     steps: settings.steps,
   })
+  // A kind of the person's, when nothing keeps the message on this device: its brain, version and thinking, as they set them (D777).
+  const own = choice && ['demand', 'unhappy', 'default'].includes(choice.reason) ? ownKind({ kinds, kept, found: signals.kinds, brains: brains.filter((brain) => cloudAllowed() || isLocal(brain)), sees: seesPictures, pictures: pictured || currentFiles().some(shown) }) : undefined
+  if (own) return { brain: own.brain, meta: meta(own.brain, { auto: { level: choice?.level ?? 0, reason: 'kind', kind: own.kind.id, about: own.kind.about } }, own.kind.effort ?? own.brain.effort), signals }
   return choice && { brain: choice.brain, meta: meta(choice.brain, { auto: { level: choice.level, reason: choice.reason } }, choice.effort), signals }
 }
+
+/** The person's kind of message an earlier answer of the task was given for, which answers it from then on (D777). @param {Envelope[]} records */
+const kindKept = (records) => /** @type {string | undefined} */ (records.map((record) => /** @type {Partial<ToolCallInfo> | undefined} */ (record.update)?.rawInput?.auto?.kind).findLast(Boolean))
 
 /**
  * A message on its way, which holds the box from now until its run has it, so that nothing is asked twice. Going elsewhere frees

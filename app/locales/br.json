@@ -284,6 +284,7 @@
   "auto.reason.offline": "miret war an trevnad-mañ : ezlinenn emaoc’h",
   "auto.reason.unhappy": "ur bazenn uheloc’h goude ar respont diwezhañ",
   "auto.reason.default": "an dibab boas",
+  "auto.reason.kind": "ho tibab evit « {kind} »",
   "auto.noPrivate": "N’eus empenn ebet war an trevnad-mañ a c’haller implijout hep ar c’houmoul. Ouzhpennit unan, pe aotreit ar c’houmoul.",
   "offer.title": "Un dra nevez",
   "offer.yes": "Gweredekaat",

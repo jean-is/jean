@@ -291,6 +291,7 @@
   "auto.reason.offline": "بقي على هذا الجهاز: أنت غير متصل",
   "auto.reason.unhappy": "خطوة أعلى بعد الإجابة الأخيرة",
   "auto.reason.default": "الاختيار المعتاد",
+  "auto.reason.kind": "اختيارك لـ«{kind}»",
   "auto.noPrivate": "لا يوجد عقل على هذا الجهاز يعمل دون السحابة. أضف واحدًا، أو اسمح باستخدام السحابة.",
   "offer.title": "شيء جديد",
   "offer.yes": "شغّله",

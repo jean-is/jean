@@ -100,5 +100,10 @@
   "auto.personal": "Tout ce qui est personnel",
   "auto.offline": "Hors ligne",
   "auto.all": "Chaque message",
-  "auto.steps": "Dans une tâche, Auto monte d’un cran quand une réponse ne suffit pas, et ne redescend jamais. Une nouvelle tâche repart du bas."
+  "auto.steps": "Dans une tâche, Auto monte d’un cran quand une réponse ne suffit pas, et ne redescend jamais. Une nouvelle tâche repart du bas.",
+  "auto.kind": "Un type de message, avec vos mots",
+  "auto.kindExample": "Contrats et droit",
+  "auto.kindAdd": "Ajouter un type de message",
+  "auto.kindRemove": "Retirer ce type de message",
+  "auto.kindHint": "{name} lit chaque message en cherchant les types que vous ajoutez. Dès que l’un convient, son cerveau répond pour le reste de la tâche."
 }

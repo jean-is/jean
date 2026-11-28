@@ -263,6 +263,7 @@
   "auto.reason.offline": "umebaki kwenye kifaa hiki: huna mtandao",
   "auto.reason.unhappy": "hatua moja juu baada ya jibu lililopita",
   "auto.reason.default": "chaguo la kawaida",
+  "auto.reason.kind": "chaguo lako kwa “{kind}”",
   "auto.noPrivate": "Hakuna ubongo kwenye kifaa hiki unaoweza kutumika bila wingu. Ongeza mmoja, au ruhusu wingu.",
   "offer.title": "Kitu kipya",
   "offer.yes": "Washa",

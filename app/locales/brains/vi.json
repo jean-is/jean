@@ -100,5 +100,10 @@
   "auto.personal": "Mọi điều riêng tư",
   "auto.offline": "Khi bạn ngoại tuyến",
   "auto.all": "Mọi tin nhắn",
-  "auto.steps": "Trong một tác vụ, Tự động nâng lên một bậc khi câu trả lời chưa đủ và không bao giờ hạ xuống; tác vụ mới lại bắt đầu từ bậc thấp nhất."
+  "auto.steps": "Trong một tác vụ, Tự động nâng lên một bậc khi câu trả lời chưa đủ và không bao giờ hạ xuống; tác vụ mới lại bắt đầu từ bậc thấp nhất.",
+  "auto.kind": "Một loại tin nhắn, theo lời của bạn",
+  "auto.kindExample": "Hợp đồng và luật",
+  "auto.kindAdd": "Thêm loại tin nhắn",
+  "auto.kindRemove": "Xóa loại tin nhắn này",
+  "auto.kindHint": "{name} đọc từng tin nhắn để tìm các loại bạn thêm. Khi có một loại khớp, bộ não của loại đó trả lời phần còn lại của tác vụ."
 }

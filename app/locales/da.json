@@ -263,6 +263,7 @@
   "auto.reason.offline": "holdt på denne enhed: du er offline",
   "auto.reason.unhappy": "et trin op efter det seneste svar",
   "auto.reason.default": "det sædvanlige valg",
+  "auto.reason.kind": "dit valg til »{kind}«",
   "auto.noPrivate": "Der er ingen hjerne på denne enhed at bruge uden skyen. Tilføj en, eller tillad skyen.",
   "offer.title": "Noget nyt",
   "offer.yes": "Slå til",

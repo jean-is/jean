@@ -263,6 +263,7 @@
   "auto.reason.offline": "ezen az eszközön maradt: offline vagy",
   "auto.reason.unhappy": "egy szinttel feljebb az előző válasz után",
   "auto.reason.default": "a szokásos választás",
+  "auto.reason.kind": "a választásod erre: „{kind}”",
   "auto.noPrivate": "Ezen az eszközön nincs felhő nélkül használható agy. Adj hozzá egyet, vagy engedélyezd a felhőt.",
   "offer.title": "Valami új",
   "offer.yes": "Bekapcsolás",

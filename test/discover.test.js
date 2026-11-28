@@ -12,8 +12,8 @@ import { bm25, words } from '../app/core/search.js'
 import { KEV, pack, answers, render } from '../app/core/decide.js'
 import { documentPart, sourceNumber } from '../app/core/files.js'
 import { openaiMessages } from '../app/core/llm.js'
-import { chooseBrain, chooseEffort, isLocal, tierFor, stepsOf, startedWith, secondOpinion, MIXES } from '../app/ui/auto.js'
-import { REFLEXES, CAPABILITIES } from '../app/ui/questions.js'
+import { chooseBrain, chooseEffort, isLocal, tierFor, stepsOf, startedWith, secondOpinion, ownKind, MIXES } from '../app/ui/auto.js'
+import { REFLEXES, CAPABILITIES, kindsAsked, kindsFound } from '../app/ui/questions.js'
 
 const brain = { id: 'b', provider: /** @type {const} */ ('custom'), api: /** @type {const} */ ('openai'), baseURL: 'http://x', model: 'm' }
 const done = (/** @type {any} */ stopReason, /** @type {any} */ message) => ({ type: 'done', stopReason, message })
@@ -338,6 +338,28 @@ test('Auto: cheapest brain that can do it, private when personal, never steps do
   assert.deepEqual([0, 1, 2, 3].map((demand) => tierFor(demand)), [0, 1, 1, 2])
   assert.ok(isLocal({ ...brain, baseURL: 'http://127.0.0.1:11434/v1' }))
   assert.ok(!isLocal(brain))
+})
+
+test('the person’s kinds of message: asked as one choice in their words alone, the surest at 0.6 giving its brain, kept for the rest of the task (D777)', () => {
+  const kinds = [{ id: 'k1', about: ' Contracts and law ', brain: 'c', model: 'claude-opus-5-5', effort: /** @type {const} */ ('high') }, { id: 'k2', about: 'Charts', brain: 'g', model: 'gemini-4-carbon' }, { id: 'k3', about: '', brain: 'c', model: 'claude-haiku-5-5' }]
+  // Kev sees each option's name, so each is the person's words alone, trimmed, and something else last.
+  assert.deepEqual(kindsAsked(kinds), { kinds: { type: 'choice', instructions: 'Which of these is this request about?', criteria: { 'Contracts and law': '', Charts: '', '': '', 'something else': '' } } })
+  assert.deepEqual(kindsAsked([]), {})
+  const chose = (/** @type {string} */ choice, p = 0.8) => kindsFound({ kinds: { type: 'choice', choice, probabilities: { [choice]: p } } }, kinds)
+  assert.deepEqual(chose('Contracts and law'), { k1: 0.8 })
+  assert.deepEqual(chose('something else'), {})
+  assert.deepEqual(kindsFound({}, kinds), {})
+  const claude = { id: 'c', provider: /** @type {const} */ ('anthropic'), api: /** @type {const} */ ('anthropic'), baseURL: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-5' }
+  const gemini = { id: 'g', provider: /** @type {const} */ ('gemini'), api: /** @type {const} */ ('openai'), baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash' }
+  const found = (/** @type {Parameters<typeof ownKind>[0]} */ input) => { const got = ownKind(input); return got && `${got.kind.id}:${got.brain.id}:${got.brain.model}` }
+  // The surest at 0.6, at the version the person chose; below it, or with words still to write, none.
+  assert.equal(found({ kinds, found: { k1: 0.9, k2: 0.7 }, brains: [claude, gemini] }), 'k1:c:claude-opus-5-5')
+  assert.equal(found({ kinds, found: { k1: 0.5 }, brains: [claude, gemini] }), undefined)
+  assert.equal(found({ kinds, found: { k3: 0.95 }, brains: [claude, gemini] }), undefined)
+  // One an earlier message of the task was found of keeps it, whatever this one is; its brain gone, or blind to a picture shared, Auto's steps answer.
+  assert.equal(found({ kinds, kept: 'k2', found: { k1: 0.9 }, brains: [claude, gemini] }), 'k2:g:gemini-4-carbon')
+  assert.equal(found({ kinds, kept: 'k2', brains: [claude] }), undefined)
+  assert.equal(found({ kinds, found: { k1: 0.9 }, brains: [claude], pictures: true, sees: () => false }), undefined)
 })
 
 test('Auto: each step any brain connected, how much it thinks, and a mix that climbs them (D773)', () => {

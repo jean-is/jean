@@ -8,7 +8,7 @@ import { html, nothing } from 'lit-html'
 import { live } from 'lit-html/directives/live.js'
 import { signal, effect, untracked } from '@preact/signals-core'
 import { app, effective, activeBrain, brainsHere, updateSettings, cloudAllowed, showError, notify, sitePage } from './state.js'
-import { connectBrain, continueWithBrain, addBrain, removeBrain, useBrain, setVersion, setEffort, setStep, keepBrain, startOpenRouter, leave, keepOnDevice } from './brains.js'
+import { connectBrain, continueWithBrain, addBrain, removeBrain, useBrain, setVersion, setEffort, setStep, setKind, keepBrain, startOpenRouter, leave, keepOnDevice } from './brains.js'
 import { isLocal, TIERS, MIXES, EFFORTS, stepsOf, secondOpinion } from './auto.js'
 import { unlock, isDenied, loaded, slots } from './caps.js'
 import { openSettings, sectionOpen, pageOpen, placeable, where, projectName, lockedBy, valueOf } from './dialogs.js'
@@ -439,7 +439,8 @@ const LEVELS = ['picker.fast', 'picker.smart', 'picker.best']
  * How Auto chooses, as ui/auto.js does (D773): what matters most, which says how it climbs its steps; then, for each kind of
  * message, its step's brain and version, any in the cloud, which to change, with its price and how much it thinks; the device's
  * for anything personal or offline. Without Intuition there is no telling one message from another: every one gets the
- * everyday step of its mix.
+ * everyday step of its mix. With it, the person's own kinds of message, each in their words with a brain and how much it
+ * thinks, added and removed there (D777).
  */
 function auto() {
   const { settings } = effective.value
@@ -448,40 +449,44 @@ function auto() {
   const [mixFixed, stepsFixed] = ['mix', 'steps'].map((key) => effective.value.locked.has(key))
   const near = brainsHere.value.find((brain) => brain.api === 'device') ?? brainsHere.value.find(isLocal)
   const sensed = loaded.value.has('reflexes')
-  const mix = settings.mix ?? 'balanced'
-  const tiers = /** @type {Record<string, string[]>} */ (app.policy.tiers ?? TIERS)
-  // What a step may be: each brain's Fast, Smart and Best that its list has, a plan's every version, the version it is set to, and any a step names.
-  const versions = choosable.flatMap((brain) => [...new Set([...(tiers[brain.provider] ?? []).filter((model) => modelsOf(brain).some((info) => info.id === model)),
-    ...PLANS[brain.provider] ? modelsOf(brain).map((info) => info.id) : [], brain.model,
-    ...steps.flatMap((step) => (step?.id === brain.id ? [step.model] : []))])].map((model) => ({ brain, model })))
+  const mix = settings.mix ?? 'balanced', tiers = /** @type {Record<string, string[]>} */ (app.policy.tiers ?? TIERS), kinds = settings.kinds ?? []
+  // What a step or a kind may be: each brain's Fast, Smart and Best that its list has, a plan's every version, the version it is set to, and any a step or a kind names.
+  const versions = choosable.flatMap((brain) => [...new Set([...(tiers[brain.provider] ?? []).filter((model) => modelsOf(brain).some((info) => info.id === model)), ...PLANS[brain.provider] ? modelsOf(brain).map((info) => info.id) : [], brain.model,
+    ...steps.flatMap((step) => (step?.id === brain.id ? [step.model] : [])), ...kinds.flatMap((kind) => (kind.brain === brain.id ? [kind.model] : []))])].map((model) => ({ brain, model })))
+  /** Who answers, its service and price or Free. @param {BrainConfig} brain */
+  const priced = (brain) => [PLANS[brain.provider] ? '' : describe(brain).name, isLocal(brain) ? t('brain.free') : price(brain, brain.model, modelsOf(brain).find((info) => info.id === brain.model)?.pricing)].filter(Boolean).join(' · ')
+  /** The brain and version to choose from, the one given selected. @param {BrainConfig} brain @param {(e: Event) => unknown} choose */
+  const brainSelect = (brain, choose) => html`<select title=${t('auto.brain')} dir="ltr" ?disabled=${stepsFixed} @change=${choose}>${choosable.map((one) => html`<optgroup label=${PLANS[one.provider] ?? describe(one).name}>${versions.map((version, i) => (version.brain === one ? html`<option value=${i} ?selected=${one.id === brain.id && version.model === brain.model}>${version.model.split('/').at(-1)}</option>` : nothing))}</optgroup>`)}</select>`
+  /** How much it thinks: Auto's or a level. @param {string} effort @param {(effort: Effort | undefined) => Promise<unknown>} set */
+  const thinking = (effort, set) => html`<select title=${t('brain.thinking')} ?disabled=${stepsFixed} @change=${(/** @type {Event} */ e) => set(/** @type {Effort} */ (valueOf(e)) || undefined).catch(showError)}>${['', ...EFFORTS].map((one) => html`<option value=${one} ?selected=${effort === one}>${t(one ? `brain.thinking.${one}` : 'auto.name')}</option>`)}</select>`
   /** A kind of message: its step's brain and version, which to change, what it costs and how much it thinks. @param {unknown} icon @param {string} kind @param {number} level */
-  const step = (icon, kind, level) => {
-    const brain = /** @type {BrainConfig} */ (steps[level])
-    const effort = settings.steps?.[level]?.effort ?? ''
-    const choose = (/** @type {Event} */ e) => {
-      const { brain: one, model } = versions[Number(valueOf(e))]
-      const own = usual[level]?.id !== one.id || usual[level]?.model !== model
-      setStep(level, { brain: own ? one.id : undefined, model: own ? model : undefined }).catch(showError)
-    }
+  const step = (icon, kind, level, brain = /** @type {BrainConfig} */ (steps[level])) => {
+    const choose = (/** @type {Event} */ e) => { const { brain: one, model } = versions[Number(valueOf(e))], own = usual[level]?.id !== one.id || usual[level]?.model !== model; setStep(level, { brain: own ? one.id : undefined, model: own ? model : undefined }).catch(showError) }
     return html`<li role="group" aria-labelledby=${`auto-${kind}`}><span class="item-icon">${icon}</span><span class="item-text"><strong id=${`auto-${kind}`}>${t(`auto.${kind}`)}</strong>
-      <small>${[PLANS[brain.provider] ? '' : describe(brain).name, isLocal(brain) ? t('brain.free') : price(brain, brain.model, modelsOf(brain).find((info) => info.id === brain.model)?.pricing)].filter(Boolean).join(' · ')}</small></span>
-      <select title=${t('auto.brain')} dir="ltr" ?disabled=${stepsFixed} @change=${choose}>${choosable.map((one) => html`<optgroup label=${PLANS[one.provider] ?? describe(one).name}>${versions.map((version, i) => (version.brain === one
-        ? html`<option value=${i} ?selected=${one.id === brain.id && version.model === brain.model}>${version.model.split('/').at(-1)}</option>` : nothing))}</optgroup>`)}</select>
-      <select title=${t('brain.thinking')} ?disabled=${stepsFixed} @change=${(/** @type {Event} */ e) => setStep(level, { effort: /** @type {Effort} */ (valueOf(e)) || undefined }).catch(showError)}>
-        ${['', ...EFFORTS].map((one) => html`<option value=${one} ?selected=${effort === one}>${t(one ? `brain.thinking.${one}` : 'auto.name')}</option>`)}</select></li>`
+      <small>${priced(brain)}</small></span>${brainSelect(brain, choose)}${thinking(settings.steps?.[level]?.effort ?? '', (one) => setStep(level, { effort: one }))}</li>`
   }
-  const here = (/** @type {unknown} */ icon, /** @type {string} */ kind) => html`<li><span class="item-icon">${icon}</span><span class="item-text"><strong>${t(`auto.${kind}`)}</strong>
-    <small><bdi dir="ltr">${describe(/** @type {BrainConfig} */ (near)).name}</bdi></small></span><span class="brain-price">${t('brain.free')}</span></li>`
+  /**
+   * A kind of message of the person's own (D777): its words, which Intuition reads each message for, then its brain and
+   * version and how much it thinks, as a step's, the brain Auto leans on where theirs has gone; Remove at its end.
+   * @param {import('../core/types.js').OwnKind} kind
+   */
+  const own = (kind, theirs = choosable.find((one) => one.id === kind.brain), brain = /** @type {BrainConfig} */ (theirs ? { ...theirs, model: kind.model || theirs.model } : lean)) => html`<li role="group" aria-label=${kind.about || t('auto.kind')}><span class="item-icon">${icons.signpost}</span><span class="item-text"><span class="auto-kind">
+      <input title=${t('auto.kind')} placeholder=${t('auto.kindExample')} dir="auto" .value=${live(kind.about)} ?disabled=${stepsFixed} @change=${(/** @type {Event} */ e) => setKind(kind.id, { about: valueOf(e).trim() }).catch(showError)}>
+      <button class="icon-button" aria-label=${t('auto.kindRemove')} ?disabled=${stepsFixed} @click=${() => setKind(kind.id, null).catch(showError)}>${icons.trash}</button></span><small>${priced(brain)}</small></span>
+      ${brainSelect(brain, (/** @type {Event} */ e) => { const { brain: one, model } = versions[Number(valueOf(e))]; setKind(kind.id, { brain: one.id, model }).catch(showError) })}${thinking(kind.effort ?? '', (one) => setKind(kind.id, { effort: one }))}</li>`
+  /** A new kind, its words to write first: the keyboard goes there. */
+  const add = () => setKind(null, { brain: lean?.id, model: lean?.model }).then(() => requestAnimationFrame(() => /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll('app-settings .auto-kind input')].at(-1))?.focus())).catch(showError)
+  const here = (/** @type {unknown} */ icon, /** @type {string} */ kind) => html`<li><span class="item-icon">${icon}</span><span class="item-text"><strong>${t(`auto.${kind}`)}</strong><small><bdi dir="ltr">${describe(/** @type {BrainConfig} */ (near)).name}</bdi></small></span><span class="brain-price">${t('brain.free')}</span></li>`
   return html`${head(t('auto.how'), autoLine())}<p class="muted">${t('auto.stakes')}</p>
     ${lean ? html`<section><h3 id="auto-mix">${t('auto.mix')}</h3><div class="list brains" role="radiogroup" aria-labelledby="auto-mix">${Object.keys(MIXES).map((id) => html`<div class=${mix === id ? 'is-selected' : ''}>
       <label class="item" for=${`mix-${id}`}><input id=${`mix-${id}`} type="radio" name="mix" .checked=${live(mix === id)} ?disabled=${mixFixed} @change=${() => updateSettings({ mix: /** @type {Mix} */ (id) }).catch(showError)}>
       <span class="item-text"><strong>${t(`auto.mix.${id}`)}</strong><small>${t(`auto.mix.${id}Text`)}</small></span></label></div>`)}</div></section>` : nothing}
     <section><h3 id="auto-who">${t('brain.who')}</h3><ul class="list auto-steps" aria-labelledby="auto-who">
-      ${lean ? (sensed ? [step(icons.bolt, 'quick', 0), step(icons.lamp, 'everyday', 1), step(icons.star, 'demanding', 2)] : step(icons.lamp, 'all', MIXES[mix].levels[1])) : nothing}
+      ${lean ? (sensed ? [step(icons.bolt, 'quick', 0), step(icons.lamp, 'everyday', 1), step(icons.star, 'demanding', 2), ...kinds.map((kind) => own(kind))] : step(icons.lamp, 'all', MIXES[mix].levels[1])) : nothing}
       ${near && sensed && lean ? here(icons.lock, 'personal') : nothing}
       ${near ? here(icons['brain-device'], lean ? 'offline' : 'all') : nothing}
-    </ul></section>
-    <p class="hint">${t('auto.steps')}</p>
+    </ul>${lean && sensed ? html`<div class="row"><button class="button" ?disabled=${stepsFixed} @click=${add}>${icons.plus} ${t('auto.kindAdd')}</button></div>` : nothing}</section>
+    <p class="hint">${t('auto.steps')}${lean && sensed ? html` ${t('auto.kindHint', { name: t('cap.reflexes.name') })}` : nothing}</p>
     ${loaded.value.has('double-check') && lean && secondOpinion(lean, brainsHere.value) ? html`<ul class="list"><li><label class="item" for="auto-check"><span class="item-text"><strong>${t('auto.check')}</strong><small>${t('auto.checkText')}</small></span></label>
       <input id="auto-check" type="checkbox" class="switch" role="switch" .checked=${live(Boolean(settings.crossCheck))} @change=${(/** @type {Event} */ e) => updateSettings({ crossCheck: /** @type {HTMLInputElement} */ (e.target).checked || undefined }).catch(showError)}></li></ul>` : nothing}
     ${mixFixed || stepsFixed ? html`<p class="muted">${lockedBy()}</p>` : nothing}`

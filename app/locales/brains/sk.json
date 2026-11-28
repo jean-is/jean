@@ -100,5 +100,10 @@
   "auto.personal": "Čokoľvek osobné",
   "auto.offline": "Keď ste offline",
   "auto.all": "Každá správa",
-  "auto.steps": "V rámci úlohy Auto pridá, keď odpoveď nestačí, a nikdy neuberie; nová úloha začína znova odspodu."
+  "auto.steps": "V rámci úlohy Auto pridá, keď odpoveď nestačí, a nikdy neuberie; nová úloha začína znova odspodu.",
+  "auto.kind": "Druh správy, vašimi slovami",
+  "auto.kindExample": "Zmluvy a právo",
+  "auto.kindAdd": "Pridať druh správy",
+  "auto.kindRemove": "Odstrániť tento druh správy",
+  "auto.kindHint": "{name} v každej správe hľadá druhy, ktoré pridáte. Hneď ako jeden sedí, na zvyšok úlohy odpovedá jeho mozog."
 }

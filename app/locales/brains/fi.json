@@ -100,5 +100,10 @@
   "auto.personal": "Kaikki henkilökohtainen",
   "auto.offline": "Kun olet offline-tilassa",
   "auto.all": "Jokainen viesti",
-  "auto.steps": "Tehtävän sisällä Auto nousee pykälän, kun vastaus ei riitä, eikä koskaan laske; uusi tehtävä alkaa taas alhaalta."
+  "auto.steps": "Tehtävän sisällä Auto nousee pykälän, kun vastaus ei riitä, eikä koskaan laske; uusi tehtävä alkaa taas alhaalta.",
+  "auto.kind": "Viestityyppi omin sanoin",
+  "auto.kindExample": "Sopimukset ja laki",
+  "auto.kindAdd": "Lisää viestityyppi",
+  "auto.kindRemove": "Poista tämä viestityyppi",
+  "auto.kindHint": "{name} lukee jokaisen viestin lisäämiesi tyyppien varalta. Kun jokin sopii, sen aivot vastaavat tehtävän loppuun."
 }

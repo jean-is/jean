@@ -256,6 +256,7 @@
   "auto.reason.offline": "giữ trên thiết bị này: bạn đang ngoại tuyến",
   "auto.reason.unhappy": "nâng một bậc sau câu trả lời trước",
   "auto.reason.default": "lựa chọn thường lệ",
+  "auto.reason.kind": "lựa chọn của bạn cho “{kind}”",
   "auto.noPrivate": "Không có bộ não nào trên thiết bị này dùng được mà không cần đám mây. Hãy thêm một bộ não, hoặc cho phép đám mây.",
   "offer.title": "Điều mới",
   "offer.yes": "Bật",

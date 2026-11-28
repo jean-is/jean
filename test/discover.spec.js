@@ -531,6 +531,61 @@ test('a plan’s page lists every version its program offers, Fast, Smart and Be
   expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.steps)).toEqual([null, { effort: 'low' }, null])
 })
 
+test('the person’s own kinds of message, in their words under Who answers: Intuition finds a message of one, whose brain answers the rest of the task (D777)', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  // A brain in the cloud, which the fake brain answers for, and Intuition stood in for: a message about a contract is of the kind that says so.
+  await page.route('https://api.openai.example/v1/**', async (route) => (route.request().url().endsWith('/models') ? route.fulfill({ json: { data: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6-sol'].map((id) => ({ id })) } })
+    : route.fulfill({ response: await route.fetch({ url: route.request().url().replace('https://api.openai.example', BRAIN_URL.replace(/\/v1$/, '')) }) })))
+  await page.evaluate(async () => {
+    const { updateSettings } = await import('/ui/state.js')
+    const { loaded } = await import('/ui/caps.js')
+    await updateSettings({ activeBrain: 'cloud', brains: [{ id: 'cloud', provider: 'openai', api: 'openai', baseURL: 'https://api.openai.example/v1', model: 'gpt-6-sol' }] })
+    const decide = async (/** @type {string} */ text, /** @type {Record<string, any>} */ questions) => {
+      const options = Object.keys(questions.kinds?.criteria ?? {})
+      const choice = (/contract/i.test(text) && options.find((option) => /contract/i.test(option))) || 'something else'
+      return questions.kinds ? { kinds: { type: 'choice', choice, probabilities: Object.fromEntries(options.map((option) => [option, option === choice ? 0.9 : 0.1 / options.length])) } } : {}
+    }
+    loaded.value = new Map(loaded.peek()).set('reflexes', /** @type {any} */ ({ id: 'reflexes', decide }))
+  })
+  const brains = await openSettings(page, 'Brains')
+  await brains.getByRole('button', { name: 'Adjust' }).click()
+  await expect(brains.locator('.hint').last()).toContainText('Intuition reads each message for the kinds you add.')
+  // Added, its words come first, where the keyboard goes; then its brain, version and how much it thinks, as a step's.
+  await brains.getByRole('button', { name: 'Add a kind of message' }).click()
+  const words = brains.getByRole('textbox', { name: 'A kind of message, in your words' })
+  await expect(words).toBeFocused()
+  await words.fill('Contracts and law')
+  await words.blur()
+  const kind = brains.getByRole('group', { name: 'Contracts and law' })
+  await kind.getByTitle('Brain').selectOption({ label: 'gpt-6.2-astra' })
+  await kind.getByTitle('Thinking').selectOption('high')
+  expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.kinds)).toMatchObject([{ about: 'Contracts and law', brain: 'cloud', model: 'gpt-6.2-astra', effort: 'high' }])
+  await closeSettings(page)
+  /** The brain the last answer asked, as its entry keeps it. */
+  const asked = () => page.evaluate(async () => {
+    const entry = (await import('/ui/state.js')).app.current.value?.records.map((record) => /** @type {any} */ (record.update)).findLast((update) => update?.sessionUpdate === 'tool_call' && update.kind === 'think' && !update.name)
+    return { model: entry?.rawInput?.model, effort: entry?.rawInput?.effort, reason: entry?.rawInput?.auto?.reason }
+  })
+  // A message of none of them: Auto's steps, its everyday one.
+  await ask(page, 'Hello there')
+  await expect(page.locator('.msg-jean:not(.is-streaming)')).toHaveCount(1)
+  expect(await asked()).toMatchObject({ model: 'gpt-6.2-sol', reason: 'default' })
+  // A message about a contract: the kind's brain, at its version and thinking, said under the answer in the person's words.
+  await ask(page, 'Can you check this contract clause?')
+  await expect(page.locator('.msg-jean:not(.is-streaming)')).toHaveCount(2)
+  expect(await asked()).toEqual({ model: 'gpt-6.2-astra', effort: 'high', reason: 'kind' })
+  // The rest of the task keeps it, whatever it is about.
+  await ask(page, 'Thanks!')
+  await expect(page.locator('.msg-jean:not(.is-streaming)')).toHaveCount(3)
+  expect(await asked()).toEqual({ model: 'gpt-6.2-astra', effort: 'high', reason: 'kind' })
+  // Removed, it is gone.
+  await openSettings(page, 'Brains')
+  await brains.getByRole('button', { name: 'Adjust' }).click()
+  await kind.getByRole('button', { name: 'Remove this kind of message' }).click()
+  await expect(kind).toHaveCount(0)
+  expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.kinds)).toBeUndefined()
+})
+
 test('policy sets what matters most to Auto and its steps, which Settings shows locked (D773)', { tag: '@chromium' }, async ({ page }) => {
   await withPolicy(page, { brains: [{ id: 'gateway', provider: 'openai', api: 'openai', baseURL: 'https://gateway.invalid/v1', model: 'small' }], mix: 'best', steps: [{ brain: 'gateway', model: 'small' }, {}, {}] })
   await start(page)

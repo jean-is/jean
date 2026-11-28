@@ -263,6 +263,7 @@
   "auto.reason.offline": "nanatili sa device na ito: offline ka",
   "auto.reason.unhappy": "isang antas pataas pagkatapos ng huling sagot",
   "auto.reason.default": "ang karaniwang pinipili",
+  "auto.reason.kind": "ang pinili mo para sa “{kind}”",
   "auto.noPrivate": "Walang utak sa device na ito na magagamit nang walang cloud. Magdagdag ng isa, o payagan ang cloud.",
   "offer.title": "May bago",
   "offer.yes": "I-on",

@@ -263,6 +263,7 @@
   "auto.reason.offline": "pidetty tällä laitteella: olet offline-tilassa",
   "auto.reason.unhappy": "pykälä ylöspäin edellisen vastauksen jälkeen",
   "auto.reason.default": "tavallinen valinta",
+  "auto.reason.kind": "valintasi tyypille ”{kind}”",
   "auto.noPrivate": "Tällä laitteella ei ole aivoja, joita voisi käyttää ilman pilveä. Lisää sellaiset tai salli pilvi.",
   "offer.title": "Jotain uutta",
   "offer.yes": "Ota käyttöön",

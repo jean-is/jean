@@ -263,6 +263,7 @@
   "auto.reason.offline": "auf diesem Gerät behalten: du bist offline",
   "auto.reason.unhappy": "eine Stufe höher nach der letzten Antwort",
   "auto.reason.default": "die übliche Wahl",
+  "auto.reason.kind": "deine Wahl für „{kind}“",
   "auto.noPrivate": "Auf diesem Gerät gibt es kein Gehirn, das ohne Cloud auskommt. Füge eins hinzu oder erlaube die Cloud.",
   "offer.title": "Etwas Neues",
   "offer.yes": "Einschalten",

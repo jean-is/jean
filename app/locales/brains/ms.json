@@ -100,5 +100,10 @@
   "auto.personal": "Semua perkara peribadi",
   "auto.offline": "Apabila anda di luar talian",
   "auto.all": "Setiap mesej",
-  "auto.steps": "Dalam satu tugas, Auto naik satu tahap apabila jawapan tidak mencukupi, dan tidak pernah turun semula; tugas baharu bermula semula dari bawah."
+  "auto.steps": "Dalam satu tugas, Auto naik satu tahap apabila jawapan tidak mencukupi, dan tidak pernah turun semula; tugas baharu bermula semula dari bawah.",
+  "auto.kind": "Jenis mesej, dengan kata-kata anda",
+  "auto.kindExample": "Kontrak dan undang-undang",
+  "auto.kindAdd": "Tambah jenis mesej",
+  "auto.kindRemove": "Buang jenis mesej ini",
+  "auto.kindHint": "{name} membaca setiap mesej untuk mencari jenis yang anda tambah. Sebaik sahaja satu sepadan, otaknya menjawab baki tugas itu."
 }

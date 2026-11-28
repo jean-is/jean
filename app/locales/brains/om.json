@@ -100,5 +100,10 @@
   "auto.personal": "Waan dhuunfaa kamiyyuu",
   "auto.offline": "Yeroo interneetii hin qabne",
   "auto.all": "Ergaa hunda",
-  "auto.steps": "Hojii tokko keessatti, yeroo deebiin gaarii hin taane Ofumaan sadarkaa ol ba'a, gonkumaa gadi hin deebi'u. Hojiin haaraan ammas jalqabarraa ka'a."
+  "auto.steps": "Hojii tokko keessatti, yeroo deebiin gaarii hin taane Ofumaan sadarkaa ol ba'a, gonkumaa gadi hin deebi'u. Hojiin haaraan ammas jalqabarraa ka'a.",
+  "auto.kind": "Gosa ergaa, jechoota keetiin",
+  "auto.kindExample": "Waliigaltee fi seera",
+  "auto.kindAdd": "Gosa ergaa dabali",
+  "auto.kindRemove": "Gosa ergaa kana haqi",
+  "auto.kindHint": "{name} ergaa hunda gosoota ati dabalte barbaacha dubbisa. Akkuma tokko walsimuun, sammuun isaa hojii hafe deebisa."
 }

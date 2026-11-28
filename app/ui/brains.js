@@ -87,6 +87,15 @@ export async function setStep(level, change) {
   await updateSettings({ steps: steps.some(Boolean) ? steps : undefined })
 }
 
+/**
+ * A kind of message of the person's own (D777): a new one, its words still to write, answered by the brain Auto leans on; one
+ * changed; or, its change null, removed. @param {string | null} id null for a new one @param {Partial<import('../core/types.js').OwnKind> | null} change
+ */
+export async function setKind(id, change) {
+  const kinds = app.settings.value.kinds ?? [], next = id === null ? [...kinds, /** @type {import('../core/types.js').OwnKind} */ ({ about: '', brain: '', model: '', ...change, id: ulid() })] : change === null ? kinds.filter((kind) => kind.id !== id) : kinds.map((kind) => (kind.id === id ? { ...kind, ...change } : kind))
+  await updateSettings({ kinds: next.length ? next : undefined })
+}
+
 /** Keeps a brain to some projects, or, with none, uses it in every one (D194). @param {string} id @param {string[] | undefined} projects */
 export async function keepBrain(id, projects) {
   await updateSettings({ brains: app.settings.value.brains.map((brain) => (brain.id === id ? { ...brain, projects } : brain)) })

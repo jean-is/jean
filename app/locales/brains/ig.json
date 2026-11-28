@@ -100,5 +100,10 @@
   "auto.personal": "Ihe ọ bụla nke onwe gị",
   "auto.offline": "Mgbe ị nọghị n’ịntanetị",
   "auto.all": "Ozi ọ bụla",
-  "auto.steps": "N’ime otu ọrụ, Akpaaka na-arịgo elu mgbe azịza ezughị, ọ naghịkwa agbada ọzọ. Ọrụ ọhụrụ na-amalite ọzọ site n’ala."
+  "auto.steps": "N’ime otu ọrụ, Akpaaka na-arịgo elu mgbe azịza ezughị, ọ naghịkwa agbada ọzọ. Ọrụ ọhụrụ na-amalite ọzọ site n’ala.",
+  "auto.kind": "Ụdị ozi, n’okwu gị",
+  "auto.kindExample": "Nkwekọrịta na iwu",
+  "auto.kindAdd": "Tinye ụdị ozi",
+  "auto.kindRemove": "Wepụ ụdị ozi a",
+  "auto.kindHint": "{name} na-agụ ozi ọ bụla iji chọta ụdị ndị ị tinyere. Ozugbo otu dabara, ụbụrụ ya na-aza ọrụ ahụ fọdụrụ."
 }

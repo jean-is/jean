@@ -270,6 +270,7 @@
   "auto.reason.offline": "rimasto su questo dispositivo: sei offline",
   "auto.reason.unhappy": "un livello in più dopo l’ultima risposta",
   "auto.reason.default": "la scelta abituale",
+  "auto.reason.kind": "la tua scelta per «{kind}»",
   "auto.noPrivate": "Su questo dispositivo non c’è un cervello che funzioni senza cloud. Aggiungine uno o consenti il cloud.",
   "offer.title": "Qualcosa di nuovo",
   "offer.yes": "Attiva",

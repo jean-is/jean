@@ -270,6 +270,7 @@
   "auto.reason.offline": "in hoc instrumento servatum: sine conexione es",
   "auto.reason.unhappy": "gradus superior post ultimum responsum",
   "auto.reason.default": "electio solita",
+  "auto.reason.kind": "electio tua pro «{kind}»",
   "auto.noPrivate": "Nullum cerebrum in hoc instrumento est quo sine nube utaris. Unum adde, aut nubem permitte.",
   "offer.title": "Aliquid novi",
   "offer.yes": "Accende",

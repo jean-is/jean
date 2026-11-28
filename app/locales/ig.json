@@ -256,6 +256,7 @@
   "auto.reason.offline": "ọ nọ na ngwaọrụ a: ị nọghị n’ịntanetị",
   "auto.reason.unhappy": "nzọụkwụ elu mgbe azịza ikpeazụ gasịrị",
   "auto.reason.default": "nhọrọ a na-emekarị",
+  "auto.reason.kind": "nhọrọ gị maka “{kind}”",
   "auto.noPrivate": "Ọ dịghị ụbụrụ na ngwaọrụ a ị ga-eji na-enweghị igwe ojii. Tinye otu, ma ọ bụ kwe igwe ojii.",
   "offer.title": "Ihe ọhụrụ",
   "offer.yes": "Gbanye ya",

@@ -100,5 +100,10 @@
   "auto.personal": "Tuttu ciò ch’hè persunale",
   "auto.offline": "Quandu site fora di linea",
   "auto.all": "Ogni messaghju",
-  "auto.steps": "In un compitu, Autumaticu cresce d’un scalinu quandu una risposta ùn basta, è ùn fala mai. Un compitu novu ripiglia da sottu."
+  "auto.steps": "In un compitu, Autumaticu cresce d’un scalinu quandu una risposta ùn basta, è ùn fala mai. Un compitu novu ripiglia da sottu.",
+  "auto.kind": "Un tipu di messaghju, cù e vostre parolle",
+  "auto.kindExample": "Cuntratti è dirittu",
+  "auto.kindAdd": "Aghjunghje un tipu di messaghju",
+  "auto.kindRemove": "Caccià stu tipu di messaghju",
+  "auto.kindHint": "{name} leghje ogni messaghju circhendu i tipi chì vo aghjunghjite. Appena unu currisponde, u so cervellu risponde à u restu di u compitu."
 }

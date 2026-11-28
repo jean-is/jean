@@ -67,6 +67,20 @@ export const FOLLOW_UPS = {
   table: { type: 'noul', instructions: 'Does this text compare numbers across several items?' },
   email: { type: 'noul', instructions: 'Is this a decision or announcement that needs to be passed on to other people?' },
 }
+/** The choice a message fits none of the person's kinds by. */
+const NO_KIND = 'something else'
+
+/**
+ * The kinds of message the person named in their own words, in their own language, which Auto gives the brain they chose
+ * (D777), asked in the pass Intuition makes of a message: one choice among them or something else, each option their words
+ * alone, as Kev shows a choice's names; a yes or no for each read them less well (test/reflexes/kinds.md).
+ * @param {{ id: string, about: string }[]} kinds @returns {Record<string, Question>}
+ */
+export const kindsAsked = (kinds) => (kinds.length ? { kinds: { type: 'choice', instructions: 'Which of these is this request about?', criteria: Object.fromEntries([...kinds.map((kind) => [kind.about.trim(), '']), [NO_KIND, '']]) } } : {})
+
+/** How sure Kev is the message is of the kind it chose, by the kind's id; none for something else. @param {Record<string, import('../core/decide.js').Answer>} answers @param {{ id: string, about: string }[]} kinds @returns {Record<string, number>} */
+export const kindsFound = ({ kinds: answer }, kinds) => (answer?.type === 'choice' ? Object.fromEntries(kinds.filter((one) => answer.choice !== NO_KIND && one.about.trim() === answer.choice).slice(0, 1).map((one) => [one.id, answer.probabilities[answer.choice]])) : {})
+
 /** How sure a reflex must be to count as a yes, or to offer a capability. */
 export const YES = 0.6
 

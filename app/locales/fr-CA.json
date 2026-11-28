@@ -270,6 +270,7 @@
   "auto.reason.offline": "gardé sur cet appareil : vous êtes hors ligne",
   "auto.reason.unhappy": "un cran au-dessus après la dernière réponse",
   "auto.reason.default": "le choix habituel",
+  "auto.reason.kind": "votre choix pour « {kind} »",
   "auto.noPrivate": "Aucun cerveau sur cet appareil ne fonctionne sans le nuage. Ajoutez-en un, ou autorisez le nuage.",
   "offer.title": "Quelque chose de nouveau",
   "offer.yes": "Activer",

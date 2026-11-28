@@ -100,5 +100,10 @@
   "auto.personal": "Alles wat persoonlijk is",
   "auto.offline": "Als je offline bent",
   "auto.all": "Elk bericht",
-  "auto.steps": "Binnen een taak gaat Auto een stap omhoog als een antwoord tekortschiet, en nooit meer omlaag; een nieuwe taak begint weer onderaan."
+  "auto.steps": "Binnen een taak gaat Auto een stap omhoog als een antwoord tekortschiet, en nooit meer omlaag; een nieuwe taak begint weer onderaan.",
+  "auto.kind": "Een soort bericht, in je eigen woorden",
+  "auto.kindExample": "Contracten en recht",
+  "auto.kindAdd": "Soort bericht toevoegen",
+  "auto.kindRemove": "Dit soort bericht verwijderen",
+  "auto.kindHint": "{name} leest elk bericht op de soorten die je toevoegt. Zodra er een past, antwoordt het brein daarvan voor de rest van de taak."
 }

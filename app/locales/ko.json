@@ -256,6 +256,7 @@
   "auto.reason.offline": "오프라인이라 이 기기에서 처리",
   "auto.reason.unhappy": "이전 답변 이후 한 단계 올림",
   "auto.reason.default": "평소의 선택",
+  "auto.reason.kind": "‘{kind}’에 맞춰 고른 선택",
   "auto.noPrivate": "이 기기에는 클라우드 없이 쓸 수 있는 두뇌가 없어요. 하나 추가하거나 클라우드를 허용하세요.",
   "offer.title": "새로운 기능",
   "offer.yes": "켜기",

@@ -100,5 +100,10 @@
   "auto.personal": "Sve osobno",
   "auto.offline": "Dok ste izvanmrežni",
   "auto.all": "Svaka poruka",
-  "auto.steps": "Unutar zadatka Automatski ide stupanj više kad odgovor nije dovoljan i nikad se ne vraća; novi zadatak opet počinje od dna."
+  "auto.steps": "Unutar zadatka Automatski ide stupanj više kad odgovor nije dovoljan i nikad se ne vraća; novi zadatak opet počinje od dna.",
+  "auto.kind": "Vrsta poruke, vašim riječima",
+  "auto.kindExample": "Ugovori i pravo",
+  "auto.kindAdd": "Dodaj vrstu poruke",
+  "auto.kindRemove": "Ukloni ovu vrstu poruke",
+  "auto.kindHint": "{name} čita svaku poruku tražeći vrste koje dodate. Čim jedna odgovara, njezin mozak odgovara do kraja zadatka."
 }

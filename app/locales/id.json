@@ -256,6 +256,7 @@
   "auto.reason.offline": "tetap di perangkat ini: Anda sedang offline",
   "auto.reason.unhappy": "naik satu tingkat setelah jawaban terakhir",
   "auto.reason.default": "pilihan biasa",
+  "auto.reason.kind": "pilihan Anda untuk “{kind}”",
   "auto.noPrivate": "Tidak ada otak di perangkat ini yang bisa dipakai tanpa cloud. Tambahkan satu, atau izinkan cloud.",
   "offer.title": "Sesuatu yang baru",
   "offer.yes": "Aktifkan",

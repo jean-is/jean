@@ -277,6 +277,7 @@
   "auto.reason.offline": "ponecháno v tomto zařízení: jste offline",
   "auto.reason.unhappy": "o stupeň výš po poslední odpovědi",
   "auto.reason.default": "obvyklá volba",
+  "auto.reason.kind": "vaše volba pro „{kind}“",
   "auto.noPrivate": "V tomto zařízení není žádný mozek, který by šel použít bez cloudu. Přidejte ho, nebo povolte cloud.",
   "offer.title": "Něco nového",
   "offer.yes": "Zapnout",

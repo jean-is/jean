@@ -277,6 +277,7 @@
   "auto.reason.offline": "ponechané v tomto zariadení: ste offline",
   "auto.reason.unhappy": "o stupeň vyššie po poslednej odpovedi",
   "auto.reason.default": "zvyčajná voľba",
+  "auto.reason.kind": "vaša voľba pre „{kind}“",
   "auto.noPrivate": "V tomto zariadení nie je žiadny mozog, ktorý by sa dal použiť bez cloudu. Pridajte ho, alebo povoľte cloud.",
   "offer.title": "Niečo nové",
   "offer.yes": "Zapnúť",
