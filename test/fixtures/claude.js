@@ -5,11 +5,12 @@
 // weather calls Jean's weather tool over the MCP server --mcp-config names, as Claude Code does, and
 // answers with what it says, and with a message that came meanwhile, which Claude Code reads within the
 // turn; "limit" ends as a plan's limit does; "gateway" tells where it would send its requests and the
-// settings it was given; "hold <file>" makes the file and answers once it is gone; "think it over" thinks first,
+// settings it was given; "hold <file>" makes the file and answers once it is gone; "how hard?" says the --effort it runs at
+// and how many messages its process has heard; "think it over" thinks first,
 // its thought in words only when --thinking-display asks for them; anything else is echoed with what came with it.
 // CLAUDE_SIGNED_OUT=1 plays one not signed in, or, naming a file, while it is there: `auth login` removes it, as a sign-in in
 // the browser leaves Claude Code's credentials, and CLAUDE_DECLINED plays one the person left; CLAUDE_OLD=1 one too old to know
-// --thinking-display, which it refuses, and lists no versions; CLAUDE_PLAN its plan on claude.ai (max without it). Its initialize,
+// --thinking-display and --effort, which it refuses, and lists no versions; CLAUDE_PLAN its plan on claude.ai (max without it). Its initialize,
 // as the Agent SDK sends it, lists its versions, each name at the one it stands for, as Claude Code does.
 import { existsSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -17,8 +18,9 @@ import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 
 const argv = process.argv.slice(2)
-if (process.env.CLAUDE_OLD && argv.includes('--thinking-display')) {
-  console.error("error: unknown option '--thinking-display'")
+const unknown = process.env.CLAUDE_OLD && ['--thinking-display', '--effort'].find((option) => argv.includes(option))
+if (unknown) {
+  console.error(`error: unknown option '${unknown}'`)
   process.exit(1)
 }
 const signedOut = process.env.CLAUDE_SIGNED_OUT
@@ -33,7 +35,7 @@ if (argv.slice(0, 3).includes('auth')) {
   console.log(JSON.stringify({ loggedIn: !out, authMethod: 'claude.ai', apiProvider: 'firstParty', subscriptionType: process.env.CLAUDE_PLAN ?? 'max' }))
   process.exit(out ? 1 : 0)
 }
-const { values } = parseArgs({ args: argv, strict: false, options: { model: { type: 'string' }, 'system-prompt': { type: 'string' }, 'mcp-config': { type: 'string' }, tools: { type: 'string' }, settings: { type: 'string' }, 'thinking-display': { type: 'string' } } })
+const { values } = parseArgs({ args: argv, strict: false, options: { model: { type: 'string' }, 'system-prompt': { type: 'string' }, 'mcp-config': { type: 'string' }, tools: { type: 'string' }, settings: { type: 'string' }, 'thinking-display': { type: 'string' }, effort: { type: 'string' } } })
 const server = values['mcp-config'] ? JSON.parse(String(values['mcp-config'])).mcpServers.jean : null
 const out = (/** @type {object} */ line) => process.stdout.write(`${JSON.stringify(line)}\n`)
 const event = (/** @type {object} */ e) => out({ type: 'stream_event', event: e })
@@ -85,10 +87,14 @@ createInterface({ input: process.stdin }).on('line', (line) => {
 const textOf = (/** @type {any[]} */ content) => content.filter((block) => block.type === 'text').map((block) => block.text).join('\n')
 
 out({ type: 'system', subtype: 'init', model: values.model, tools: [] })
+let heard = 0
 for (;;) {
   if (!inbox.length) await new Promise((woken) => { wake = () => { wake = null; woken(undefined) } })
   const text = textOf(/** @type {any[]} */ (inbox.shift()))
-  if (/weather/i.test(text)) {
+  heard++
+  if (/how hard\?$/i.test(text)) {
+    step([{ type: 'text', text: `Thinking ${values.effort ?? 'as it likes'}, message ${heard}` }], 'end_turn')
+  } else if (/weather/i.test(text)) {
     const id = `toolu_${++calls}`
     step([{ type: 'tool_use', id, name: 'mcp__jean__weather', input: { city: 'Lyon' } }], 'tool_use')
     const result = await call({ name: 'weather', arguments: { city: 'Lyon' }, _meta: { 'claudecode/toolUseId': id } })

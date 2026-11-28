@@ -195,6 +195,8 @@ const FAILURES = /** @type {Record<string, object>} */ ({
 })
 // What has Claude Code give the words of what it thinks, which otherwise come empty; older ones refuse it.
 const THOUGHTS = ['--thinking-display', 'summarized']
+// How much Claude Code thinks, as Jean asks for it (D414): the levels it takes, each as Anthropic names it.
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 // The brain's own web search, which a CLI can't lend: Jean's search runs in its place.
 const SEARCH = { name: 'web_search', description: 'Search the web for facts the conversation does not hold. Results are numbered sources to cite.', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } }
 // How long Copilot's and Antigravity's model lists hold; the calls one announced that a step waits for before it ends without them.
@@ -936,8 +938,11 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
     }))
   }
 
-  /** Whether this Claude Code takes THOUGHTS: its sign-in check, quick and asking its brain nothing, refuses them as a conversation would. @param {string} program @param {string[]} before @returns {Promise<boolean>} */
-  const thinksAloud = (program, before) => new Promise((done) => execFile(program, [...before, ...THOUGHTS, 'auth', 'status', '--json'], { timeout: 15_000 }, (_, __, stderr) => done(!stderr.includes(THOUGHTS[0]))))
+  /**
+   * Whether this Claude Code takes these options (THOUGHTS, --effort): its sign-in check, quick and asking its brain nothing,
+   * refuses them as a conversation would. @param {string} program @param {string[]} before @param {string[]} options @returns {Promise<boolean>}
+   */
+  const takes = (program, before, options) => new Promise((done) => execFile(program, [...before, ...options, 'auth', 'status', '--json'], { timeout: 15_000 }, (_, __, stderr) => done(!stderr.includes(options[0]))))
 
   /** @param {Session} session */
   function shut(session) {
@@ -975,16 +980,18 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
 
   /**
    * A conversation's Claude Code: Jean's prompt as its own, Jean's tools its only ones, nothing of the user's
-   * settings or sessions but what connects it to their provider. @param {string} model @param {string} system @param {object[]} tools
+   * settings or sessions but what connects it to their provider, thinking as much as Jean asks when it takes that (D414).
+   * @param {string} model @param {string} system @param {object[]} tools @param {string} [effort] one of EFFORTS
    */
-  async function claudeCode(model, system, tools) {
+  async function claudeCode(model, system, tools, effort) {
     const id = randomUUID()
     const mcp = { mcpServers: { jean: { type: 'http', url: `http://127.0.0.1:${port}/session/${id}`, headers: { authorization: `Bearer ${key}` } } } }
     const [{ env, helpers }, { program = 'claude', before }] = await Promise.all([reach(), whereIs('claude')])
-    const thoughts = await thinksAloud(program, before) ? THOUGHTS : []
+    const [thoughts, level] = await Promise.all([takes(program, before, THOUGHTS).then((yes) => (yes ? THOUGHTS : [])),
+      effort ? takes(program, before, ['--effort', effort]).then((yes) => (yes ? ['--effort', effort] : [])) : []])
     const child = spawn(program, [...before, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--model', model, '--system-prompt', system, '--tools', '', '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__jean',
-      '--setting-sources', '', '--settings', JSON.stringify(helpers), '--disable-slash-commands', '--no-session-persistence', ...thoughts], { cwd: temp, env: { ...env, MCP_TOOL_TIMEOUT: String(24 * 3_600_000) } })
+      '--setting-sources', '', '--settings', JSON.stringify(helpers), '--disable-slash-commands', '--no-session-persistence', ...thoughts, ...level], { cwd: temp, env: { ...env, MCP_TOOL_TIMEOUT: String(24 * 3_600_000) } })
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })[Symbol.asyncIterator]()
     const session = keep({
       id, child, agent: 'claude', tools,
@@ -1272,7 +1279,9 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
     if (last?.role !== 'user') return res.writeHead(400).end()
     const system = [body.system ?? []].flat().map((part) => part?.text ?? String(part)).join('\n\n')
     const tools = (body.tools ?? []).map((/** @type {any} */ tool) => (tool.type?.startsWith('web_search') ? SEARCH : { name: tool.name, description: tool.description, inputSchema: tool.input_schema }))
-    const mark = (/** @type {Turn[]} */ upTo) => digest(JSON.stringify([agent, body.model, system, tools, upTo.filter((turn) => turn.role === 'user')])).toString('hex')
+    // How much Claude Code thinks is set as its process starts: a request asking another level starts one afresh (D414).
+    const effort = agent === 'claude' && EFFORTS.includes(body.output_config?.effort) ? String(body.output_config.effort) : undefined
+    const mark = (/** @type {Turn[]} */ upTo) => digest(JSON.stringify([agent, body.model, effort, system, tools, upTo.filter((turn) => turn.role === 'user')])).toString('hex')
     const results = last.content.filter((block) => block.type === 'tool_result')
     // Its process goes on when this request brings exactly what it waits for: the results of its calls, or the next message.
     const answers = (/** @type {Session} */ each) => (results.length ? results.every((block) => each.asked.some((call) => call.id === block.tool_use_id)) : !each.asked.length)
@@ -1284,7 +1293,7 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
       if (more.length) session.say(more)
       results.forEach((block) => give(/** @type {Session} */ (session), block.tool_use_id, result(block)))
     } else {
-      session ??= agent === 'claude' ? await claudeCode(String(body.model), system, tools) : await speaker(agent, String(body.model), system, tools)
+      session ??= agent === 'claude' ? await claudeCode(String(body.model), system, tools, effort) : await speaker(agent, String(body.model), system, tools)
       const tail = results.length ? [{ type: 'text', text: 'Go on from there.' }] : last.content
       session.say(session.count || history.length === 1 ? tail : [{ type: 'text', text: told(results.length ? history : history.slice(0, -1)) }, ...tail])
     }

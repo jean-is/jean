@@ -219,6 +219,26 @@ describe('Claude Code through the bridge (D235)', { skip: process.platform === '
     }
   })
 
+  test('Claude Code thinks as much as Jean asks (D414): another level starts it afresh, the earlier turns told; one too old to take it thinks as it likes', async () => {
+    const versioned = { ...brain, model: 'claude-opus-5-5' }
+    const ask = async (/** @type {any[]} */ messages, /** @type {import('../app/core/types.js').Effort} */ effort) => {
+      let text = ''
+      for await (const event of llm.streamChat({ brain: versioned, apiKey: KEY, system: 'You are Jean, briefly.', messages, effort })) if (event.type === 'text') text += event.delta
+      return text
+    }
+    const first = [{ role: 'user', content: 'how hard?' }]
+    assert.equal(await ask(first, 'low'), 'Thinking low, message 1')
+    const again = [...first, { role: 'assistant', content: 'Thinking low, message 1' }, { role: 'user', content: 'how hard?' }]
+    assert.equal(await ask(again, 'low'), 'Thinking low, message 2', 'the same level goes on in its process')
+    assert.equal(await ask(again, 'high'), 'Thinking high, message 1', 'another starts one afresh')
+    process.env.CLAUDE_OLD = '1'
+    try {
+      assert.equal(await ask([{ role: 'user', content: 'and now, how hard?' }], 'medium'), 'Thinking as it likes, message 1')
+    } finally {
+      delete process.env.CLAUDE_OLD
+    }
+  })
+
   test('Claude Code calls Jean’s tools: the step ends with the call, and the next request brings its result', async () => {
     const weather = { name: 'weather', description: 'The weather in a city', parameters: { type: 'object', properties: { city: { type: 'string' } } } }
     /** @type {any[]} */

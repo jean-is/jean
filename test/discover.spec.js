@@ -526,6 +526,9 @@ test('a plan’s page lists every version its program offers, Fast, Smart and Be
   await brains.locator('.back').click()
   await brains.getByRole('button', { name: 'Adjust' }).click()
   await expect(brains.getByRole('group', { name: 'Every message' }).getByTitle('Brain').locator('option')).toHaveText(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2', 'claude-opus-4-8'])
+  // Claude Code takes how much it thinks, which the step sets as any brain's (D414).
+  await brains.getByRole('group', { name: 'Every message' }).getByTitle('Thinking').selectOption('low')
+  expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.steps)).toEqual([null, { effort: 'low' }, null])
 })
 
 test('policy sets what matters most to Auto and its steps, which Settings shows locked (D773)', { tag: '@chromium' }, async ({ page }) => {

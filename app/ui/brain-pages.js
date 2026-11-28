@@ -490,8 +490,8 @@ function auto() {
 /** The versions a brain's service lists, once asked. @param {BrainConfig} brain */
 const modelsOf = (brain) => app.models.value[brain.id] ?? []
 
-/** Whether how much a brain thinks can be set: a plan's CLI decides it itself (D414). @param {BrainConfig} brain */
-const thinks = (brain) => !/^(claudecode|copilot|antigravity)$/.test(brain.provider)
+/** Whether how much a brain thinks can be set: Copilot's and Antigravity's programs decide it themselves, Claude Code takes it (D414). @param {BrainConfig} brain */
+const thinks = (brain) => !/^(copilot|antigravity)$/.test(brain.provider)
 
 /**
  * Auto's steps here (D773): the brains it may set a step to, those in the cloud then those on this device or this computer,
