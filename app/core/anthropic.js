@@ -90,7 +90,8 @@ function anthropicRequest({ brain, apiKey, system, messages, tools = [], maxToke
   body.cache_control = { type: 'ephemeral' }
   // Summaries are shown to the user. budget_tokens and {type:'disabled'} are rejected by current models.
   if (ADAPTIVE_THINKING.test(brain.model)) body.thinking = { type: 'adaptive', display: 'summarized' }
-  if (effort && EFFORT.test(brain.model)) body.output_config = { effort }
+  // Antigravity takes it as its own Thinking Level, whichever model it runs (D414).
+  if (effort && (EFFORT.test(brain.model) || brain.provider === 'antigravity')) body.output_config = { effort }
   if (FALLBACK_MODELS.has(brain.model)) {
     // On a safety refusal, the API continues on a fallback model inside the same stream.
     body.fallbacks = 'default'

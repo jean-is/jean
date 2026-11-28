@@ -5,7 +5,7 @@
 // prompt; HTTP MCP servers come only with `--process-per-session`. The model is a session's configuration option. A message
 // that asks for the weather asks first to run a command of its own, then announces a call of Jean's weather tool, asks
 // to make it and makes it over the MCP server session/new names, then answers with what it says and whether its command
-// was allowed; "limit" ends as a plan's quota does; anything else is echoed with what came with it, and the results the
+// was allowed; "limit" ends as a plan's quota does; "how hard?" says its thinking level; anything else is echoed with what came with it, and the results the
 // session holds. A prompt that comes while another is answered is taken into that turn (a steer); session/cancel ends
 // the turn, cancelled, keeping only the results it had. ANTIGRAVITY_SIGNED_OUT names a file: while it is there, it plays one
 // not signed in, and `authenticate` with Google removes it, as a sign-in in the browser leaves Antigravity's credentials;
@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util'
 const { values, positionals } = parseArgs({ args: process.argv.slice(2), strict: false, allowPositionals: true, options: { agent: { type: 'string' }, 'process-per-session': { type: 'boolean' } } })
 if (positionals[0] !== 'acp') process.exit(2)
 const out = (/** @type {object} */ message) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
-/** @typedef {{ cwd: string, server: any, model: string, results: string[], turn?: AbortController, ended?: Promise<void>, steered: string[] }} Session */
+/** @typedef {{ cwd: string, server: any, model: string, level: string, results: string[], turn?: AbortController, ended?: Promise<void>, steered: string[] }} Session */
 /** @type {Map<string, Session>} */
 const sessions = new Map()
 const update = (/** @type {string} */ sessionId, /** @type {object} */ change) => out({ method: 'session/update', params: { sessionId, update: change } })
@@ -28,6 +28,8 @@ const MODELS = { id: 'model', name: 'Model', category: 'model', type: 'select', 
   { group: 'gemini', name: 'Gemini', options: [{ value: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite' }, { value: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' }, { value: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro' }] },
 ] }
 const CHOICES = MODELS.options.flatMap((group) => group.options.map((option) => option.value))
+/** Its Thinking Level, as Antigravity 1.5 offers it, of fewer levels than Jean asks. */
+const LEVEL = { id: 'thought_level', name: 'Thinking', category: 'thought_level', type: 'select', currentValue: 'medium', options: [{ value: 'low', name: 'Low' }, { value: 'medium', name: 'Medium' }] }
 let sent = 0
 /** What it asked of the client, waiting for the answer. @type {Map<number, (message: any) => void>} */
 const asked = new Map()
@@ -100,7 +102,10 @@ async function prompt(id, params) {
     say(params.sessionId, '\n⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 158h6m14s.\n')
     answer({ result: { stopReason: 'end_turn', usage: { inputTokens: 0, outputTokens: 0 } } })
   }
-  else {
+  else if (/how hard\?$/i.test(text)) {
+    say(params.sessionId, `Thinking ${session.level}`)
+    answer({ result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 5 } } })
+  } else {
     // The agent's prompt, after the bridge's word on whose instructions these are, and whether it lists tools of its own.
     const file = await readFile(join(session.cwd, '.agents', 'agents', `${values.agent}.md`), 'utf8').catch(() => '')
     const [, head = '', body = ''] = /^---\n([\s\S]*?)\n---\n\n([\s\S]*)$/.exec(file) ?? []
@@ -125,13 +130,18 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     if (server?.type === 'http' && !values['process-per-session']) return out({ id, error: { code: -32602, message: 'HTTP MCP servers need --process-per-session' } })
     if (values.agent && !params.mcpServers.length) return out({ id, error: { code: -32602, message: 'A session of an agent of its own needs its tools' } })
     const sessionId = `s${sessions.size + 1}`
-    sessions.set(sessionId, { cwd: params.cwd, server, model: MODELS.currentValue, results: [], steered: [] })
-    out({ id, result: { sessionId, configOptions: [MODELS, { id: 'thought_level', name: 'Thinking', category: 'thought_level', type: 'select', currentValue: 'medium', options: [{ value: 'low', name: 'Low' }, { value: 'medium', name: 'Medium' }] }] } })
+    sessions.set(sessionId, { cwd: params.cwd, server, model: MODELS.currentValue, level: LEVEL.currentValue, results: [], steered: [] })
+    out({ id, result: { sessionId, configOptions: [MODELS, LEVEL] } })
+  } else if (method === 'session/set_config_option' && params.configId === 'thought_level') {
+    const session = sessions.get(params.sessionId)
+    if (!session || !LEVEL.options.some((option) => option.value === params.value)) return out({ id, error: { code: -32602, message: `Unknown level: ${params.value}` } })
+    session.level = params.value
+    out({ id, result: { configOptions: [{ ...MODELS, currentValue: session.model }, { ...LEVEL, currentValue: params.value }] } })
   } else if (method === 'session/set_config_option') {
     const session = sessions.get(params.sessionId)
     if (!session || params.configId !== 'model' || !CHOICES.includes(params.value)) return out({ id, error: { code: -32602, message: `Unknown model: ${params.value}` } })
     session.model = params.value
-    out({ id, result: { configOptions: [{ ...MODELS, currentValue: params.value }] } })
+    out({ id, result: { configOptions: [{ ...MODELS, currentValue: params.value }, { ...LEVEL, currentValue: session.level }] } })
   } else if (method === 'authenticate') {
     if (params.methodId !== 'oauth-personal' || process.env.ANTIGRAVITY_DECLINED) return out({ id, error: { code: -32603, message: 'The sign-in was cancelled.' } })
     if (process.env.ANTIGRAVITY_SIGNED_OUT) rmSync(process.env.ANTIGRAVITY_SIGNED_OUT, { force: true })

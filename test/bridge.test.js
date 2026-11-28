@@ -549,6 +549,16 @@ describe('a Gemini plan through Antigravity and the bridge (D756)', { skip: proc
     await assert.rejects(step([{ role: 'user', content: 'past my quota' }]), { code: 'rate_limit', message: /Individual quota reached/ })
     await assert.rejects(step([{ role: 'user', content: 'hello' }], [], { ...brain, model: 'gemini-9' }), { message: /Unknown model: gemini-9/ })
   })
+
+  test('Antigravity thinks as much as Jean asks, its session’s Thinking Level, whichever model; a level it doesn’t offer leaves it its own (D414)', async () => {
+    const ask = async (/** @type {import('../app/core/types.js').Effort} */ effort, model = 'gemini-3.8-flash') => {
+      let text = ''
+      for await (const event of llm.streamChat({ brain: { ...brain, model }, apiKey: KEY, system: 'You are Jean, briefly.', messages: [{ role: 'user', content: 'how hard?' }], effort })) if (event.type === 'text') text += event.delta
+      return text
+    }
+    assert.equal(await ask('low'), 'Thinking low')
+    assert.equal(await ask('high', 'gemini-3.5-flash-lite'), 'Thinking medium', 'one it lacks: its own')
+  })
 })
 
 // What Connect does for a plan's CLI that isn't ready (D767, D768): it is installed by its maker's installer, which Jean names, as a

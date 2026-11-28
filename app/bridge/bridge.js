@@ -1035,9 +1035,10 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
    * flags, its model one of them. Antigravity (D756): Jean's prompt as the folder's custom agent, which lists no tools of its
    * own, Jean's coming over MCP, which needs a process for each session; its model chosen once the session is open; any
    * action of its own it asks to take refused. A step goes on until its turn ends, or until it has called Jean's tools and
-   * the calls it announced have come. @param {Speaker} agent @param {string} model @param {string} system @param {object[]} tools
+   * the calls it announced have come. Antigravity thinks as much as Jean asks when its session offers that level (D414).
+   * @param {Speaker} agent @param {string} model @param {string} system @param {object[]} tools @param {string} [effort] one of EFFORTS
    */
-  async function speaker(agent, model, system, tools) {
+  async function speaker(agent, model, system, tools, effort) {
     const id = randomUUID()
     const dir = join(temp, id)
     const [file, prompt] = agent === 'copilot' ? ['AGENTS.md', `${FRAME}${system}`] : [join('.agents', 'agents', `${AGENT}.md`), `${AGENT_HEAD}${FRAME}${system}`]
@@ -1108,6 +1109,10 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
       const chosen = agent === 'copilot' ? {} : option ? await request('session/set_config_option', { sessionId, configId: option.id, value: model })
         : created.result.models ? await request('session/set_model', { sessionId, modelId: model }) : {}
       if (chosen.error) throw chosen.error
+      // How much it thinks is a choice of the session's too (ACP's thought_level), set when the level Jean asks is one it offers; else it thinks as it decides.
+      const level = [...chosen.result?.configOptions ?? [], ...created.result.configOptions ?? []].find((/** @type {any} */ each) => each.category === 'thought_level')
+      const levels = (level?.options ?? []).flatMap((/** @type {any} */ each) => each.options ?? [each]).map((/** @type {any} */ each) => each.value)
+      if (effort && levels.includes(effort)) await request('session/set_config_option', { sessionId, configId: level.id, value: effort })
       return sessionId
     })()
     /** The prompt last sent, until it is answered. @type {Promise<unknown>} */
@@ -1279,8 +1284,8 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
     if (last?.role !== 'user') return res.writeHead(400).end()
     const system = [body.system ?? []].flat().map((part) => part?.text ?? String(part)).join('\n\n')
     const tools = (body.tools ?? []).map((/** @type {any} */ tool) => (tool.type?.startsWith('web_search') ? SEARCH : { name: tool.name, description: tool.description, inputSchema: tool.input_schema }))
-    // How much Claude Code thinks is set as its process starts: a request asking another level starts one afresh (D414).
-    const effort = agent === 'claude' && EFFORTS.includes(body.output_config?.effort) ? String(body.output_config.effort) : undefined
+    // How much Claude Code or Antigravity thinks is set as its process starts: a request asking another level starts one afresh (D414).
+    const effort = agent !== 'copilot' && EFFORTS.includes(body.output_config?.effort) ? String(body.output_config.effort) : undefined
     const mark = (/** @type {Turn[]} */ upTo) => digest(JSON.stringify([agent, body.model, effort, system, tools, upTo.filter((turn) => turn.role === 'user')])).toString('hex')
     const results = last.content.filter((block) => block.type === 'tool_result')
     // Its process goes on when this request brings exactly what it waits for: the results of its calls, or the next message.
@@ -1293,7 +1298,7 @@ export async function bridge({ folder, origins, key, port, claude = [], copilot 
       if (more.length) session.say(more)
       results.forEach((block) => give(/** @type {Session} */ (session), block.tool_use_id, result(block)))
     } else {
-      session ??= agent === 'claude' ? await claudeCode(String(body.model), system, tools, effort) : await speaker(agent, String(body.model), system, tools)
+      session ??= agent === 'claude' ? await claudeCode(String(body.model), system, tools, effort) : await speaker(agent, String(body.model), system, tools, effort)
       const tail = results.length ? [{ type: 'text', text: 'Go on from there.' }] : last.content
       session.say(session.count || history.length === 1 ? tail : [{ type: 'text', text: told(results.length ? history : history.slice(0, -1)) }, ...tail])
     }
