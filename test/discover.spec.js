@@ -557,6 +557,9 @@ test('the person’s own kinds of message, in their words under Who answers: Int
   await words.fill('Contracts and law')
   await words.blur()
   const kind = brains.getByRole('group', { name: 'Contracts and law' })
+  // Above the steps it wins over, Add under it.
+  await expect(brains.locator('.auto-steps > li').first()).toHaveAccessibleName('Contracts and law')
+  await expect(brains.locator('.auto-steps > li').nth(1).getByRole('button')).toHaveAccessibleName('Add a kind of message')
   await kind.getByTitle('Brain').selectOption({ label: 'gpt-6.2-astra' })
   await kind.getByTitle('Thinking').selectOption('high')
   expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.kinds)).toMatchObject([{ about: 'Contracts and law', brain: 'cloud', model: 'gpt-6.2-astra', effort: 'high' }])

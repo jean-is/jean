@@ -439,8 +439,8 @@ const LEVELS = ['picker.fast', 'picker.smart', 'picker.best']
  * How Auto chooses, as ui/auto.js does (D773): what matters most, which says how it climbs its steps; then, for each kind of
  * message, its step's brain and version, any in the cloud, which to change, with its price and how much it thinks; the device's
  * for anything personal or offline. Without Intuition there is no telling one message from another: every one gets the
- * everyday step of its mix. With it, the person's own kinds of message, each in their words with a brain and how much it
- * thinks, added and removed there (D777).
+ * everyday step of its mix. With it, the person's own kinds of message come first, as they win over the steps, each in their
+ * words with a brain and how much it thinks, added under them and removed there (D777).
  */
 function auto() {
   const { settings } = effective.value
@@ -482,10 +482,10 @@ function auto() {
       <label class="item" for=${`mix-${id}`}><input id=${`mix-${id}`} type="radio" name="mix" .checked=${live(mix === id)} ?disabled=${mixFixed} @change=${() => updateSettings({ mix: /** @type {Mix} */ (id) }).catch(showError)}>
       <span class="item-text"><strong>${t(`auto.mix.${id}`)}</strong><small>${t(`auto.mix.${id}Text`)}</small></span></label></div>`)}</div></section>` : nothing}
     <section><h3 id="auto-who">${t('brain.who')}</h3><ul class="list auto-steps" aria-labelledby="auto-who">
-      ${lean ? (sensed ? [step(icons.bolt, 'quick', 0), step(icons.lamp, 'everyday', 1), step(icons.star, 'demanding', 2), ...kinds.map((kind) => own(kind))] : step(icons.lamp, 'all', MIXES[mix].levels[1])) : nothing}
+      ${lean ? (sensed ? [...kinds.map((kind) => own(kind)), html`<li><button class="button" ?disabled=${stepsFixed} @click=${add}>${icons.plus} ${t('auto.kindAdd')}</button></li>`, step(icons.bolt, 'quick', 0), step(icons.lamp, 'everyday', 1), step(icons.star, 'demanding', 2)] : step(icons.lamp, 'all', MIXES[mix].levels[1])) : nothing}
       ${near && sensed && lean ? here(icons.lock, 'personal') : nothing}
       ${near ? here(icons['brain-device'], lean ? 'offline' : 'all') : nothing}
-    </ul>${lean && sensed ? html`<div class="row"><button class="button" ?disabled=${stepsFixed} @click=${add}>${icons.plus} ${t('auto.kindAdd')}</button></div>` : nothing}</section>
+    </ul></section>
     <p class="hint">${t('auto.steps')}${lean && sensed ? html` ${t('auto.kindHint', { name: t('cap.reflexes.name') })}` : nothing}</p>
     ${loaded.value.has('double-check') && lean && secondOpinion(lean, brainsHere.value) ? html`<ul class="list"><li><label class="item" for="auto-check"><span class="item-text"><strong>${t('auto.check')}</strong><small>${t('auto.checkText')}</small></span></label>
       <input id="auto-check" type="checkbox" class="switch" role="switch" .checked=${live(Boolean(settings.crossCheck))} @change=${(/** @type {Event} */ e) => updateSettings({ crossCheck: /** @type {HTMLInputElement} */ (e.target).checked || undefined }).catch(showError)}></li></ul>` : nothing}
