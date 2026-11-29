@@ -2,9 +2,10 @@
 /* A picture or a film Jean made (D251), in the answer, with a button to save it, and one to save a picture labelled (D324). */
 app-picture figure { position: relative; inline-size: fit-content; margin: 0; }
 app-picture :is(img, video) { display: block; max-inline-size: 100%; max-block-size: 28rem; border: 1px solid var(--line); border-radius: 0.9rem; }
-app-picture .icon-button { position: absolute; inset-block-start: 0.4rem; inset-inline-end: 0.4rem; background: var(--glass); }
-/* Beside it, saving it labelled as made with AI (D324): the Commission's icon, filled, its letters cut out. */
-app-picture .icon-button + .icon-button { inset-inline-end: 2.9rem; }
+/* Its buttons in a row at its top corner, however many: saving it, saving it labelled as made with AI (D324), what other parts draw there, Share. */
+app-picture .actions { position: absolute; inset-block-start: 0.4rem; inset-inline-end: 0.4rem; display: flex; gap: 0.25rem; }
+app-picture .actions .icon-button { background: var(--glass); }
+/* Saving it labelled: the Commission's icon, filled, its letters cut out. */
 app-picture .icon-ai { fill: currentColor; stroke: none; }
 /* The picture itself opens it beside the task. */
 app-picture .opens { display: block; padding: 0; border: 0; border-radius: 0.9rem; background: none; cursor: zoom-in; }

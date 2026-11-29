@@ -226,10 +226,21 @@ for (const [lang, save, labelled] of [['en', 'Save the picture', 'Save the pictu
   test(`a picture in the answer, in ${lang}, saved as it is or labelled as made with AI (D324)`, async ({ page }) => {
     await start(page, lang)
     await connectFakeBrain(page)
-    await page.evaluate(async () => (await import('/ui/caps.js')).unlock('pictures'))
+    // With somewhere to share it, its Share joins its buttons.
+    await page.evaluate(async () => {
+      const { app, updateSettings } = await import('/ui/state.js')
+      await updateSettings({ urls: { ...app.settings.value.urls, share: 'https://share.test/' } })
+      const { unlock } = await import('/ui/caps.js')
+      await unlock('share')
+      await unlock('pictures')
+    })
     await ask(page, 'Draw a lighthouse at dusk')
     await expect(page.locator('app-picture img')).toHaveJSProperty('naturalWidth', 96)
     await expect(page.locator('app-picture a[download]')).toHaveAttribute('aria-label', save)
+    // Its buttons side by side on it, none over another, whatever their number.
+    await expect(page.locator('app-picture .icon-button')).toHaveCount(3)
+    const buttons = await page.locator('app-picture .icon-button').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))
+    for (const [i, a] of buttons.entries()) for (const b of buttons.slice(i + 1)) expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true)
     // Labelled: the same picture, its corner labelled, a PNG under its name, its marks made again.
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('app-picture').getByRole('button', { name: labelled }).click()])
     expect(download.suggestedFilename()).toBe('draw-a-lighthouse-at-dusk.png')
@@ -613,7 +624,8 @@ test('a picture in an answer opens beside the task, from a click or the keyboard
   await connectFakeBrain(page)
   await paint(page, 'harbour', 'A harbour at dawn')
   await paint(page, 'harbour', 'The same harbour at night')
-  await page.locator('app-picture .opens').first().click()
+  // Its lower corner: the fake picture, 96 pixels wide, has its buttons over its middle.
+  await page.locator('app-picture .opens').first().click({ position: { x: 8, y: 54 } })
   const pane = page.locator('app-preview')
   await expect(pane.locator('.pane-head h2')).toHaveText('Harbour')
   await expect(pane.locator('.view-picture')).toBeVisible()
