@@ -106,8 +106,9 @@ test('the user’s Motion is applied before the first paint, on this device as l
   for (const entry of await readdir(new URL('../app/', import.meta.url), { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !/\.(css|js)$/.test(entry.name) || entry.parentPath.includes('vendor')) continue
     const text = await readFile(new URL(`${entry.parentPath}/${entry.name}`, 'file://'), 'utf8')
-    // Those that ask the device itself: the style sheet, the helper the others ask (ui/sheet.js), Settings' line on what it asks, and a demo, which has no Settings.
-    if (!['style.css', 'sheet.js', 'look-page.js', 'demo.js'].includes(entry.name)) assert.doesNotMatch(text, /prefers-reduced-motion/, entry.name)
+    // Those that ask the device itself: the style sheet, the helper the others ask (ui/sheet.js), Settings' line on what it asks, a demo, which has no Settings,
+    // and a site's floor (caps/sites/floor.js, D779), which is written into the site for its visitors' devices, not the app's.
+    if (!['style.css', 'sheet.js', 'look-page.js', 'demo.js', 'floor.js'].includes(entry.name)) assert.doesNotMatch(text, /prefers-reduced-motion/, entry.name)
   }
 })
 

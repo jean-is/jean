@@ -83,5 +83,12 @@
   "sites.newCode": "አዲስ የመልሶ ማግኛ ኮድ ፍጠር",
   "sites.confirmNewCode": "አዲስ የመልሶ ማግኛ ኮድ ይፈጠር? የድሮው ኮድም ሆነ ያስወገዷቸው መሣሪያዎች ይህን ድረ ገጽ ከእንግዲህ ሊቀይሩት አይችሉም። ሌሎች መሣሪያዎችዎ አዲሱን ኮድ ያገኛሉ።",
   "sites.newCodeMade": "የድሮው የመልሶ ማግኛ ኮድ ለዚህ ድረ ገጽ ከእንግዲህ አይሠራም።",
-  "sites.newCodeFailed": "አዲስ የመልሶ ማግኛ ኮድ አልተፈጠረም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+  "sites.newCodeFailed": "አዲስ የመልሶ ማግኛ ኮድ አልተፈጠረም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+  "sites.refine": "አሳምር",
+  "sites.refine.bolder": "ይበልጥ ደማቅ አድርገው።",
+  "sites.refine.quieter": "ይበልጥ ረጋ ያለ አድርገው።",
+  "sites.refine.simpler": "ይበልጥ ቀላል አድርገው።",
+  "sites.refine.room": "ተጨማሪ ቦታ ስጠው።",
+  "sites.refine.warmer": "ይበልጥ ሞቅ ያለ አድርገው።",
+  "sites.refine.direction": "ሌላ አቅጣጫ ሞክር።"
 }

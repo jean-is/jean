@@ -91,5 +91,12 @@
   "sites.newCode": "إنشاء رمز استرداد جديد",
   "sites.confirmNewCode": "إنشاء رمز استرداد جديد؟ لن يتمكن الرمز القديم، ولا أي جهاز أزلته، من تغيير هذا الموقع بعد الآن. وستحصل أجهزتك الأخرى على الرمز الجديد.",
   "sites.newCodeMade": "لم يعد رمز الاسترداد القديم يعمل مع هذا الموقع.",
-  "sites.newCodeFailed": "لم يُنشأ رمز استرداد جديد. تحقّق من اتصالك وحاول مرة أخرى."
+  "sites.newCodeFailed": "لم يُنشأ رمز استرداد جديد. تحقّق من اتصالك وحاول مرة أخرى.",
+  "sites.refine": "تحسين",
+  "sites.refine.bolder": "اجعله أجرأ.",
+  "sites.refine.quieter": "اجعله أهدأ.",
+  "sites.refine.simpler": "اجعله أبسط.",
+  "sites.refine.room": "امنحه مساحة أوسع.",
+  "sites.refine.warmer": "اجعله أدفأ.",
+  "sites.refine.direction": "جرّب اتجاهًا آخر."
 }

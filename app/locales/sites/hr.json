@@ -85,5 +85,12 @@
   "sites.newCode": "Izradi novi kod za oporavak",
   "sites.confirmNewCode": "Izraditi novi kod za oporavak? Stari kod i uređaji koje ste uklonili više neće moći mijenjati ovu web-stranicu. Vaši drugi uređaji dobit će novi kod.",
   "sites.newCodeMade": "Stari kod za oporavak više ne vrijedi za ovu web-stranicu.",
-  "sites.newCodeFailed": "Novi kod za oporavak nije izrađen. Provjerite vezu i pokušajte ponovno."
+  "sites.newCodeFailed": "Novi kod za oporavak nije izrađen. Provjerite vezu i pokušajte ponovno.",
+  "sites.refine": "Dotjeraj",
+  "sites.refine.bolder": "Učini je odvažnijom.",
+  "sites.refine.quieter": "Učini je mirnijom.",
+  "sites.refine.simpler": "Učini je jednostavnijom.",
+  "sites.refine.room": "Daj joj više prostora.",
+  "sites.refine.warmer": "Učini je toplijom.",
+  "sites.refine.direction": "Isprobaj drugi smjer."
 }

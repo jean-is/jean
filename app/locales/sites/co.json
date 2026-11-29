@@ -85,5 +85,12 @@
   "sites.newCode": "Fà un codice di ricuperu novu",
   "sites.confirmNewCode": "Fà un codice di ricuperu novu ? U codice vechju, è ogni apparechju chì avete cacciatu, ùn puderanu più cambià stu situ. I vostri altri apparechji riceveranu u codice novu.",
   "sites.newCodeMade": "U codice di ricuperu vechju ùn funziona più per stu situ.",
-  "sites.newCodeFailed": "Ùn s’hè fattu nisun codice di ricuperu novu. Verificate a vostra cunnessione è pruvate torna."
+  "sites.newCodeFailed": "Ùn s’hè fattu nisun codice di ricuperu novu. Verificate a vostra cunnessione è pruvate torna.",
+  "sites.refine": "Affinà",
+  "sites.refine.bolder": "Rendilu più arditu.",
+  "sites.refine.quieter": "Rendilu più discretu.",
+  "sites.refine.simpler": "Rendilu più simplice.",
+  "sites.refine.room": "Dalli più spaziu.",
+  "sites.refine.warmer": "Rendilu più caldu.",
+  "sites.refine.direction": "Prova un’altra direzzione."
 }

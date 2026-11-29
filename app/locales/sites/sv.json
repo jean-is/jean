@@ -83,5 +83,12 @@
   "sites.newCode": "Skapa en ny återställningskod",
   "sites.confirmNewCode": "Skapa en ny återställningskod? Den gamla koden och enheter du har tagit bort kan inte längre ändra webbplatsen. Dina andra enheter får den nya koden.",
   "sites.newCodeMade": "Den gamla återställningskoden fungerar inte längre för den här webbplatsen.",
-  "sites.newCodeFailed": "Ingen ny återställningskod skapades. Kontrollera din anslutning och försök igen."
+  "sites.newCodeFailed": "Ingen ny återställningskod skapades. Kontrollera din anslutning och försök igen.",
+  "sites.refine": "Förfina",
+  "sites.refine.bolder": "Gör den djärvare.",
+  "sites.refine.quieter": "Gör den lugnare.",
+  "sites.refine.simpler": "Gör den enklare.",
+  "sites.refine.room": "Ge den mer luft.",
+  "sites.refine.warmer": "Gör den varmare.",
+  "sites.refine.direction": "Prova en annan riktning."
 }

@@ -828,6 +828,9 @@ createServer(async (req, res) => {
   if (summing) answer = 'Summary: the user wants the work carried on, step by step.'
   else if (calling && last.role === 'user') call = declared.has(calling[1]) ? { name: calling[1], args: JSON.parse(calling[2]) } : { name: 'find_tools', args: { query: calling[1].replace(/_/g, ' ') } }
   else if (calling && toolName === 'find_tools') call = { name: calling[1], args: JSON.parse(calling[2]) }
+  // A site's second look (D779), for a site named Polish or Undo: one more change, which leaves nothing to fix, or for Undo half a page, which is undone.
+  else if (calling && toolName === 'site' && /Now look at it once more/.test(last.content) && /^(?:Made|Replaced)\. Site "[^"]*(?:Polish|Undo)"/.test(last.content)) call = { name: 'site_change', args: { site: /is at (sites\/[^:\s]+):/.exec(last.content)?.[1], files: [/Undo/.test(last.content) ? { path: 'index.html', text: '<p>Half a page</p>' } : { path: 'robots.txt', text: 'User-agent: *' }] } }
+  else if (calling?.[1] === 'site' && toolName === 'site_change') answer = `It says: ${last.content.slice(0, 300)}`
   else if (calling && toolName === calling[1]) answer = found.length ? `It brought:\n\n${found.map((one) => `- **${one.title}**: ${one.more} [${one.n}]`).join('\n')}` : `It says: ${last.content.slice(0, 300)}`
   else if (stepwise) ({ call = null, answer = '' } = planned(messages, lang))
   else if (counting && counted < 20) call = { name: 'find_tools', args: { query: `number ${counted + 1}` } }

@@ -81,5 +81,12 @@
   "sites.newCode": "生成新的恢复码",
   "sites.confirmNewCode": "生成新的恢复码？旧的恢复码和你移除的设备将无法再更改这个网站。你的其他设备会收到新的恢复码。",
   "sites.newCodeMade": "旧的恢复码已无法再用于这个网站。",
-  "sites.newCodeFailed": "未能生成新的恢复码。请检查网络连接后重试。"
+  "sites.newCodeFailed": "未能生成新的恢复码。请检查网络连接后重试。",
+  "sites.refine": "润色",
+  "sites.refine.bolder": "让它更大胆一些。",
+  "sites.refine.quieter": "让它更安静一些。",
+  "sites.refine.simpler": "让它更简洁一些。",
+  "sites.refine.room": "多留一些空白。",
+  "sites.refine.warmer": "让它更温暖一些。",
+  "sites.refine.direction": "试试另一个方向。"
 }

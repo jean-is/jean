@@ -81,5 +81,12 @@
   "sites.newCode": "Buat kode pemulihan baru",
   "sites.confirmNewCode": "Buat kode pemulihan baru? Kode lama, dan perangkat apa pun yang telah Anda hapus, tidak bisa lagi mengubah situs ini. Perangkat Anda yang lain akan mendapat kode baru.",
   "sites.newCodeMade": "Kode pemulihan lama tidak berlaku lagi untuk situs ini.",
-  "sites.newCodeFailed": "Kode pemulihan baru tidak berhasil dibuat. Periksa koneksi Anda lalu coba lagi."
+  "sites.newCodeFailed": "Kode pemulihan baru tidak berhasil dibuat. Periksa koneksi Anda lalu coba lagi.",
+  "sites.refine": "Perhalus",
+  "sites.refine.bolder": "Buat lebih berani.",
+  "sites.refine.quieter": "Buat lebih tenang.",
+  "sites.refine.simpler": "Buat lebih sederhana.",
+  "sites.refine.room": "Beri lebih banyak ruang.",
+  "sites.refine.warmer": "Buat lebih hangat.",
+  "sites.refine.direction": "Coba arah lain."
 }

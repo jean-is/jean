@@ -1,50 +1,27 @@
 # The look
 
-Plain CSS in `style.css`, coloured and set only through the properties of `look.css`. That file is written for you from `look` (and linked from every page, if you don't): never write it, and never a colour anywhere else, no `#hex`, `rgb()` or colour name, not even in a drawing. By night it changes the properties itself, so write no dark mode of your own. The user sees the site in three looks, yours (or their project's) first, and picks one: every page follows.
+Two style sheets are written for you and linked from every page, if you don't link them: `base.css`, the floor every page stands on, and `look.css`, the colours, typeface and style of this one, written from `look`. Never write either. Your `style.css` holds only what is this site's own, and whatever it writes wins over `base.css`. The user sees the site in three looks, yours (or their project's) first, each in a style of its own, and picks one: every page follows, its typeface, corners, lines and shadows with its colours. So the more of the site is drawn with the look's properties and the floor's classes, the better it wears all three.
 
-- `look`, in `site`: an accent as `#rrggbb` for the subject and its audience, a pale `paper` only if it matters, and a `type`: `calm`, `friendly`, `elegant`, `bold` or `handwritten`. The user's colours when they give some. To change the colours later (warmer, darker, their brand's), give `look` to `site_change`, and nothing else.
-- Grounds: `var(--paper)`, and `var(--tint)` for every other section.
+- `look`, in `site`: an accent as `#rrggbb` for the subject and its audience, a pale `paper` only if it matters, and a `type`, its style: `elegant` (a serif of character, hairlines, square corners, much room), `vibrant` (a tall heavy face, thick lines, strong colour, a hard shadow), `soft` (a round face, round corners, no lines, a soft coloured shadow), `corporate` (a clear sans, small corners, thin lines, a discreet shadow, compact) or `minimal` (the same sans, lighter, hairlines, no shadow, the most room). The user's colours and style when they give some. To change the colours later (warmer, darker, their brand's), give `look` to `site_change`, and nothing else.
+- Colours only through the look's properties: never a `#hex`, `rgb()` or colour name anywhere, not even in a drawing. By night `look.css` changes them itself, so write no dark mode of your own.
+- Grounds: `var(--paper)`, and `var(--tint)` for a part set apart (`class="tint"`).
 - Words: `var(--ink)`, and `var(--quiet)` for what matters less. Both read on the paper and the tint.
 - Links, buttons and what stands out: `var(--accent)`; words on it, `var(--on-accent)`. A second accent for drawings and details: `var(--accent-2)`.
-- Type: `var(--font)` for words, `var(--display)` with `font-weight: var(--display-weight)` for headings. System fonts only, nothing downloaded.
+- Type: `var(--font)` for words, `var(--display)` with `font-weight: var(--display-weight)` for headings. The style's own typeface comes with the site as its own files, written for you; never name a font yourself, and nothing is downloaded.
+- Shape, which follows the style: `var(--radius)` for every corner, `var(--line)` for every line's weight (none in `soft`: never rely on a line alone to set two things apart) and `var(--shadow)` for what lifts off the page. Use them for your own boxes, boards and lines, so that the site changes with its look. A display size of your own takes the look's jump: `calc(4rem * var(--jump))`.
 - A softer shade, a line or a shadow: `color-mix(in srgb, var(--accent) 15%, var(--paper))`.
-
-```css
-:root { --wide: 68rem; --gap: clamp(1rem, 4vw, 2.5rem); }
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-block-size: 100dvh; display: flex; flex-direction: column; font: 1.0625rem/1.6 var(--font); color: var(--ink); background: var(--paper); }
-h1, h2, h3 { font-family: var(--display); font-weight: var(--display-weight); }
-main { flex: 1; }
-img, svg { max-inline-size: 100%; block-size: auto; }
-.wrap { max-inline-size: var(--wide); margin-inline: auto; padding-inline: var(--gap); }
-section { padding-block: clamp(2.5rem, 8vw, 5rem); }
-h1 { font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.1; }
-h2 { font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.2; }
-h1, h2, h3 { overflow-wrap: break-word; text-wrap: balance; word-break: auto-phrase; }
-p, li { max-inline-size: 65ch; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.button { display: inline-block; padding: 0.75rem 1.25rem; border-radius: 0.5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
-.grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-.hero .wrap { display: grid; gap: var(--gap); align-items: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-.hero svg, .hero img { inline-size: 100%; max-inline-size: 30rem; justify-self: center; }
-.tint { background: var(--tint); }
-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; padding: 0; list-style: none; }
-form { display: grid; gap: 1rem; max-inline-size: 32rem; }
-label { font-weight: 600; }
-input, textarea, select { inline-size: 100%; padding: 0.625rem; border: 1px solid var(--quiet); border-radius: 0.375rem; font: inherit; color: var(--ink); background: var(--paper); }
-.scroll { overflow-x: auto; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
-```
-
 - Contrast holds as long as words in `--ink`, `--quiet`, `--accent` or `--accent-2` sit on `--paper` or `--tint`, and words in `--on-accent` on `--accent` or `--accent-2`.
-- Sizes in `rem`; widths through `min()`, `max-inline-size` and grids with `auto-fit` and `minmax`, never a fixed width in pixels. At 320 pixels wide nothing is cut and nothing scrolls sideways: a wide table goes in `.scroll`.
-- Logical properties only: inline and block, start and end; never `left`, `right`, `margin-left` or `text-align: left`.
-- The first screen carries the site: the promise in a `<section class="hero">`, its words in one column and a drawing or the user's best picture filling the other, centred, as wide as its column. A drawing is a small scene in inline SVG, made of several shapes in the site's colours, `fill="var(--accent)"` and the like (a shop front, a table set, a phone showing the app), never one small icon alone in empty space; `aria-hidden="true"` when it only decorates, or `role="img"` with an `aria-label` when it says something.
-- Sections alternate the paper and the tint (`class="tint"`), each with enough to say: a section of one line or a lone button joins its neighbour. Groups of three or more go in a `.grid` of cards; nothing sits alone on one side of a wide screen.
-- The foot stays at the bottom of a short page (the body's column above does it), with nothing below it.
-- No motion needed, and none under reduced motion.
+
+## What base.css gives
+
+- The page: a body in a column whose foot stays at the bottom, words at 1.0625rem and 1.6, headings in the display face, balanced, an `h1` between 2rem and 3.5rem times the look's jump, lines of 65 characters at most, pictures no wider than their place, a focus outline, the selection in the accent.
+- `.wrap`, the page's width with its margins; `section`, with its room above and below; `.grid`, columns of 16rem at least that fill their row; `.tint`, a part on the tint; `.band`, a part in the accent, its words, links and button turned to read on it; `.card`, a panel on the paper with the look's corners, line and shadow, for each thing of a kind; `.scroll`, for a table that scrolls on its own; `.button`, in the accent, answering the pointer and a press, and `.button.quiet`, its outline alone, for a second action; `--gap` and `--wide`, the gap and the width it uses. Use these before writing boxes of your own.
+- The top of the page: links in the ink that turn to the accent under the pointer and for the page one is on, none wrapping.
+- `header .wrap` as a row that wraps, and `nav ul` as a row of links without bullets.
+- A `form` as a column of 32rem, its labels bold, its fields as tall as a finger and saying when they are wrong; a `table` with lines under its rows and its figures in columns; `<details>` and its `<summary>`.
+- All the motion a site has: links, buttons and fields that answer, the first screen's headline and what follows it coming in once, pages following each other, and nothing at all under reduced motion. So never a `transition`, an `animation` or `@keyframes` of your own.
+
+Sizes in `rem`; widths through `min()`, `max-inline-size` and grids with `auto-fit` and `minmax`, never a fixed width in pixels. At 320 pixels wide nothing is cut and nothing scrolls sideways. Logical properties only: inline and block, start and end; never `left`, `right`, `margin-left` or `text-align: left`. A site's first screen, the lay of its parts and what it draws are its direction's (`site/directions.md`).
 
 ## A page
 
@@ -59,6 +36,7 @@ input, textarea, select { inline-size: 100%; padding: 0.625rem; border: 1px soli
 <meta property="og:title" content="Atelier Nord · Bike repairs">
 <meta property="og:description" content="Bike repairs and servicing while you wait, with honest prices.">
 <meta property="og:type" content="website">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -73,17 +51,9 @@ input, textarea, select { inline-size: 100%; padding: 0.625rem; border: 1px soli
 </div></header>
 <main>
   <section class="hero"><div class="wrap">
-    <div>
-      <h1>Your bike, fixed while you wait</h1>
-      <p>Bring it in before noon and ride home the same day.</p>
-      <a class="button" href="visit.html">Find the workshop</a>
-    </div>
-    <svg viewBox="0 0 400 300" aria-hidden="true">
-      <rect width="400" height="300" rx="24" fill="var(--tint)"/>
-      <circle cx="120" cy="200" r="56" fill="none" stroke="var(--ink)" stroke-width="10"/>
-      <circle cx="290" cy="200" r="56" fill="none" stroke="var(--ink)" stroke-width="10"/>
-      <path d="M120 200 L180 120 L260 120 L290 200 M180 120 L215 200 L260 120 M170 104 h30 M250 96 l20 24" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+    <h1>Your bike, fixed while you wait</h1>
+    <p>Bring it in before noon and ride home the same day.</p>
+    <a class="button" href="visit.html">Find the workshop</a>
   </div></section>
   <section class="tint"><div class="wrap">…</div></section>
 </main>

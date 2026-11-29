@@ -83,5 +83,12 @@
   "sites.newCode": "Lav en ny gendannelseskode",
   "sites.confirmNewCode": "Lav en ny gendannelseskode? Den gamle kode og de enheder, du har fjernet, kan ikke længere ændre dette websted. Dine andre enheder får den nye kode.",
   "sites.newCodeMade": "Den gamle gendannelseskode virker ikke længere for dette websted.",
-  "sites.newCodeFailed": "Der blev ikke lavet en ny gendannelseskode. Tjek din forbindelse, og prøv igen."
+  "sites.newCodeFailed": "Der blev ikke lavet en ny gendannelseskode. Tjek din forbindelse, og prøv igen.",
+  "sites.refine": "Forfin",
+  "sites.refine.bolder": "Gør det dristigere.",
+  "sites.refine.quieter": "Gør det roligere.",
+  "sites.refine.simpler": "Gør det enklere.",
+  "sites.refine.room": "Giv det mere luft.",
+  "sites.refine.warmer": "Gør det varmere.",
+  "sites.refine.direction": "Prøv en anden retning."
 }

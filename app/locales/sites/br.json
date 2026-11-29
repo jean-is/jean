@@ -89,5 +89,12 @@
   "sites.newCode": "Krouiñ ur c’hod adtapout nevez",
   "sites.confirmNewCode": "Krouiñ ur c’hod adtapout nevez ? Ar c’hod kozh, hag an trevnadoù ho peus lamet, ne c’hallint ket kemmañ al lec’hienn-mañ ken. Ho trevnadoù all a resevo ar c’hod nevez.",
   "sites.newCodeMade": "Ne dalvez ket ken ar c’hod adtapout kozh evit al lec’hienn-mañ.",
-  "sites.newCodeFailed": "N’eus bet krouet kod adtapout nevez ebet. Gwiriit ho kevreadur ha klaskit en-dro."
+  "sites.newCodeFailed": "N’eus bet krouet kod adtapout nevez ebet. Gwiriit ho kevreadur ha klaskit en-dro.",
+  "sites.refine": "Lufrañ",
+  "sites.refine.bolder": "Gra ma vo kadarnoc’h.",
+  "sites.refine.quieter": "Gra ma vo sioulac’h.",
+  "sites.refine.simpler": "Gra ma vo eeunoc’h.",
+  "sites.refine.room": "Ro muioc’h a lec’h dezhañ.",
+  "sites.refine.warmer": "Gra ma vo tommoc’h.",
+  "sites.refine.direction": "Esae un hent all."
 }

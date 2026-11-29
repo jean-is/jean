@@ -1,76 +1,109 @@
 // SPDX-License-Identifier: MIT
-// A site's look (D739): its colours by day and by night and its type, as CSS custom properties in look.css, which Jean writes and
-// links from every page, and which the brain's style sheets use, never writing a colour of their own. Three looks are dealt for a
-// site with no brain, its project's first (ui/kit.js), else the brain's for the subject or the user's colours, then Designs'
-// palettes (caps/designs/layouts.json) in voices its language has; each is made readable on its papers by day and by night. Where
-// the brain wrote a colour anyway, Jean puts the property nearest its role in its place, or says what it can't read. Pure.
+// A site's look (D739): its colours by day and by night, its type and its style, as CSS custom properties in look.css, which Jean
+// writes and links from every page, and which the brain's style sheets use, never writing a colour of their own. Three looks are
+// dealt for a site with no brain, its project's first (ui/kit.js), else the brain's for the subject or the user's colours, then
+// Designs' palettes (caps/designs/layouts.json), each in a style of its own; each is made readable on its papers by day and by
+// night. Where the brain wrote a colour anyway, Jean puts the property nearest its role in its place, or says what it can't read.
+// A look has a style (D780): elegant, vibrant, soft, corporate or minimal, a whole finish that base.css (./floor.js), written and
+// linked beside look.css, draws with: the face its headings are set in, one of Designs' own, carried by the site as its own files
+// for the scripts its pages write, its corners, lines, headline's jump, room, first screen's coming in, tint and shadow. Pure.
 import { contrast, mix, readable } from '../../ui/colour.js'
-import { voicesFor } from '../designs/layout.js'
+import { BASE, FLOOR } from './floor.js'
 
 export const LOOK = `look.css`
 const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif'
-/** Each voice's faces as system fonts, nothing downloaded: its headings' stack and weight. */
-export const FACES = /** @type {Record<string, [string, number]>} */ ({ calm: [SANS, 700], friendly: [`ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito, Quicksand, ${SANS}`, 700],
-  elegant: ['ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", "Hiragino Mincho ProN", "Yu Mincho", serif', 600],
-  bold: [`"Avenir Next", "Helvetica Neue", Inter, ${SANS}`, 800], handwritten: ['"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Neue", cursive', 400] })
+/** Each voice's faces as system fonts, behind its own face or where its files lack a script: its headings' stack. */
+export const FACES = /** @type {Record<string, string>} */ ({ calm: SANS, friendly: `ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, ${SANS}`,
+  elegant: 'ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", "Hiragino Mincho ProN", "Yu Mincho", serif', bold: `"Avenir Next Condensed", "Helvetica Neue", "Arial Narrow", ${SANS}` })
+/**
+ * A site's styles (D780), each a whole finish: the voice whose face its headings wear (Designs', caps/designs/fonts), their weight,
+ * how far its tint takes the accent, then look.css's shape in its order (--radius, its corners; --line, its lines' weight; --jump, how
+ * far its headline's size jumps; --room, the room between its parts; --slow, how long its first screen takes to come in), --shadow,
+ * what lifts its cards, and --band, what a band in the accent is painted with where it isn't the accent alone.
+ */
+export const STYLES = /** @type {Record<string, [string, number, number, string, string, string?]>} */ ({
+  elegant: ['elegant', 600, 0.05, '0rem 1px 1.25 1.25 0.7s', 'none'],
+  vibrant: ['bold', 700, 0.16, '0.75rem 3px 1.5 1 0.4s', '0.375rem 0.375rem 0 var(--ink)', 'linear-gradient(135deg, var(--accent), var(--accent-2))'],
+  soft: ['friendly', 800, 0.1, '1.5rem 0px 1.1 1.15 0.5s', '0 1.25rem 2.5rem -1.25rem color-mix(in srgb, var(--accent) 45%, transparent)'],
+  corporate: ['calm', 700, 0.04, '0.375rem 1px 1 0.9 0s', '0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent), 0 0.5rem 1.5rem -0.75rem color-mix(in srgb, var(--ink) 25%, transparent)'],
+  minimal: ['calm', 500, 0.02, '0rem 1px 1.3 1.35 0s', 'none'] })
+const SHAPE = ['radius', 'line', 'jump', 'room', 'slow']
+/** The style a project's design system asks for by its voice (ui/kit.js). */
+const KIT = /** @type {Record<string, string>} */ ({ calm: 'corporate', friendly: 'soft', elegant: 'elegant', bold: 'vibrant', handwritten: 'soft' })
 
 /** @typedef {{ paper: string, ink: string, accent: string, accent2: string, tint?: string, quiet?: string }} Base */
 /** @typedef {{ paper: string, tint: string, ink: string, quiet: string, accent: string, 'accent-2': string, 'on-accent': string }} Colours */
-/** @typedef {{ id: string, voice: string, day: Colours, night: Colours, fonts?: { heading?: string[], body?: string[] } }} Look */
-/** The brain's colours and type, or the user's, as `site` takes them. @typedef {{ accent: string, paper?: string, ink?: string, second?: string, type?: string }} Own */
+/** A face's file for a script, as Designs declares it: its name in caps/designs/fonts, the characters it holds and its weights. @typedef {{ file: string, range: string, weight: string }} Face */
+/** @typedef {{ id: string, voice: string, day: Colours, night: Colours, fonts?: { heading?: string[], body?: string[] }, faces?: Face[] }} Look  its `voice` is its style */
+/** The brain's colours and style, or the user's, as `site` takes them. @typedef {{ accent: string, paper?: string, ink?: string, second?: string, type?: string }} Own */
 
 /** #rgb or #rrggbb as #rrggbb, else ''. @param {unknown} value */
 const hex = (value) => (typeof value === 'string' && /^#([\da-f]{3}|[\da-f]{6})$/i.test(value.trim()) ? value.trim().toLowerCase().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : '')
 const dark = (/** @type {string} */ colour) => contrast(colour, '#000000') < contrast(colour, '#ffffff')
 
-/** Every colour a site wears from its base: words, quiet words, accents and a tint each read at AA on its paper and its tint. @param {Base} base @returns {Colours} */
-function coloursOf({ paper, ink, accent, accent2, tint = mix(paper, accent, 0.07), quiet = mix(ink, paper, 0.3) }) {
-  const on = (/** @type {string} */ colour) => readable(readable(colour, paper), tint)
-  return { paper, tint, ink: on(ink), quiet: on(quiet), accent: on(accent), 'accent-2': on(accent2), 'on-accent': paper }
+/** Every colour a site wears from its base: words, quiet words, accents and a tint each read at AA on its paper and its tint. @param {Base} base @param {number} [far] how far its tint takes the accent @returns {Colours} */
+function coloursOf({ paper, ink, accent, accent2, tint, quiet = mix(ink, paper, 0.3) }, far = 0.07) {
+  const ground = tint ?? mix(paper, accent, far), on = (/** @type {string} */ colour) => readable(readable(colour, paper), ground)
+  return { paper, tint: ground, ink: on(ink), quiet: on(quiet), accent: on(accent), 'accent-2': on(accent2), 'on-accent': paper }
 }
-/** A look from its day's base, its night's given or made: a dark paper from its ink, its paper for words, its accents lightened. @param {string} id @param {string} voice @param {Base} day @param {Partial<Base>} [night] */
+/** A look from its day's base, its night's given or made: a dark paper from its ink, its paper for words, its accents lightened. @param {string} id @param {string} voice its style @param {Base} day @param {Partial<Base>} [night] @returns {Look} */
 export function lookOf(id, voice, day, night = {}) {
-  const paper = night.paper ?? (dark(day.paper) ? day.paper : mix(day.ink, '#000000', 0.45))
+  const paper = night.paper ?? (dark(day.paper) ? day.paper : mix(day.ink, '#000000', 0.45)), far = STYLES[voice]?.[2]
   const base = dark(day.paper) && !night.paper ? day : { paper, ink: readable(night.ink ?? day.paper, paper), accent: readable(night.accent ?? day.accent, paper), accent2: readable(day.accent2, paper) }
-  return { id, voice, day: coloursOf(day), night: coloursOf(base) }
+  return { id, voice, day: coloursOf(day, far), night: coloursOf(base, far) }
 }
 
-/** The brain's colours or the user's, as a look of the voice given, else of `voice`; null when its accent is no colour. @param {Own | undefined} own @param {string[]} voices @param {string} voice */
-export function ownLook(own, voices, voice) {
+/** The brain's colours or the user's, as a look of the style given, else of `style`; null when its accent is no colour. @param {Own | undefined} own @param {string} style */
+export function ownLook(own, style) {
   const accent = hex(own?.accent), paper = hex(own?.paper) || mix('#ffffff', accent || '#ffffff', 0.03), ink = hex(own?.ink) || mix('#1b1b1b', accent || '#1b1b1b', 0.12)
-  return accent ? lookOf('own', voices.includes(String(own?.type)) ? String(own?.type) : voice, { paper, ink, accent, accent2: hex(own?.second) || mix(accent, ink, 0.45) }) : null
+  return accent ? lookOf('own', STYLES[String(own?.type)] ? String(own?.type) : style, { paper, ink, accent, accent2: hex(own?.second) || mix(accent, ink, 0.45) }) : null
 }
 /**
- * The project's look (ui/kit.js's lookHere()), its tokens' colours as #rrggbb by `toHex`, by day and by night, its voice where the
- * language has it and its own fonts first; null without its colour. @param {Record<string, any> | null} tokens @param {string[]} voices @param {(colour: string) => string} toHex
+ * The project's look (ui/kit.js's lookHere()), its tokens' colours as #rrggbb by `toHex`, by day and by night, in the style its voice
+ * asks for and its own fonts first; null without its colour. @param {Record<string, any> | null} tokens @param {(colour: string) => string} toHex
  */
-export function projectLook(tokens, voices, toHex) {
+export function projectLook(tokens, toHex) {
   const of = (/** @type {Record<string, any> | undefined} */ from, /** @type {string} */ name) => (typeof from?.[name] === 'string' && hex(toHex(from[name]))) || undefined, own = tokens ?? {}
   const accent = of(own, 'primary'), paper = of(own, 'paper') ?? '#ffffff', ink = of(own, 'ink') ?? readable('#1c1b1f', paper), night = { paper: of(own.dark, 'paper'), ink: of(own.dark, 'ink'), accent: of(own.dark, 'primary') }
-  return accent ? { ...lookOf('project', voices.includes(own.voice) ? own.voice : 'calm', { paper, ink, accent, accent2: mix(accent, ink, 0.45), tint: of(own, 'soft'), quiet: of(own, 'muted') },
+  return accent ? { ...lookOf('project', KIT[own.voice] ?? 'corporate', { paper, ink, accent, accent2: mix(accent, ink, 0.45), tint: of(own, 'soft'), quiet: of(own, 'muted') },
     Object.fromEntries(Object.entries(night).filter(([, value]) => value))), ...(own.fonts && { fonts: own.fonts }) } : null
 }
 
 /**
- * A site's three looks, the same each time for its place: its project's, the brain's or the user's, then Designs' palettes apart from
- * each other, each in a voice its first page's language has; and the one it wears, the colours given, else the one kept, else its
- * first, as its record keeps it. @param {{ files: Map<string, Uint8Array>, seed: string, palettes: { id: string, ground: string, ink: string, accent: string, accent2: string }[],
- *   kept?: { id: string, voice: string, own?: Own }, given?: Own, project?: (voices: string[]) => Look | null }} site
+ * The files of a look's face that a site's pages need, as Designs' style sheet declares them (caps/designs/designs.css): those of its
+ * style's voice whose characters its pages write; none where the look has fonts of its own. @param {string} css @param {Look} look @param {Map<string, Uint8Array>} files @returns {Face[]}
  */
-export function dealt({ files, seed, palettes, kept, given, project }) {
-  const voices = voicesFor(/<html[^>]*?\slang=["']?([a-z]{2,3}(?:-[a-z\d]+)*)/i.exec(new TextDecoder().decode(files.get('index.html') ?? new Uint8Array()))?.[1] ?? 'en')
-  const own = ownLook(given ?? kept?.own, voices, kept?.voice ?? 'calm'), fresh = given && own, at = [...seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 9973, 7), list = palettes.filter((one) => one.id !== 'project')
-  const more = [0, 1, 2].map((i) => ((one) => lookOf(one.id, voices[(at + i) % voices.length], { paper: one.ground, ink: one.ink, accent: one.accent, accent2: one.accent2 }))(list[(at + i * 3) % list.length]))
-  const looks = [project?.(voices), own, ...more].filter((one) => !!one).slice(0, 3), look = fresh || looks.find((one) => one.id === kept?.id && one.voice === kept?.voice) || looks[0]
+export function facesOf(css, look, files) {
+  const voice = STYLES[look.voice]?.[0] ?? '', left = new Set([...files].flatMap(([path, bytes]) => (/\.html?$/i.test(path) ? [...new TextDecoder().decode(bytes)].map((char) => /** @type {number} */ (char.codePointAt(0))) : [])))
+  // Each file in Designs' order, kept for the characters no file before it holds.
+  const takes = (/** @type {string} */ range) => { const spans = range.split(',').map((one) => one.trim().replace(/^U\+/i, '').split('-').map((part) => parseInt(part, 16))), held = [...left].filter((point) => spans.some(([from, to = from]) => point >= from && point <= to)); for (const point of held) left.delete(point); return held.length > 0 }
+  return look.fonts?.heading?.length ? [] : [...css.matchAll(/@font-face \{ font-family: (\w+); src: url\(fonts\/([\w-]+\.woff2)\)[^;]*; unicode-range: ([^;]+); font-weight: ([^;]+);/g)]
+    .flatMap(([, family, file, range, weight]) => (family.toLowerCase() === voice && takes(range) ? [{ file, range, weight }] : []))
+}
+
+/**
+ * A site's three looks, the same each time for its place: its project's, the brain's or the user's, then Designs' palettes apart from
+ * each other, each in a style no other of the three has, with the files of its face its pages need (`faces`, Designs' style sheet);
+ * and the one it wears, the colours given, else the one kept, else its first, as its record keeps it.
+ * @param {{ files: Map<string, Uint8Array>, seed: string, palettes: { id: string, ground: string, ink: string, accent: string, accent2: string }[],
+ *   kept?: { id: string, voice: string, own?: Own }, given?: Own, project?: () => Look | null, faces?: string }} site
+ */
+export function dealt({ files, seed, palettes, kept, given, project, faces = '' }) {
+  const own = ownLook(given ?? kept?.own, STYLES[kept?.voice ?? ''] ? String(kept?.voice) : 'corporate'), fresh = given && own, at = [...seed].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 9973, 7)
+  const first = [project?.(), own].filter((one) => !!one), free = Object.keys(STYLES).filter((style) => !first.some((one) => one.voice === style)), list = palettes.filter((one) => one.id !== 'project')
+  const more = [0, 1, 2].map((i) => ((one) => lookOf(one.id, free[(at + i) % free.length], { paper: one.ground, ink: one.ink, accent: one.accent, accent2: one.accent2 }))(list[(at + i * 3) % list.length]))
+  const looks = [...first, ...more].slice(0, 3).map((one) => ({ ...one, faces: facesOf(faces, one, files) })), worn = fresh ? looks.find((one) => one.id === 'own') : null
+  const look = worn || looks.find((one) => one.id === kept?.id && one.voice === kept?.voice) || looks[0]
   return { looks, look, kept: { id: look.id, voice: look.voice, ...((fresh ? given : kept?.own) && { own: fresh ? given : kept?.own }) } }
 }
 
-/** look.css: the look's properties, its night's under a dark preference, unless its day is dark already. @param {Look} look */
-export function cssOf({ day, night, voice, fonts }) {
-  const list = (/** @type {string[] | undefined} */ names) => (names ?? []).map((name) => `"${name.replace(/["\\;{}]/g, '')}", `).join('')
+/** look.css: the look's face where the site carries its files, its properties, its night's under a dark preference, unless its day is dark already. @param {Look} look */
+export function cssOf({ day, night, voice, fonts, faces = [] }) {
+  const list = (/** @type {string[] | undefined} */ names) => (names ?? []).map((name) => `"${name.replace(/["\;{}]/g, '')}", `).join('')
   const props = (/** @type {Colours} */ colours) => Object.entries(colours).map(([name, value]) => `--${name}: ${value};`).join(' ')
-  return `/* The site's colours and type, by day and by night. Its other style sheets use these properties. */
-:root { color-scheme: ${dark(day.paper) ? 'dark' : 'light dark'}; ${props(day)} --font: ${list(fonts?.body)}${SANS}; --display: ${list(fonts?.heading)}${FACES[voice]?.[0] ?? SANS}; --display-weight: ${FACES[voice]?.[1] ?? 700}; }
+  const [face, weight, , shape, shadow, band = 'var(--accent)'] = STYLES[voice] ?? STYLES.corporate, own = faces.length ? '"Site face", ' : ''
+  return `/* The site's colours, type and style, by day and by night. Its other style sheets use these properties. */
+${faces.map(({ file, range, weight }) => `@font-face { font-family: "Site face"; src: url(fonts/${file}) format("woff2"); unicode-range: ${range}; font-weight: ${weight}; font-display: swap; }\n`).join('')}:root { color-scheme: ${dark(day.paper) ? 'dark' : 'light dark'}; ${props(day)} --font: ${list(fonts?.body)}${face === 'calm' ? own : ''}${SANS}; --display: ${list(fonts?.heading)}${own}${FACES[face]}; --display-weight: ${weight}; ${shape.split(' ').map((value, i) => `--${SHAPE[i]}: ${value};`).join(' ')} --shadow: ${shadow}; --band: ${band}; }
 ${dark(day.paper) ? '' : `@media (prefers-color-scheme: dark) { :root { ${props(night)} } }\n`}`
 }
 
@@ -78,7 +111,7 @@ ${dark(day.paper) ? '' : `@media (prefers-color-scheme: dark) { :root { ${props(
 const NAMED = /** @type {Record<string, string>} */ ({ white: '#ffffff', black: '#000000', gray: '#808080', grey: '#808080', silver: '#c0c0c0', red: '#ff0000', green: '#008000', blue: '#0000ff', navy: '#000080',
   teal: '#008080', orange: '#ffa500', gold: '#ffd700', yellow: '#ffff00', purple: '#800080', pink: '#ffc0cb', brown: '#a52a2a', beige: '#f5f5dc', ivory: '#fffff0', whitesmoke: '#f5f5f5' })
 const COLOUR = new RegExp(`#[\\da-f]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\([^()]*\\)|(?<![-\\w])(?:${Object.keys(NAMED).join('|')})(?![-\\w])`, 'gi')
-const NAMES = ['paper', 'tint', 'ink', 'quiet', 'accent', 'accent-2', 'on-accent', 'font', 'display', 'display-weight']
+const NAMES = ['paper', 'tint', 'ink', 'quiet', 'accent', 'accent-2', 'on-accent', 'font', 'display', 'display-weight', ...SHAPE, 'shadow', 'band']
 /** A look's property set in another style sheet, and a colour given in case one is missing. */
 const [OURS, FALLBACK] = [new RegExp(`--(?:${NAMES.join('|')})\\s*:[^;}]*;?`, 'g'), new RegExp(`var\\(\\s*(--(?:${NAMES.join('|')}))\\s*,[^()]*(?:\\([^()]*\\)[^()]*)?\\)`, 'g')]
 /** A colour as #rrggbb and its opacity, or null for one Jean can't read. @param {string} text */
@@ -107,13 +140,14 @@ function nearest(colour, role, look) {
 }
 
 /**
- * A site as it wears its look: look.css written, linked from each page that lacks it, the look's properties taken out of its other
+ * A site as it wears its look: base.css and look.css written, each linked from each page that lacks it, the look's properties taken out of its other
  * style sheets, and each colour written in its style sheets, its pages' styles and its drawings' paint put as the nearest property, a
  * colour given in case one of the look's is missing taken out; a black or a white seen through left as a shadow is. What was put, and
  * what Jean can't read or finds set nowhere, said for the brain.
- * @param {Map<string, Uint8Array>} files @param {Look} look @returns {{ files: Map<string, Uint8Array>, put: string[], left: string[] }}
+ * Its face's files (D780), given by their names, are its own, in fonts/, those of another face taken away.
+ * @param {Map<string, Uint8Array>} files @param {Look} look @param {Map<string, Uint8Array>} [fonts] @returns {{ files: Map<string, Uint8Array>, put: string[], left: string[] }}
  */
-export function worn(files, look) {
+export function worn(files, look, fonts) {
   const put = /** @type {string[]} */ ([]), left = /** @type {string[]} */ ([]), out = new Map(files), encode = (/** @type {string} */ text) => new TextEncoder().encode(text)
   const colours = (/** @type {string} */ path, /** @type {string} */ text, /** @type {'ground' | 'words' | 'any'} */ role) => (/url\(|^\s*["']/.test(text) ? text : text.replace(FALLBACK, 'var($1)').replace(COLOUR, (found) => {
     const seen = read(found)
@@ -127,13 +161,16 @@ export function worn(files, look) {
   const styles = (/** @type {string} */ path, /** @type {string} */ css) => css.replace(/\{([^{}]*)\}/g, (whole, body) => `{${declared(path, body)}}`)
   for (const [path, bytes] of files) {
     const text = new TextDecoder().decode(bytes), ext = path.toLowerCase().split('.').pop()
-    if (path === LOOK || !['css', 'html'].includes(ext ?? '')) continue
-    out.set(path, encode(ext === 'css' ? styles(path, text) : ((/[\s"'/]look\.css\b/i.test(text) ? text : text.replace(/<\/head\s*>|$/i, (end) => `<link rel="stylesheet" href="${'../'.repeat(path.split('/').length - 1)}look.css">${end}`))
+    if (path === LOOK || path === BASE || !['css', 'html'].includes(ext ?? '')) continue
+    out.set(path, encode(ext === 'css' ? styles(path, text) : ([BASE, LOOK].reduce((page, sheet) => (new RegExp(`[\\s"'/]${sheet.replace('.', '\\.')}\\b`, 'i').test(page) ? page : page.replace(/<\/head\s*>|$/i, (end) => `<link rel="stylesheet" href="${'../'.repeat(path.split('/').length - 1)}${sheet}">${end}`)), text)
       .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi, (whole, open, css, close) => open + styles(path, css) + close)
       .replace(/(\sstyle\s*=\s*)(["'])(.*?)\2/gi, (whole, attr, quote, css) => attr + quote + declared(path, css) + quote)
       .replace(/(\s(?:fill|stroke|stop-color|flood-color)\s*=\s*)(["'])(.*?)\2/gi, (whole, attr, quote, value) => attr + quote + colours(path, value, 'any') + quote))))
   }
-  // A property none of its style sheets, nor look.css, sets.
+  out.set(BASE, encode(FLOOR))
+  for (const path of files.keys()) if (/^fonts\/(?:[a-z]+-[\w-]+\.woff2|OFL\.txt)$/.test(path) && !fonts?.has(path.slice(6))) out.delete(path)
+  for (const [name, bytes] of fonts ?? []) out.set(`fonts/${name}`, bytes)
+  // A property none of its style sheets, nor look.css or base.css, sets.
   const texts = [...out].filter(([path]) => /\.(css|html)$/i.test(path)).map(([path, bytes]) => [path, new TextDecoder().decode(bytes)])
   const set = new Set([...NAMES.map((name) => `--${name}`), ...texts.flatMap(([, text]) => [...text.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))])
   for (const [path, text] of texts) for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) if (!set.has(name)) left.push(`${path}: var(${name})`)

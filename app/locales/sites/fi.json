@@ -83,5 +83,12 @@
   "sites.newCode": "Luo uusi palautuskoodi",
   "sites.confirmNewCode": "Luodaanko uusi palautuskoodi? Vanha koodi ja poistamasi laitteet eivät voi enää muuttaa tätä sivustoa. Muut laitteesi saavat uuden koodin.",
   "sites.newCodeMade": "Vanha palautuskoodi ei enää toimi tällä sivustolla.",
-  "sites.newCodeFailed": "Uutta palautuskoodia ei luotu. Tarkista yhteytesi ja yritä uudelleen."
+  "sites.newCodeFailed": "Uutta palautuskoodia ei luotu. Tarkista yhteytesi ja yritä uudelleen.",
+  "sites.refine": "Hienosäädä",
+  "sites.refine.bolder": "Tee siitä rohkeampi.",
+  "sites.refine.quieter": "Tee siitä rauhallisempi.",
+  "sites.refine.simpler": "Tee siitä yksinkertaisempi.",
+  "sites.refine.room": "Anna sille enemmän tilaa.",
+  "sites.refine.warmer": "Tee siitä lämpimämpi.",
+  "sites.refine.direction": "Kokeile toista suuntaa."
 }

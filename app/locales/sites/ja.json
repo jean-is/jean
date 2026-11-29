@@ -81,5 +81,12 @@
   "sites.newCode": "新しい回復コードを作成",
   "sites.confirmNewCode": "新しい回復コードを作成しますか？古いコードや外した端末では、このサイトを変更できなくなります。ほかの端末には新しいコードが届きます。",
   "sites.newCodeMade": "古い回復コードは、このサイトでは使えなくなりました。",
-  "sites.newCodeFailed": "新しい回復コードを作成できませんでした。接続を確認して、もう一度お試しください。"
+  "sites.newCodeFailed": "新しい回復コードを作成できませんでした。接続を確認して、もう一度お試しください。",
+  "sites.refine": "仕上げる",
+  "sites.refine.bolder": "もっと大胆にして。",
+  "sites.refine.quieter": "もっと落ち着かせて。",
+  "sites.refine.simpler": "もっとシンプルにして。",
+  "sites.refine.room": "もっと余白をとって。",
+  "sites.refine.warmer": "もっと温かみを出して。",
+  "sites.refine.direction": "別の方向性を試して。"
 }

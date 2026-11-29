@@ -83,5 +83,12 @@
   "sites.newCode": "Neuen Wiederherstellungscode erstellen",
   "sites.confirmNewCode": "Neuen Wiederherstellungscode erstellen? Der alte Code und jedes Gerät, das du entfernt hast, können diese Website dann nicht mehr ändern. Deine anderen Geräte bekommen den neuen Code.",
   "sites.newCodeMade": "Der alte Wiederherstellungscode funktioniert für diese Website nicht mehr.",
-  "sites.newCodeFailed": "Es wurde kein neuer Wiederherstellungscode erstellt. Prüfe deine Verbindung und versuche es erneut."
+  "sites.newCodeFailed": "Es wurde kein neuer Wiederherstellungscode erstellt. Prüfe deine Verbindung und versuche es erneut.",
+  "sites.refine": "Verfeinern",
+  "sites.refine.bolder": "Mach sie kräftiger.",
+  "sites.refine.quieter": "Mach sie ruhiger.",
+  "sites.refine.simpler": "Mach sie einfacher.",
+  "sites.refine.room": "Gib ihr mehr Raum.",
+  "sites.refine.warmer": "Mach sie wärmer.",
+  "sites.refine.direction": "Probier eine andere Richtung."
 }

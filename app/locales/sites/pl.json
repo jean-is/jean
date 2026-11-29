@@ -87,5 +87,12 @@
   "sites.newCode": "Utwórz nowy kod odzyskiwania",
   "sites.confirmNewCode": "Utworzyć nowy kod odzyskiwania? Ani stary kod, ani urządzenia usunięte przez ciebie nie będą już mogły zmieniać tej strony. Twoje pozostałe urządzenia dostaną nowy kod.",
   "sites.newCodeMade": "Stary kod odzyskiwania nie działa już dla tej strony.",
-  "sites.newCodeFailed": "Nie udało się utworzyć nowego kodu odzyskiwania. Sprawdź połączenie i spróbuj ponownie."
+  "sites.newCodeFailed": "Nie udało się utworzyć nowego kodu odzyskiwania. Sprawdź połączenie i spróbuj ponownie.",
+  "sites.refine": "Dopracuj",
+  "sites.refine.bolder": "Niech będzie odważniejsza.",
+  "sites.refine.quieter": "Niech będzie spokojniejsza.",
+  "sites.refine.simpler": "Niech będzie prostsza.",
+  "sites.refine.room": "Daj jej więcej przestrzeni.",
+  "sites.refine.warmer": "Niech będzie cieplejsza.",
+  "sites.refine.direction": "Wypróbuj inny kierunek."
 }

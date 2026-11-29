@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Sites (D720): a site's paths and changes, what the brain is given, and its check from its files, which npm run sites measures
 // brains with too; its looks (D739), each readable by day and by night, and the colours the brain writes put as their properties; words
-// retyped in place (D741), each the one text of its page that read so, written as text.
+// retyped in place (D741), each the one text of its page that read so, written as text; its directions (D778), each a part of its
+// skill's sheet; and how alike sites are, which npm run sites counts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkFiles, told } from '../app/caps/sites/check.js'
+import { checkFiles, told, SEEN } from '../app/caps/sites/check.js'
 import { pathIn, changed, reach, PLACE, sited, played, retyped, waitingOf } from '../app/caps/sites/file.js'
 import { SCRIPT, scriptOf, withReplies, formed } from '../app/caps/sites/replies.js'
 import { checkScreens } from '../app/caps/prototypes/check.js'
 import { LINES, SITE, CHANGE } from '../app/caps/sites/tool.js'
-import { LOOK, FACES, dealt, lookOf, ownLook, projectLook, cssOf, worn, saidOf } from '../app/caps/sites/look.js'
+import { styleOf, shared, alike } from './sites/alike.js'
+import { LOOK, FACES, STYLES, dealt, lookOf, ownLook, projectLook, facesOf, cssOf, worn, saidOf } from '../app/caps/sites/look.js'
+import { BASE, FLOOR } from '../app/caps/sites/floor.js'
 import { contrast } from '../app/ui/colour.js'
 import { readFile } from 'node:fs/promises'
 
@@ -150,12 +153,12 @@ test('what the brain is given: a line each within 40 tokens, schemas within 400'
 })
 
 const { palettes } = JSON.parse(await readFile(new URL('../app/caps/designs/layouts.json', import.meta.url), 'utf8'))
-const voices = Object.keys(FACES), decode = (/** @type {Uint8Array | undefined} */ bytes) => new TextDecoder().decode(bytes)
+const styles = Object.keys(STYLES), designs = await readFile(new URL('../app/caps/designs/designs.css', import.meta.url), 'utf8'), decode = (/** @type {Uint8Array | undefined} */ bytes) => new TextDecoder().decode(bytes)
 
-test('every look, dealt, the project’s or the brain’s, reads at AA by day and by night', () => {
-  const looks = [...palettes.map((/** @type {any} */ one) => lookOf(one.id, 'calm', { paper: one.ground, ink: one.ink, accent: one.accent, accent2: one.accent2 })),
-    ownLook({ accent: '#c2410c' }, voices, 'calm'), ownLook({ accent: '#ffe066', paper: '#fffef5', ink: '#777777' }, voices, 'calm'), ownLook({ accent: '#7dd3fc', paper: '#0b1020' }, voices, 'calm'),
-    projectLook({ primary: '#e11d48', voice: 'elegant', soft: '#fde2e7', dark: { paper: '#101014', primary: '#ff7799' } }, voices, (colour) => colour), projectLook({ primary: '#ffcc00' }, voices, (colour) => colour)]
+test('every look, dealt, the project’s or the brain’s, reads at AA by day and by night, in every style', () => {
+  const looks = [...styles.flatMap((style) => palettes.map((/** @type {any} */ one) => lookOf(one.id, style, { paper: one.ground, ink: one.ink, accent: one.accent, accent2: one.accent2 }))),
+    ownLook({ accent: '#c2410c' }, 'vibrant'), ownLook({ accent: '#ffe066', paper: '#fffef5', ink: '#777777' }, 'soft'), ownLook({ accent: '#7dd3fc', paper: '#0b1020' }, 'minimal'),
+    projectLook({ primary: '#e11d48', voice: 'elegant', soft: '#fde2e7', dark: { paper: '#101014', primary: '#ff7799' } }, (colour) => colour), projectLook({ primary: '#ffcc00' }, (colour) => colour)]
   const pairs = [['ink', 'paper'], ['ink', 'tint'], ['quiet', 'paper'], ['quiet', 'tint'], ['accent', 'paper'], ['accent', 'tint'], ['accent-2', 'paper'], ['accent-2', 'tint'], ['on-accent', 'accent'], ['on-accent', 'accent-2']]
   for (const look of looks) {
     assert.ok(look)
@@ -166,41 +169,76 @@ test('every look, dealt, the project’s or the brain’s, reads at AA by day an
     // A night of its own: a dark paper, unless the day's is dark already.
     assert.ok(contrast(look.night.paper, '#000000') < contrast(look.night.paper, '#ffffff'), look.id)
   }
-  assert.equal(ownLook({ accent: 'teal' }, voices, 'calm'), null)
-  assert.equal(projectLook({ voice: 'bold' }, voices, (colour) => colour), null)
+  assert.equal(ownLook({ accent: 'teal' }, 'soft'), null)
+  assert.equal(projectLook({ voice: 'bold' }, (colour) => colour), null)
+  // A style it doesn't know is the one given; a project's voice asks for the style nearest it.
+  assert.deepEqual([ownLook({ accent: '#c2410c', type: 'brutal' }, 'soft')?.voice, ownLook({ accent: '#c2410c', type: 'minimal' }, 'soft')?.voice], ['soft', 'minimal'])
+  assert.deepEqual(['bold', 'handwritten', undefined].map((voice) => projectLook({ primary: '#0057b8', voice }, (colour) => colour)?.voice), ['vibrant', 'soft', 'corporate'])
 })
 
-test('three looks are dealt, the project’s first, then the brain’s, then palettes apart, the same each time, in voices the language has; the one worn kept', () => {
+test('three looks are dealt, the project’s first, then the brain’s, then palettes apart, each in a style of its own, the same each time; the one worn kept (D780)', () => {
   const page = (/** @type {string} */ lang) => new Map([['index.html', encode(`<!doctype html><html lang="${lang}" dir="ltr"><head></head></html>`)]])
-  const project = (/** @type {string[]} */ voices) => projectLook({ primary: '#0057b8', voice: 'handwritten' }, voices, (colour) => colour)
+  const project = () => projectLook({ primary: '#0057b8', voice: 'handwritten' }, (colour) => colour)
   const given = { accent: '#2a6f4e', type: 'elegant' }, three = dealt({ files: page('ja'), seed: 'sites/01J-bakery', palettes, project, given })
   assert.deepEqual(three.looks.map((look) => look.id).slice(0, 2), ['project', 'own'])
-  assert.equal(three.looks[0].voice, 'calm', 'no handwriting where Japanese is written')
-  assert.deepEqual([three.look.id, three.look.voice], ['own', 'elegant'], 'the colours given are worn at once')
+  assert.equal(new Set(three.looks.map((look) => look.voice)).size, 3, 'three styles')
+  assert.deepEqual([three.look.id, three.look.voice], ['own', 'elegant'], 'the colours and style given are worn at once')
   assert.deepEqual(three.kept, { id: 'own', voice: 'elegant', own: given })
   // Picked again, the brain's colours stay among them, kept.
-  const again = dealt({ files: page('ja'), seed: 'sites/01J-bakery', palettes, project, kept: { ...three.kept, id: 'project', voice: 'calm' } })
+  const again = dealt({ files: page('ja'), seed: 'sites/01J-bakery', palettes, project, kept: { ...three.kept, id: 'project', voice: 'soft' } })
   assert.deepEqual([again.look.id, again.looks[1].id, again.kept.own], ['project', 'own', given])
   const plain = dealt({ files: page('en'), seed: 'sites/01J-bakery', palettes })
   assert.equal(new Set(plain.looks.map((look) => look.id)).size, 3)
+  assert.equal(new Set(plain.looks.map((look) => look.voice)).size, 3)
   assert.equal(plain.look, plain.looks[0])
   assert.deepEqual(plain.looks, dealt({ files: page('en'), seed: 'sites/01J-bakery', palettes }).looks)
-  assert.ok(dealt({ files: page('el'), seed: 'sites/01J-greek', palettes }).looks.every((look) => look.voice === 'calm'))
 })
 
-test('look.css holds every property, its night under a dark preference, the project’s fonts first', () => {
-  const css = cssOf(/** @type {import('../app/caps/sites/look.js').Look} */ (projectLook({ primary: '#0057b8', voice: 'elegant', fonts: { heading: ['Playfair Display'], body: ['Inter";}x{'] } }, voices, (colour) => colour)))
-  for (const name of ['paper', 'tint', 'ink', 'quiet', 'accent', 'accent-2', 'on-accent', 'font', 'display', 'display-weight']) assert.match(css, new RegExp(`--${name}: `))
+test('a look’s face comes with the site as its own files: those of its style’s voice for the scripts its pages write, each once, none where the look has fonts of its own (D780)', () => {
+  const site = (/** @type {string} */ words) => new Map([['index.html', encode(`<html><body><h1>${words}</h1></body></html>`)], ['style.css', encode('h1 { color: var(--ink) }')], ['notes.txt', encode('Ελληνικά')]])
+  const look = (/** @type {string} */ style) => lookOf('own', style, { paper: '#ffffff', ink: '#111111', accent: '#9a4a1c', accent2: '#235d97' })
+  const files = (/** @type {string} */ style, /** @type {string} */ words) => facesOf(designs, look(style), site(words)).map((face) => face.file)
+  // A letter two files hold (œ) takes the first alone; a script the face lacks takes none, and the device's own stands in.
+  assert.deepEqual(files('elegant', 'Café œuf Привет'), ['elegant-latin.woff2', 'elegant-cyrillic.woff2'])
+  assert.deepEqual(files('soft', 'مرحبا bread'), ['friendly-latin.woff2', 'friendly-arabic.woff2'])
+  assert.deepEqual(files('vibrant', 'パン屋'), ['bold-latin.woff2'])
+  assert.deepEqual(files('minimal', 'Ελληνικά'), ['calm-greek.woff2', 'calm-latin.woff2'].sort().reverse().sort((a, b) => designs.indexOf(a) - designs.indexOf(b)))
+  assert.deepEqual(facesOf(designs, { ...look('elegant'), fonts: { heading: ['Their Own'] } }, site('Bread')), [])
+  // Every style's voice has files there, and a stack behind them.
+  for (const [voice] of Object.values(STYLES)) assert.ok(designs.includes(`font-family: ${voice[0].toUpperCase()}${voice.slice(1)};`) && FACES[voice], voice)
+  // look.css declares each file under one name, which its headings take first, and for a face that also sets running words, those too.
+  const elegant = { ...look('elegant'), faces: facesOf(designs, look('elegant'), site('Café')) }, minimal = { ...look('minimal'), faces: facesOf(designs, look('minimal'), site('Café')) }
+  assert.match(cssOf(elegant), /^\/\*[^\n]*\n@font-face \{ font-family: "Site face"; src: url\(fonts\/elegant-latin\.woff2\) format\("woff2"\); unicode-range: U\+0000-00FF,[^;]*; font-weight: [^;]+; font-display: swap; \}\n:root \{/)
+  assert.match(cssOf(elegant), /--font: system-ui[^;]*; --display: "Site face", ui-serif/)
+  assert.match(cssOf(minimal), /--font: "Site face", system-ui[^;]*; --display: "Site face", system-ui/)
+  assert.doesNotMatch(cssOf(look('elegant')), /Site face|@font-face/)
+  // Worn, the site holds them in fonts/ with their licence; in another style, that one's, the first's gone.
+  const bytes = (/** @type {{ faces?: { file: string }[] }} */ one) => new Map([...(one.faces ?? []).map((face) => /** @type {[string, Uint8Array]} */ ([face.file, encode(face.file)])), ['OFL.txt', encode('SIL')]])
+  const first = worn(site('Café'), elegant, bytes(elegant)).files, second = worn(first, minimal, bytes(minimal)).files
+  assert.deepEqual([...first.keys()].filter((path) => path.startsWith('fonts/')), ['fonts/elegant-latin.woff2', 'fonts/OFL.txt'])
+  assert.deepEqual([...second.keys()].filter((path) => path.startsWith('fonts/')).sort(), ['fonts/OFL.txt', 'fonts/calm-latin.woff2'])
+  assert.deepEqual([...worn(second, look('minimal')).files.keys()].filter((path) => path.startsWith('fonts/')), [])
+})
+
+test('look.css holds every property, its style’s shape and shadow among them, its night under a dark preference, the project’s fonts first', () => {
+  const css = cssOf(/** @type {import('../app/caps/sites/look.js').Look} */ (projectLook({ primary: '#0057b8', voice: 'elegant', fonts: { heading: ['Playfair Display'], body: ['Inter";}x{'] } }, (colour) => colour)))
+  for (const name of ['paper', 'tint', 'ink', 'quiet', 'accent', 'accent-2', 'on-accent', 'font', 'display', 'display-weight', 'radius', 'line', 'jump', 'room', 'slow', 'shadow', 'band']) assert.match(css, new RegExp(`--${name}: `))
+  // Each style (D780) is a voice with a stack behind it, a shape of five values (D779) and a shadow, and base.css draws with each of them and with nothing look.css lacks.
+  assert.deepEqual(styles, ['elegant', 'vibrant', 'soft', 'corporate', 'minimal'])
+  assert.deepEqual(/** @type {any} */ (SITE.parameters).properties.look.properties.type.enum, styles)
+  for (const [voice, , , shape] of Object.values(STYLES)) assert.ok(FACES[voice] && shape.split(' ').length === 5, voice)
+  assert.match(css, /--radius: 0rem; --line: 1px; --jump: 1\.25; --room: 1\.25; --slow: 0\.7s; --shadow: none; --band: var\(--accent\); \}/)
+  for (const [, name] of FLOOR.matchAll(/var\(--([\w-]+)/g)) assert.ok(css.includes(`--${name}: `) || FLOOR.includes(`--${name}: `), name)
   assert.match(css, /color-scheme: light dark;[\s\S]*@media \(prefers-color-scheme: dark\) \{ :root \{ --paper: #/)
   assert.match(css, /--display: "Playfair Display", ui-serif/)
   assert.match(css, /--font: "Interx", system-ui/)
-  const night = cssOf(lookOf('night', 'bold', { paper: '#1c2240', ink: '#f4f1e8', accent: '#ffc857', accent2: '#8ecae6' }))
+  const night = cssOf(lookOf('night', 'vibrant', { paper: '#1c2240', ink: '#f4f1e8', accent: '#ffc857', accent2: '#8ecae6' }))
   assert.match(night, /color-scheme: dark;/)
   assert.doesNotMatch(night, /@media/)
 })
 
-test('a site wears its look: look.css linked from each page, its colours put as the nearest properties, what can’t be read said', () => {
-  const look = lookOf('sunny', 'calm', { paper: '#fff4da', ink: '#1f2a44', accent: '#b23c26', accent2: '#235d97' })
+test('a site wears its look: base.css and look.css linked from each page, its colours put as the nearest properties, what can’t be read said', () => {
+  const look = lookOf('sunny', 'corporate', { paper: '#fff4da', ink: '#1f2a44', accent: '#b23c26', accent2: '#235d97' })
   const files = new Map([
     ['index.html', encode('<html><head><link rel="stylesheet" href="style.css"></head><body><p style="color: #ffffff; background: #9a3b14">Hi</p><style>.x { border-color: #333 }</style><svg aria-hidden="true"><rect fill="#f3eee6"/><path stroke="url(#g)" fill="hsl(10 70% 40%)"/></svg></body></html>')],
     ['fr/index.html', encode('<html><head><link rel="stylesheet" href="../look.css"></head><body></body></html>')],
@@ -209,12 +247,17 @@ test('a site wears its look: look.css linked from each page, its colours put as 
     [LOOK, encode(':root { --accent: red }')],
   ])
   const out = worn(files, look), said = saidOf(out)
-  assert.match(decode(out.files.get('index.html')), /<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="look.css"><\/head>/)
+  assert.match(decode(out.files.get('index.html')), /<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="look.css"><\/head>/)
   assert.match(decode(out.files.get('index.html')), /style="color: var\(--on-accent\); background: var\(--accent\)"/)
   assert.match(decode(out.files.get('index.html')), /\.x \{ border-color: var\(--ink\) \}/)
   assert.match(decode(out.files.get('index.html')), /<rect fill="var\(--tint\)"\/><path stroke="url\(#g\)" fill="var\(--accent\)"\/>/)
-  assert.equal(decode(out.files.get('fr/index.html')), decode(files.get('fr/index.html')))
-  assert.match(decode(out.files.get('es/index.html')), /href="\.\.\/look\.css"/)
+  assert.equal(decode(out.files.get('fr/index.html')), decode(files.get('fr/index.html')).replace('</head>', '<link rel="stylesheet" href="../base.css"></head>'))
+  assert.match(decode(out.files.get('es/index.html')), /href="\.\.\/base\.css"><link rel="stylesheet" href="\.\.\/look\.css"/)
+  // The floor (D779) is Jean's, the same for every site, in a layer under whatever the site writes, and stills itself under reduced motion.
+  assert.equal(decode(out.files.get(BASE)), FLOOR)
+  assert.match(FLOOR, /^\/\*[^\n]*\*\/\n@layer floor \{\n/)
+  assert.match(FLOOR, /@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important; transition: none !important;/)
+  assert.doesNotMatch(FLOOR, /#[\da-f]{3,8}\b|rgb\(|\b(left|right)\b/i, 'no colour of its own, and logical properties alone')
   const css = decode(out.files.get('style.css'))
   assert.doesNotMatch(css, /--paper:/, 'the look’s own properties are look.css’s')
   assert.match(css, /--brand: var\(--accent-2\)/)
@@ -271,4 +314,50 @@ test('several pages as one that plays: each whole in a script ahead of the first
   // in a block: its pages share one window, where its `const` declared by the page before would stop it.
   const code = 'document.title = "é </script>" + location.search', held = played({ 'index.html': `<!doctype html><head><script src="data:text/javascript;base64,${Buffer.from(code).toString('base64')}" defer></script></head><body><h1>A</h1></body>` })
   assert.ok(held.endsWith('<!doctype html><head></head><body><h1>A</h1><script>{document.title = "é <\\/script>" + self.search\n}</script></body>'), held.slice(-120))
+})
+
+test('a site has one direction: each the tool names is a part of the skill’s sheet, in its order, and each kind names some of them (D778)', async () => {
+  const sheet = (/** @type {string} */ name) => readFile(new URL(`../app/caps/skills/directory/site/${name}.md`, import.meta.url), 'utf8')
+  const [directions, kinds, steps] = await Promise.all([sheet('directions'), sheet('kinds'), sheet('SKILL')])
+  /** @type {string[]} */
+  const DIRECTIONS = /** @type {any} */ (SITE.parameters).properties.direction.enum
+  assert.equal(DIRECTIONS.length, 8)
+  assert.deepEqual([...directions.matchAll(/^\*\*([a-z]+)\*\*: /gm)].map(([, name]) => name), DIRECTIONS)
+  // Each kind names the directions that fit it, all of them the sheet's.
+  const named = [...kinds.matchAll(/^Directions: (.+)\.$/gm)].map(([, list]) => list.split(/, | or /))
+  assert.equal(named.length, [...kinds.matchAll(/^## /gm)].length)
+  for (const one of named.flat()) assert.ok(DIRECTIONS.includes(one), one)
+  // The steps send the brain to each sheet beside them.
+  for (const beside of ['kinds', 'directions', 'words', 'look', 'polish', 'refine']) assert.ok(steps.includes(`\`site/${beside}.md\``), beside)
+})
+
+test('how alike two sites are: the share of their style both wrote, look.css and base.css aside and however it is spaced, and the way most first screens open', () => {
+  const site = (/** @type {string} */ css, page = '') => new Map([['style.css', encode(css)], [LOOK, encode(':root { --ink: #000000; }')], [BASE, encode('body { margin: 0 }')], ['index.html', encode(page)], ['site.js', encode('a { b: c }')]])
+  const one = styleOf(site('body { margin: 0; color: var(--ink) }\n/* a note */ h1 { font-size: 2rem }\n@media (min-width: 40rem) { h1 { font-size: 3rem } }', '<style>.hero { padding: 1rem }</style>'))
+  assert.deepEqual([...one], ['body { margin: 0 }', 'body { color: var(--ink) }', 'h1 { font-size: 2rem }', 'h1 { font-size: 3rem }', '.hero { padding: 1rem }'])
+  const other = styleOf(site('body{margin:0;color:var(--ink)}\nh1 { font-size: 6rem }'))
+  assert.equal(shared(one, other), 2 / 6)
+  assert.equal(shared(new Set(), new Set()), 0)
+  // Two sites of the same brief aren't compared; one site alone has nothing to be like.
+  assert.deepEqual(alike([{ id: 'bakery', style: one, opens: 'one column, centred, words alone' }, { id: 'band', style: other, opens: 'one column, centred, words alone' }, { id: 'band', style: other, opens: 'two columns, from the start, a drawing' }]),
+    { median: 2 / 6, least: 2 / 6, most: 2 / 6, opens: { how: 'one column, centred, words alone', sites: 2, of: 3, ways: 2 } })
+  assert.equal(alike([{ id: 'bakery', style: one }]), null)
+})
+
+test('what a designer would polish is said apart from what is wrong: motion of its own, a focus outline taken away, a height from the screen, an emoji; and the second look comes once nothing is left to fix (D779)', () => {
+  const site = (/** @type {string} */ css, body = '<h1>Bread</h1>') => new Map([['index.html', encode(page('en', 'Fournil', body))], ['style.css', encode(css)], ['base.css', encode('a { transition: color 1s; outline: none; block-size: 50vh }')]])
+  const fine = checkFiles(site('body { min-block-size: 100dvh } .board { border: var(--line) solid var(--ink) } a:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent) }'))
+  assert.deepEqual([fine.problems, fine.polish], [[], []])
+  const rough = checkFiles(site('.hero { min-block-size: 80vh; transition: all 1s } @keyframes in { from { opacity: 0 } } a { outline: 0 }', '<h1>Bread 🍞</h1>'))
+  assert.deepEqual(rough.problems, [], 'none of it is wrong')
+  assert.deepEqual(rough.polish, ["index.html: an emoji stands where words belong, or a drawing in the look's colours", "style.css: motion is base.css's to give: take out its transition, animation and @keyframes",
+    'style.css: it takes the focus outline away: keep base.css\'s, or draw another under :focus-visible', 'style.css: a height is taken from the screen (vh): a part is as tall as what it holds and the room around it'])
+  // The brain reads what to polish only with its second look, once, and never while something is left to fix.
+  const at = { name: 'Fournil', place: 'sites/1-fournil' }, read = { ...rough, reading: ['First screen: 420 px tall, its words and pictures across 38% of the width'] }
+  assert.doesNotMatch(told(read, at), /polish|once more/)
+  assert.match(told(read, at, true), /nothing to fix\.\nLeft to fill in: \[your address\] \(index\.html\)\.\nNow look at it once more[^\n]*\n- First screen: 420 px tall[^\n]*\nTo polish:\n- index\.html: an emoji[\s\S]*\nRead `site\/polish`, then make one more change/)
+  assert.doesNotMatch(told({ ...read, problems: ['index.html: it has no h1'] }, at, true), /once more/)
+  // What the page itself runs is one expression that holds nothing the probe's own string would end on.
+  assert.equal(typeof new Function(`return ${SEEN.replace(/\(\)$/, '')}`)(), 'function')
+  assert.doesNotMatch(SEEN, /`|\$\{|<\/script/i)
 })

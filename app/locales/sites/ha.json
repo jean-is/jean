@@ -83,5 +83,12 @@
   "sites.newCode": "Ƙirƙiri sabuwar lambar maidowa",
   "sites.confirmNewCode": "A ƙirƙiri sabuwar lambar maidowa? Tsohuwar lambar, da duk na’urar da ka cire, ba za su ƙara iya canza wannan shafin ba. Sauran na’urorinka za su sami sabuwar lambar.",
   "sites.newCodeMade": "Tsohuwar lambar maidowa ba ta ƙara aiki a wannan shafin.",
-  "sites.newCodeFailed": "Ba a iya ƙirƙirar sabuwar lambar maidowa ba. Duba haɗinka ka sake gwadawa."
+  "sites.newCodeFailed": "Ba a iya ƙirƙirar sabuwar lambar maidowa ba. Duba haɗinka ka sake gwadawa.",
+  "sites.refine": "Gyara",
+  "sites.refine.bolder": "Sa shi ya fi ƙarfi.",
+  "sites.refine.quieter": "Sa shi ya fi natsuwa.",
+  "sites.refine.simpler": "Sa shi ya fi sauƙi.",
+  "sites.refine.room": "Ba shi ƙarin sarari.",
+  "sites.refine.warmer": "Sa shi ya fi ɗumi.",
+  "sites.refine.direction": "Gwada wata hanya dabam."
 }

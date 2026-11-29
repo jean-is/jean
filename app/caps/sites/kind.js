@@ -29,7 +29,7 @@ import { lookHere, hexOf } from '../../ui/kit.js'
 /** @typedef {{ dir: string, path: string, record: SiteRecord, files: Map<string, Uint8Array> }} One */
 /** @typedef {import('./frame.js').Shown} Shown */
 /** @typedef {import('./frame.js').Pointed} Pointed */
-/** @typedef {{ problems: string[], fill: string[], flow?: import('../prototypes/check.js').Flow }} Checked  what a check found, and what pressing through found where it was (Prototypes') */
+/** @typedef {{ problems: string[], fill: string[], flow?: import('../prototypes/check.js').Flow, polish?: string[], reading?: string[] }} Checked  what a check found, what pressing through found where it was (Prototypes'), and what to polish and how its first page reads where its kind looks (Sites', D779) */
 /**
  * @typedef {Object} Kind
  * @property {string} id                     its capability
@@ -45,9 +45,9 @@ import { lookHere, hexOf } from '../../ui/kit.js'
  * @property {import('../../core/loop.js').Tool['for']} [for] the brains it serves
  * @property {(files: Map<string, Uint8Array>) => string} text   what its first page says it is
  * @property {(one: One, look: import('./look.js').Look | null, said: string[], signal?: AbortSignal) => Promise<Checked>} check
- * @property {(report: Checked, at: { name: string, place: string }) => string} told
+ * @property {(report: Checked, at: { name: string, place: string }, look?: boolean) => string} told  what the brain reads of a check, with its second look when asked
  * @property {(shown: Shown, one: One) => unknown} view  its pane
- * @property {(args: any) => Partial<SiteRecord>} [more]  what a call that makes one adds to its record (Prototypes' shape)
+ * @property {(args: any) => Partial<SiteRecord>} [more]  what a call that makes one adds to its record (Prototypes' shape, a site's direction)
  * @property {'phone' | 'computer'} [shape]  what one is made for when its record says nothing, a computer by default: its card's width
  * @property {(shown: Shown, one: One) => boolean} [again]  its view on show given one anew, in place: whether a pane shows it. A kind with it is shown while the call that makes one is written
  */
@@ -90,12 +90,16 @@ export function folderKind(kind) {
   /** One's record changed as it is now. @param {string} path @param {(record: SiteRecord) => SiteRecord} change */
   const update = async (path, change) => { const one = await load(path); if (one) await write({ ...one, record: change({ ...one.record, changed: new Date().toISOString() }) }) }
 
-  /** Designs' palettes, which looks are dealt from, read once. @type {Promise<any[]> | null} */
-  let palettes = null
+  /** Designs' palettes, which looks are dealt from, its style sheet, which says each face's files, and those files as a site carries them (D780), each read once. @type {Promise<any[]> | null} */
+  let palettes = null, faces = /** @type {Promise<string> | null} */ (null)
+  const fonts = /** @type {Map<string, Promise<Uint8Array>>} */ (new Map()), designs = (/** @type {string} */ file) => fetch(new URL(`../designs/${file}`, import.meta.url))
+  /** The files of a look's face, by their names, with their licence. @param {import('./look.js').Look | null} look @returns {Promise<Map<string, Uint8Array>>} */
+  const fontsOf = async (look) => new Map(await Promise.all((look?.faces?.length ? [...look.faces.map((face) => face.file), 'OFL.txt'] : []).map(async (file) => /** @type {[string, Uint8Array]} */ ([file,
+    await (fonts.get(file) ?? /** @type {Promise<Uint8Array>} */ (fonts.set(file, designs(`fonts/${file}`).then(async (answer) => new Uint8Array(await answer.arrayBuffer()))).get(file)))]))))
   /** One's three looks (./look.js, D739) and the one it wears, its record keeping it. @param {One} one @param {import('./look.js').Own} [given] the brain's colours or the user's */
   async function looksOf(one, given) {
-    const tokens = await lookHere(one.dir), { looks, look, kept } = dealt({ files: one.files, seed: one.path, kept: one.record.look, given, project: (voices) => projectLook(tokens, voices, hexOf),
-      palettes: await (palettes ??= fetch(new URL('../designs/layouts.json', import.meta.url)).then((response) => response.json()).then((book) => book.palettes)) })
+    const tokens = await lookHere(one.dir), { looks, look, kept } = dealt({ files: one.files, seed: one.path, kept: one.record.look, given, project: () => projectLook(tokens, hexOf),
+      palettes: await (palettes ??= designs('layouts.json').then((response) => response.json()).then((book) => book.palettes)), faces: await (faces ??= designs('designs.css').then((answer) => answer.text())) })
     return { looks, look, record: { ...one.record, look: kept } }
   }
 
@@ -109,17 +113,17 @@ export function folderKind(kind) {
   /** What an address names: one by its name. @param {string} path */
   const metaOf = async (path) => ((record) => record && { name: record.name, title: record.name, mimeType: 'text/html' })(await recordOf(path).catch(() => null))
   /**
-   * What its view is given, with its looks: one picked writes look.css and keeps it in its record; the brain's version while it waits;
+   * What its view is given, with its looks: one picked dresses it anew, its face's files with it, keeps it in its record and gives its files back; the brain's version while it waits;
    * one still being written, as far as it came. @param {string} uri @returns {Promise<[Shown, One] | null>}
    */
   async function given(uri) {
     const written = draft?.one.path === uri ? draft.one : null, one = await load(uri) ?? written, theirs = one && await load(waitingOf(uri)), shown = theirs ?? one, deal = shown?.record.look && await looksOf({ ...shown, path: uri })
     // A pick is the person's: the brain's version waiting wears it too.
-    const pick = (/** @type {import('./look.js').Look} */ look) => serial(async () => { for (const now of await Promise.all([load(uri), load(waitingOf(uri))])) if (now) await write({ ...now, files: new Map(now.files).set(LOOK, new TextEncoder().encode(cssOf(look))),
-      record: { ...now.record, look: { ...now.record.look, id: look.id, voice: look.voice } } }) }).catch(console.warn)
+    const pick = (/** @type {import('./look.js').Look} */ look) => serial(async () => { let files; for (const now of await Promise.all([load(waitingOf(uri)), load(uri)])) if (now) await write({ ...now, files: (files = worn(now.files, look, await fontsOf(look)).files),
+      record: { ...now.record, look: { ...now.record.look, id: look.id, voice: look.voice } } }, [...now.files.keys()]); return files }).catch((error) => void console.warn(error))
     // Every part named each time, there or not, so that a view given one anew over the last (Prototypes') keeps nothing of the last.
     return one && shown ? [{ path: one.path, name: one.record.name, files: shown.files, open: one === written, mine: theirs ? one.files : undefined, decide: (/** @type {boolean} */ yes) => decide(uri, yes),
-      retype: (/** @type {string} */ page, /** @type {{ old: string, new: string }[]} */ changes) => retype(uri, page, changes), ask: askJean, looks: deal?.looks, look: deal?.look, pick }, shown] : null
+      retype: (/** @type {string} */ page, /** @type {{ old: string, new: string }[]} */ changes) => retype(uri, page, changes), ask: askJean, looks: deal?.looks, look: deal?.look, pick, direction: shown.record.direction }, shown] : null
   }
   /** Its view in its pane. @param {{ uri: string }} file @returns {Promise<unknown>} */
   const editor = async ({ uri }) => ((made) => made && kind.view(...made))(await given(uri))
@@ -143,10 +147,10 @@ export function folderKind(kind) {
     checking ??= (async () => { for (let at = next; at; at = next) { next = ''; const one = await load(at); if (one) await check(one, (await looksOf(one)).look, []) } })().catch(console.warn).finally(() => { checking = null })
   }
 
-  /** The brain's version accepted, its files and its check from now on, or rejected; either way, no longer waiting (D505). @param {string} path @param {boolean} yes */
+  /** The brain's version accepted, its files, its look, its direction and its check from now on, or rejected; either way, no longer waiting (D505). @param {string} path @param {boolean} yes */
   const decide = (path, yes) => void serial(async () => {
     const [one, theirs] = await Promise.all([load(path), load(waitingOf(path))])
-    if (one && theirs && yes) await write({ ...one, files: theirs.files, record: { ...one.record, look: theirs.record.look, text: theirs.record.text, check: theirs.record.check, changed: new Date().toISOString() } }, [...one.files.keys()])
+    if (one && theirs && yes) await write({ ...one, files: theirs.files, record: { ...one.record, look: theirs.record.look, direction: theirs.record.direction, text: theirs.record.text, check: theirs.record.check, changed: new Date().toISOString() } }, [...one.files.keys()])
     await app.fs.remove(`${app.projectDir}/${waitingOf(path)}`), notify(t(yes ? 'sites.accepted' : 'sites.rejected'), { quiet: true })
     if (one) reread(), await show(one)
   }).catch(console.warn)
@@ -205,16 +209,25 @@ export function folderKind(kind) {
   async function checked(given, ctx, done, before, colours, waits) {
     // A page on its own, made a site again from it each time it is published, keeps its own colours.
     const { look, record } = given.record.page ? { look: null, record: given.record } : await looksOf(given, colours)
-    const dressed = look ? worn(given.files, look) : { files: given.files, put: [], left: [] }, said = saidOf(dressed), one = { ...given, files: dressed.files, record }, kept = waits ? { ...one, path: waitingOf(one.path) } : one
+    const dressed = look ? worn(given.files, look, await fontsOf(look)) : { files: given.files, put: [], left: [] }, said = saidOf(dressed), one = { ...given, files: dressed.files, record }, kept = waits ? { ...one, path: waitingOf(one.path) } : one
     await serial(() => write(kept, before))
     ctx.meta.files = [{ uri: one.path, name: one.record.name, mimeType: 'text/html', size: [...one.files.values()].reduce((sum, bytes) => sum + bytes.length, 0) }]
     const here = () => conversationOf(ctx.signal)?.path === app.current.peek()?.path
     if (here()) await show(one)
     join(one.dir), reread()
-    const report = await check(kept, look, said.problems, ctx.signal)
+    const report = await check(kept, look, said.problems, ctx.signal), was = looked.get(one.path)
     // What pressing through found lays its pages out (Prototypes'), which the pane shows once it is known.
     if (report.flow && here()) await show(one)
-    return [done, kind.told(report, { name: one.record.name, place: one.path }), said.line, waits && WAITS].filter(Boolean).join(' ')
+    // A second look (D779), once, after the first clean check of one this run made: the change it brings stays only if nothing is left to fix.
+    if (was) looked.set(one.path, null)
+    if (was && report.problems.length) {
+      await serial(() => write({ ...kept, files: was }, [...kept.files.keys()])), await check({ ...kept, files: was }, look, [], ctx.signal)
+      if (here()) await show(one)
+      return `That change left ${report.problems.length} to fix (${report.problems[0]}), so it is undone: the ${noun} is as it was, with nothing to fix. Hand it over.`
+    }
+    const again = !waits && !looked.has(one.path) && !report.problems.length && !!report.reading?.length && !!ctx.signal && !!making.get(ctx.signal)?.has(one.path)
+    if (again) looked.set(one.path, kept.files)
+    return [done, kind.told(report, { name: one.record.name, place: one.path }, again), said.line, waits && WAITS].filter(Boolean).join(' ')
   }
 
   /**
@@ -243,6 +256,8 @@ export function folderKind(kind) {
 
   /** The ones each run made, whose changes in that run are still their making, applied at once rather than waiting (D741). @type {WeakMap<AbortSignal, Set<string>>} */
   const making = new WeakMap()
+  /** Those looked at once more (D779), each with its files as they were then, with nothing to fix, until the change that follows is checked; null after it. @type {Map<string, Map<string, Uint8Array> | null>} */
+  const looked = new Map()
   /** Whether a call's change waits for the person: one the run didn't make, where the run is the person's. @param {import('../../core/loop.js').ToolContext} ctx @param {string} path */
   const waits = (ctx, path) => Boolean(ctx.signal) && !making.get(/** @type {AbortSignal} */ (ctx.signal))?.has(path)
   /** What a call says of a change waiting for the person. */
@@ -285,14 +300,14 @@ export function folderKind(kind) {
 
   /**
    * The note a message comes with while one is open beside the task, or just after its pane made way for the box: its page on show as
-   * it is now, the brain's version while it waits, and the part the user points at, once. @param {import('../../core/types.js').Envelope[]} records
+   * it is now, its direction where it has one (D778), the brain's version while it waits, and the part the user points at, once. @param {import('../../core/types.js').Envelope[]} records
    */
   function notes(records) {
     const view = /** @type {(HTMLElement & { site?: Shown, page?: string, pointed?: Pointed | null }) | null} */ (document.querySelector(`app-preview ${kind.element}`))
     const was = asked?.task === app.current.peek()?.path ? asked : null, one = view?.site ?? was?.site, at = (view?.site ? view.page : was?.page) ?? 'index.html', part = view?.site ? view.pointed : was?.pointed
     asked = null
     if (!one) return []
-    const text = `The ${noun} ${one.name} (${one.path}) is open beside the conversation, on ${at}.${one.mine ? ` Your version of it waits for the user to accept or reject; ${noun}_change goes on from it.` : ''}${part
+    const text = `The ${noun} ${one.name} (${one.path}) is open beside the conversation, on ${at}.${one.direction ? ` Its direction is ${one.direction}: a change keeps it.` : ''}${one.mine ? ` Your version of it waits for the user to accept or reject; ${noun}_change goes on from it.` : ''}${part
       ? ` The user points at its <${part.name}> at ${part.place}${part.words ? `: “${part.words}”` : ''}.` : ''} Change it with ${noun}_change. Its files: ${[...one.files.keys()].join(', ')}. ${at} now:\n\n\`\`\`html\n${new TextDecoder().decode(one.files.get(at) ?? new Uint8Array())}\n\`\`\``
     const last = records.findLast(({ update: one }) => one?.sessionUpdate === '_system_note' && one.data?.kind === noun)
     return last?.update?.sessionUpdate === '_system_note' && last.update.text === text ? [] : [noteRecord(text, { kind: noun, uri: one.path })]

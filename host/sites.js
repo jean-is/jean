@@ -42,7 +42,7 @@ const DAY = 86_400_000
 
 /** What a site holds, by ending, and what it is served as: the same as Jean's own list (app/caps/sites/file.js), which a test holds it to. */
 export const TYPES = /** @type {Record<string, string>} */ ({ html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', webmanifest: 'application/manifest+json' })
+  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', webmanifest: 'application/manifest+json', woff2: 'font/woff2' })
 
 /**
  * Every file of every site carries these, whatever the site holds; Bunny's edge script (deploy/bunny/sites.js) adds the same,

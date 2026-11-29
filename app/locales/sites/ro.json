@@ -85,5 +85,12 @@
   "sites.newCode": "Creați un cod de recuperare nou",
   "sites.confirmNewCode": "Creați un cod de recuperare nou? Codul vechi și orice dispozitiv pe care l-ați eliminat nu vor mai putea modifica acest site. Celelalte dispozitive ale dumneavoastră vor primi codul nou.",
   "sites.newCodeMade": "Codul de recuperare vechi nu mai funcționează pentru acest site.",
-  "sites.newCodeFailed": "Nu s-a creat niciun cod de recuperare nou. Verificați conexiunea și încercați din nou."
+  "sites.newCodeFailed": "Nu s-a creat niciun cod de recuperare nou. Verificați conexiunea și încercați din nou.",
+  "sites.refine": "Rafinează",
+  "sites.refine.bolder": "Fă-l mai îndrăzneț.",
+  "sites.refine.quieter": "Fă-l mai discret.",
+  "sites.refine.simpler": "Fă-l mai simplu.",
+  "sites.refine.room": "Dă-i mai mult aer.",
+  "sites.refine.warmer": "Fă-l mai cald.",
+  "sites.refine.direction": "Încearcă altă direcție."
 }

@@ -81,5 +81,12 @@
   "sites.newCode": "Mee koodu mgbake ọhụrụ",
   "sites.confirmNewCode": "Mee koodu mgbake ọhụrụ? Koodu ochie ahụ, na ngwaọrụ ọ bụla i wepụrụ, agaghịzi enwe ike ịgbanwe saịtị a. Ngwaọrụ gị ndị ọzọ ga-enweta koodu ọhụrụ ahụ.",
   "sites.newCodeMade": "Koodu mgbake ochie anaghịzi arụ ọrụ maka saịtị a.",
-  "sites.newCodeFailed": "E meghị koodu mgbake ọhụrụ. Lelee njikọ ịntanetị gị wee nwaa ọzọ."
+  "sites.newCodeFailed": "E meghị koodu mgbake ọhụrụ. Lelee njikọ ịntanetị gị wee nwaa ọzọ.",
+  "sites.refine": "Mezie ya",
+  "sites.refine.bolder": "Mee ka ọ pụta ìhè karịa.",
+  "sites.refine.quieter": "Mee ka ọ dị jụụ karịa.",
+  "sites.refine.simpler": "Mee ka ọ dị mfe karịa.",
+  "sites.refine.room": "Nye ya ohere karịa.",
+  "sites.refine.warmer": "Mee ka ọ dị ọkụ karịa.",
+  "sites.refine.direction": "Nwalee ụzọ ọzọ."
 }
