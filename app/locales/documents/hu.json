@@ -100,5 +100,8 @@
   "documents.insertEnd": "Beszúrás jobbra",
   "documents.moveStart": "Áthelyezés balra",
   "documents.moveEnd": "Áthelyezés jobbra",
-  "documents.insertBelow": "Beszúrás alá"
+  "documents.insertBelow": "Beszúrás alá",
+  "documents.saved": "Mentve",
+  "documents.saving": "Mentés…",
+  "documents.unsaved": "A legutóbbi módosításaid nincsenek mentve. Még ezen az oldalon vannak: hagyd nyitva."
 }

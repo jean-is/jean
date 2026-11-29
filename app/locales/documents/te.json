@@ -100,5 +100,8 @@
   "documents.insertEnd": "కుడివైపు చొప్పించు",
   "documents.moveStart": "ఎడమవైపుకు తరలించు",
   "documents.moveEnd": "కుడివైపుకు తరలించు",
-  "documents.insertBelow": "కింద చొప్పించు"
+  "documents.insertBelow": "కింద చొప్పించు",
+  "documents.saved": "సేవ్ అయింది",
+  "documents.saving": "సేవ్ అవుతోంది…",
+  "documents.unsaved": "మీ చివరి మార్పులు సేవ్ కాలేదు. అవి ఇంకా ఈ పేజీలోనే ఉన్నాయి: దీన్ని తెరిచే ఉంచండి."
 }

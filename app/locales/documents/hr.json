@@ -102,5 +102,8 @@
   "documents.insertEnd": "Umetni desno",
   "documents.moveStart": "Premjesti lijevo",
   "documents.moveEnd": "Premjesti desno",
-  "documents.insertBelow": "Umetni ispod"
+  "documents.insertBelow": "Umetni ispod",
+  "documents.saved": "Spremljeno",
+  "documents.saving": "Spremanje…",
+  "documents.unsaved": "Vaše posljednje promjene nisu spremljene. Još su na ovoj stranici: ostavite je otvorenom."
 }

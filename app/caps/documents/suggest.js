@@ -23,7 +23,7 @@ const split = (text) => (segmenter ? [...segmenter.segment(text)].map(({ segment
 /** Whether Jean's block is the person's changed: of its kind, sharing a quarter of their words. @param {PMNode} x @param {PMNode} y */
 function alike(x, y) {
   if (x.type !== y.type) return false
-  const words = (/** @type {PMNode} */ node) => split(node.textContent).filter((piece) => /[\p{L}\p{N}]/u.test(piece)).map((piece) => piece.toLocaleLowerCase())
+  const words = (/** @type {PMNode} */ node) => split(node.textBetween(0, node.content.size, ' ')).filter((piece) => /[\p{L}\p{N}]/u.test(piece)).map((piece) => piece.toLocaleLowerCase())
   const [a, b, left] = [words(x), words(y), new Map()]
   for (const word of a) left.set(word, (left.get(word) ?? 0) + 1)
   let shared = 0
@@ -31,31 +31,39 @@ function alike(x, y) {
   return 8 * shared >= a.length + b.length
 }
 
-/** The changes from the document open to Jean's, block by block at its top. @param {PMNode} doc @param {PMNode} proposed @returns {Omit<Change, 'id' | 'why'>[]} */
-export function diff(doc, proposed) {
-  const la = childList(doc), lb = childList(proposed)
-  const at = [0]
-  for (const node of la) at.push(at[at.length - 1] + node.nodeSize)
-  /** @type {Omit<Change, 'id' | 'why'>[]} */
-  const out = []
-  const top = steps(la, lb, (x, y) => x.eq(y))
-  let i = 0
+/** An empty line of the person's, which the file never holds: none of Jean's to change or take away. @param {PMNode} node */
+const blank = (node) => node.type.name === 'paragraph' && !node.content.size
+
+/**
+ * How the person's blocks and Jean's line up, a list's items or a table's rows as a document's blocks: [theirs, Jean's] the same block, or the one Jean changes;
+ * [theirs, null] one only the person has, [null, Jean's] one only Jean has. @param {PMNode[]} la @param {PMNode[]} lb @returns {Array<[PMNode | null, PMNode | null]>}
+ */
+export function pairs(la, lb) {
+  const out = /** @type {Array<[PMNode | null, PMNode | null]>} */ ([]), top = steps(la, lb, (x, y) => x.eq(y))
   for (let k = 0; k < top.length;) {
-    if (top[k][0] >= 0 && top[k][1] >= 0) { k++; i++; continue }
     /** @type {[PMNode[], PMNode[]]} */
     const [old, ours] = [[], []]
-    for (; k < top.length && !(top[k][0] >= 0 && top[k][1] >= 0); k++) (top[k][0] >= 0 ? old : ours).push(top[k][0] >= 0 ? la[top[k][0]] : lb[top[k][1]])
-    // One block for one, of a kind, is the same block changed, however much.
+    for (; k < top.length && top[k].includes(-1); k++) (top[k][0] >= 0 ? old : ours).push(top[k][0] >= 0 ? la[top[k][0]] : lb[top[k][1]])
+    // One block for one, of a kind, is the same block changed, however much; never an empty line.
     const only = old.length === 1 && ours.length === 1
-    for (const [x, y] of steps(old, ours, (one, two) => (only && one.type === two.type) || alike(one, two))) {
-      const last = out[out.length - 1]
-      if (x >= 0 && y >= 0) out.push({ from: at[i], to: at[i + 1], content: Fragment.from(ours[y]), size: 1 })
-      else if (x >= 0 && last && !last.content.size && last.to === at[i]) Object.assign(last, { to: at[i + 1], size: last.size + 1 })
-      else if (x >= 0) out.push({ from: at[i], to: at[i + 1], content: Fragment.empty, size: 1 })
-      else if (last && last.from === last.to && last.from === at[i]) Object.assign(last, { content: last.content.addToEnd(ours[y]), size: last.size + 1 })
-      else out.push({ from: at[i], to: at[i], content: Fragment.from(ours[y]), size: 1 })
-      if (x >= 0) i++
-    }
+    for (const [x, y] of steps(old, ours, (one, two) => !blank(one) && ((only && one.type === two.type) || alike(one, two)))) out.push([old[x] ?? null, ours[y] ?? null])
+    if (k < top.length) out.push([la[top[k][0]], lb[top[k++][1]]])
+  }
+  return out
+}
+
+/** The changes from the document open to Jean's, block by block at its top. @param {PMNode} doc @param {PMNode} proposed @returns {Omit<Change, 'id' | 'why'>[]} */
+export function diff(doc, proposed) {
+  const out = /** @type {Omit<Change, 'id' | 'why'>[]} */ ([])
+  let at = 0
+  for (const [a, b] of pairs(childList(doc), childList(proposed))) {
+    const last = out[out.length - 1], to = at + (a?.nodeSize ?? 0)
+    if (a && b) a.eq(b) || out.push({ from: at, to, content: Fragment.from(b), size: 1 })
+    else if (b && last && last.from === last.to && last.from === at) Object.assign(last, { content: last.content.addToEnd(b), size: last.size + 1 })
+    else if (b) out.push({ from: at, to: at, content: Fragment.from(b), size: 1 })
+    else if (a && !blank(a) && last && !last.content.size && last.to === at) Object.assign(last, { to, size: last.size + 1 })
+    else if (a && !blank(a)) out.push({ from: at, to, content: Fragment.empty, size: 1 })
+    at = to
   }
   return out
 }
@@ -139,13 +147,13 @@ export function suggestions({ strings, act, changed, form }) {
  */
 function draw(doc, changes, strings, act, form) {
   const serializer = DOMSerializer.fromSchema(doc.type.schema)
-  /** A block as an answer draws it, or as its text. @param {PMNode} node */
-  const shown = (node) => form?.draw(node, () => serializer.serializeNode(node)) ?? serializer.serializeNode(node)
+  /** A block as an answer draws it, or as its text; one Jean changes, with what it changes of the person's (`old`) marked in it. @param {PMNode} node @param {PMNode | null} [old] */
+  const shown = (node, old) => (old && within(old, node) && !form?.drawn(node) ? marked(old, node, serializer, strings) : form?.draw(node, () => serializer.serializeNode(node)) ?? serializer.serializeNode(node))
   /** @type {Decoration[]} */
   const list = []
   for (const change of changes) {
     doc.nodesBetween(change.from, change.to, (node, pos) => { list.push(Decoration.node(pos, pos + node.nodeSize, { class: 'suggest-old' })); return false })
-    list.push(Decoration.widget(change.from, () => widget(doc.slice(change.from, change.to).content, change, strings, act, shown, serializer),
+    list.push(Decoration.widget(change.from, () => widget(doc.slice(change.from, change.to).content, change, strings, act, shown),
       { side: change.from === change.to ? -2 : -1, key: `suggest-${change.id}`, ignoreSelection: true, stopEvent: () => true, destroy: stop }))
   }
   return DecorationSet.create(doc, list)
@@ -160,26 +168,35 @@ const settle = (box) => {
   for (const { rows: [top, ...rows] } of box.querySelectorAll('table')) if (top && namesRows(top.cells[0]?.textContent ?? '', rows.map((row) => row.cells[0]?.textContent?.trim() ?? ''))) { for (const cell of top.cells) cell.setAttribute('scope', 'col'); for (const row of rows) row.cells[0]?.setAttribute('role', 'rowheader') }
 }
 
+/** Whether what Jean changes in a block can be marked in it: a line for a line, or a block of its kind that holds others; never code. @param {PMNode} a @param {PMNode} b */
+const within = (a, b) => (a.isTextblock ? b.isTextblock : a.type === b.type && !b.isLeaf) && !b.type.spec.code
+
+/**
+ * Jean's block with what it changes of the person's marked: a line's words tinted; a list's items, a quote's blocks and a table's rows each the same way, its cells one for one,
+ * what Jean adds, or a task it ticks, tinted whole, what it takes away struck where it was. @param {PMNode} old @param {PMNode} node @param {DOMSerializer} serializer @param {Record<string, string>} strings
+ */
+function marked(old, node, serializer, strings) {
+  const { dom, contentDOM } = DOMSerializer.renderSpec(document, serializer.nodes[node.type.name](node)), into = /** @type {HTMLElement} */ (contentDOM ?? dom)
+  let at = 0
+  if (node.isTextblock) for (const [from, to] of [...tints(old, node), [node.content.size, node.content.size]]) {
+    into.append(serializer.serializeFragment(node.content.cut(at, from)), ...(to > from ? [el('span', { class: 'suggest-new', title: strings.added }, serializer.serializeFragment(node.content.cut(from, (at = to))))] : []))
+  } else for (const [a, b] of node.type.name === 'table_row' ? childList(node).map((cell, i) => [old.maybeChild(i), cell]) : pairs(childList(old), childList(node))) {
+    const same = a && b && a.eq(b), inside = a && b && !same && within(a, b)
+    const one = /** @type {HTMLElement} */ (inside ? marked(a, b, serializer, strings) : serializer.serializeNode(/** @type {PMNode} */ (b ?? a)))
+    if (!same && (!inside || a?.attrs.checked !== b?.attrs.checked)) one.classList.add(b ? 'suggest-new' : 'suggest-gone'), (one.title = b ? strings.added : strings.gone)
+    into.append(one)
+  }
+  return dom
+}
+
 /**
  * A change where it is: Jean's version, its row, and for a block changed, the person's under Before. @param {Fragment} old @param {Change} change @param {Record<string, string>} strings
- * @param {(kind: 'accept' | 'reject', ids: number[]) => void} act @param {(node: PMNode) => Node} shown @param {DOMSerializer} serializer
+ * @param {(kind: 'accept' | 'reject', ids: number[]) => void} act @param {(node: PMNode, old?: PMNode | null) => Node} shown
  */
-function widget(old, change, strings, act, shown, serializer) {
+function widget(old, change, strings, act, shown) {
   const kind = !change.content.size ? 'gone' : old.size ? 'changed' : 'added'
   const box = el('div', { class: `suggest is-${kind}`, contenteditable: 'false', 'data-change': String(change.id) })
-  const first = old.firstChild
-  for (const node of childList(kind === 'gone' ? old : change.content)) {
-    // A line of text changed has the words Jean changes tinted.
-    if (kind !== 'changed' || !first?.isTextblock || !node.isTextblock || node.type.spec.code) { box.append(shown(node)); continue }
-    const line = /** @type {HTMLElement} */ (serializer.serializeNode(node.copy()))
-    let at = 0
-    for (const [from, to] of [...tints(first, node), [node.content.size, node.content.size]]) {
-      line.append(serializer.serializeFragment(node.content.cut(at, from)))
-      if (to > from) line.append(el('span', { class: 'suggest-new', title: strings.added }, serializer.serializeFragment(node.content.cut(from, to))))
-      at = to
-    }
-    box.append(line)
-  }
+  for (const node of childList(kind === 'gone' ? old : change.content)) box.append(shown(node, kind === 'changed' ? old.firstChild : null))
   // Drawn when Before first opens, with its width.
   const before = el('div', { class: 'suggest-was', hidden: '' })
   const row = el('div', { class: 'suggest-row', role: 'group', 'aria-label': change.why || strings[kind] })
@@ -187,17 +204,13 @@ function widget(old, change, strings, act, shown, serializer) {
   if (change.why || kind === 'gone') row.append(el('span', { class: 'suggest-why' }, change.why || strings.gone))
   /** @param {string} name @param {string} label @param {() => void} run */
   const button = (name, label, run) => {
-    const one = el('button', { type: 'button', class: `suggest-${name}` }, label)
     // A click leaves the caret where it is.
-    one.addEventListener('mousedown', (event) => event.preventDefault())
-    one.addEventListener('click', run)
-    row.append(one)
-    return one
+    return row.appendChild(Object.assign(el('button', { type: 'button', class: `suggest-${name}` }, label), { onmousedown: (/** @type {Event} */ event) => event.preventDefault(), onclick: run }))
   }
   if (kind === 'changed') {
     const open = button('before', strings.before, () => {
       before.hidden = !before.hidden
-      if (!before.firstChild) before.append(el('p', { class: 'visually-hidden' }, strings.before), ...childList(old).map(shown)), settle(before)
+      if (!before.firstChild) before.append(el('p', { class: 'visually-hidden' }, strings.before), ...childList(old).map((node) => shown(node))), settle(before)
       open.setAttribute('aria-expanded', String(!before.hidden))
     })
     open.setAttribute('aria-expanded', 'false')
@@ -215,8 +228,7 @@ function widget(old, change, strings, act, shown, serializer) {
  * @returns {number} how many changes
  */
 export function suggest(view, proposed, notes = []) {
-  const found = diff(view.state.doc, proposed)
-  const blocks = found.reduce((sum, change) => sum + change.size, 0)
+  const found = diff(view.state.doc, proposed), blocks = found.reduce((sum, change) => sum + change.size, 0)
   let k = 0
   const changes = found.map((change) => {
     const words = notes.length === found.length ? [notes[k++]] : notes.length === blocks ? notes.slice(k, (k += change.size)) : []

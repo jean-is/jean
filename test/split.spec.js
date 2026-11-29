@@ -330,8 +330,8 @@ test('a click opens a pane for a look, which the next click gives the next, unti
   await expect(panes).toHaveCount(1)
   await expect(panes.locator('#doc')).toContainText('Seeds: 30.')
   expect(await layout()).toBe(`#/c/${a}?split=row(here,${budget})`)
-  // Double-clicked on its head, it is kept: the next click opens a pane of its own, under it.
-  await panes.locator('.pane-head h2').dblclick()
+  // Double-clicked on its head, it is kept: the next click opens a pane of its own, under it. (A document's name is there only once its title is scrolled past.)
+  await panes.locator('.pane-head').dblclick({ position: { x: 60, y: 14 } })
   await expect(panes).not.toHaveAttribute('data-look', '')
   await open(doc, 'Garden plan')
   await expect(panes).toHaveCount(2)

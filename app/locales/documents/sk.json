@@ -104,5 +104,8 @@
   "documents.insertEnd": "Vložiť vpravo",
   "documents.moveStart": "Presunúť doľava",
   "documents.moveEnd": "Presunúť doprava",
-  "documents.insertBelow": "Vložiť pod"
+  "documents.insertBelow": "Vložiť pod",
+  "documents.saved": "Uložené",
+  "documents.saving": "Ukladá sa…",
+  "documents.unsaved": "Vaše posledné zmeny nie sú uložené. Stále sú na tejto stránke: nechajte ju otvorenú."
 }

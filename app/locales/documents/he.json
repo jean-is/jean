@@ -102,5 +102,8 @@
   "documents.insertEnd": "הוספה משמאל",
   "documents.moveStart": "הזזה ימינה",
   "documents.moveEnd": "הזזה שמאלה",
-  "documents.insertBelow": "הוספה מתחת"
+  "documents.insertBelow": "הוספה מתחת",
+  "documents.saved": "נשמר",
+  "documents.saving": "שומר…",
+  "documents.unsaved": "השינויים האחרונים שלכם לא נשמרו. הם עדיין בדף הזה: השאירו אותו פתוח."
 }

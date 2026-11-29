@@ -100,5 +100,8 @@
   "documents.insertEnd": "Sağa ekle",
   "documents.moveStart": "Sola taşı",
   "documents.moveEnd": "Sağa taşı",
-  "documents.insertBelow": "Alta ekle"
+  "documents.insertBelow": "Alta ekle",
+  "documents.saved": "Kaydedildi",
+  "documents.saving": "Kaydediliyor…",
+  "documents.unsaved": "Son değişiklikleriniz kaydedilmedi. Hâlâ bu sayfadalar: sayfayı açık tutun."
 }

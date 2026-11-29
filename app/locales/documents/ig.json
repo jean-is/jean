@@ -98,5 +98,8 @@
   "documents.insertEnd": "Tinye n’aka nri",
   "documents.moveStart": "Bugharịa n’aka ekpe",
   "documents.moveEnd": "Bugharịa n’aka nri",
-  "documents.insertBelow": "Tinye n’okpuru"
+  "documents.insertBelow": "Tinye n’okpuru",
+  "documents.saved": "Echekwala ya",
+  "documents.saving": "Ana echekwa…",
+  "documents.unsaved": "Echekwabeghị mgbanwe ikpeazụ gị. Ha ka dị na peeji a: hapụ ya ka ọ ghere oghe."
 }

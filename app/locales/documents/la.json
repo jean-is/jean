@@ -102,5 +102,8 @@
   "documents.insertEnd": "Insere ad dextram",
   "documents.moveStart": "Move ad sinistram",
   "documents.moveEnd": "Move ad dextram",
-  "documents.insertBelow": "Infra insere"
+  "documents.insertBelow": "Infra insere",
+  "documents.saved": "Servatum",
+  "documents.saving": "Servatur…",
+  "documents.unsaved": "Mutationes tuae novissimae servatae non sunt. Adhuc in hac pagina sunt: apertam eam tene."
 }

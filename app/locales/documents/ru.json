@@ -104,5 +104,8 @@
   "documents.insertEnd": "Вставить справа",
   "documents.moveStart": "Переместить влево",
   "documents.moveEnd": "Переместить вправо",
-  "documents.insertBelow": "Вставить ниже"
+  "documents.insertBelow": "Вставить ниже",
+  "documents.saved": "Сохранено",
+  "documents.saving": "Сохранение…",
+  "documents.unsaved": "Последние правки не сохранены. Они ещё на этой странице: не закрывайте её."
 }

@@ -100,5 +100,8 @@
   "documents.insertEnd": "Insert right",
   "documents.moveStart": "Move left",
   "documents.moveEnd": "Move right",
-  "documents.insertBelow": "Insert below"
+  "documents.insertBelow": "Insert below",
+  "documents.saved": "Saved",
+  "documents.saving": "Saving…",
+  "documents.unsaved": "Your last changes are not saved. They are still on this page: keep it open."
 }

@@ -108,5 +108,8 @@
   "documents.insertEnd": "إدراج على اليسار",
   "documents.moveStart": "نقل إلى اليمين",
   "documents.moveEnd": "نقل إلى اليسار",
-  "documents.insertBelow": "إدراج أسفل"
+  "documents.insertBelow": "إدراج أسفل",
+  "documents.saved": "تم الحفظ",
+  "documents.saving": "جارٍ الحفظ…",
+  "documents.unsaved": "لم تُحفظ تغييراتك الأخيرة. ما زالت في هذه الصفحة: أبقِها مفتوحة."
 }

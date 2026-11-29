@@ -104,5 +104,8 @@
   "documents.insertEnd": "Вставити праворуч",
   "documents.moveStart": "Перемістити ліворуч",
   "documents.moveEnd": "Перемістити праворуч",
-  "documents.insertBelow": "Вставити нижче"
+  "documents.insertBelow": "Вставити нижче",
+  "documents.saved": "Збережено",
+  "documents.saving": "Збереження…",
+  "documents.unsaved": "Останні правки не збережено. Вони ще на цій сторінці: не закривайте її."
 }

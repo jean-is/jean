@@ -100,5 +100,8 @@
   "documents.insertEnd": "በቀኝ በኩል አስገባ",
   "documents.moveStart": "ወደ ግራ አንቀሳቅስ",
   "documents.moveEnd": "ወደ ቀኝ አንቀሳቅስ",
-  "documents.insertBelow": "ከታች አስገባ"
+  "documents.insertBelow": "ከታች አስገባ",
+  "documents.saved": "ተቀምጧል",
+  "documents.saving": "በማስቀመጥ ላይ…",
+  "documents.unsaved": "የመጨረሻ ለውጦችዎ አልተቀመጡም። አሁንም በዚህ ገጽ ላይ አሉ፦ ገጹን ክፍት አድርገው ይተዉት።"
 }

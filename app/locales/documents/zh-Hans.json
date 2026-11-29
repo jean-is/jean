@@ -98,5 +98,8 @@
   "documents.insertEnd": "在右侧插入",
   "documents.moveStart": "左移",
   "documents.moveEnd": "右移",
-  "documents.insertBelow": "在下方插入"
+  "documents.insertBelow": "在下方插入",
+  "documents.saved": "已保存",
+  "documents.saving": "正在保存…",
+  "documents.unsaved": "最近的修改尚未保存。它们仍在此页面上：请保持页面打开。"
 }

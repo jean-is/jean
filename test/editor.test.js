@@ -9,7 +9,8 @@ import { EditorState, TextSelection } from 'prosemirror-state'
 import { Marked } from 'marked'
 import { parse, parseDoc, titled, serialize, same, schema, blockMarkdown, sliceMarkdown, outline, tree, withContents, pasted } from '../app/caps/documents/markdown.js'
 import { bare } from '../app/caps/documents/clipboard.js'
-import { diff, tints } from '../app/caps/documents/suggest.js'
+import { Fragment } from 'prosemirror-model'
+import { diff, tints, pairs } from '../app/caps/documents/suggest.js'
 import { BlockSelection, blockRange, moveBlocks, units } from '../app/caps/documents/blocks.js'
 import { merge2, merge3 } from '../app/ui/merge.js'
 import { spot, place } from '../app/caps/together/carets.js'
@@ -168,6 +169,33 @@ test('in a line Jean changes, the words it changes are found, in English and in 
   assert.deepEqual(tints(line('東京で会議を開きます。'), line('大阪で会議を開きます。')), [[0, 2]])
   // Words with only a space or a sign between them are one: "19:30" to "20:00".
   assert.deepEqual(tints(line('Dinner at 19:30 tonight.'), line('Dinner at 20:00 tonight.')), [[10, 15]])
+})
+
+test('an empty line the person left, as Enter after the last line leaves one, is none of Jean\'s changes, and stays where it is', async () => {
+  const text = await readFile(SAMPLE, 'utf8'), doc = held(text), empty = schema.nodes.paragraph.create()
+  /** The document with an empty line after its `n`th block, the last by default. @param {number} [n] */
+  const left = (n = doc.childCount) => { let at = 0; for (let i = 0; i < n; i++) at += doc.child(i).nodeSize; return doc.copy(doc.content.cut(0, at).append(Fragment.from(empty)).append(doc.content.cut(at))) }
+  // Jean's text, which never holds one, is the same document: nothing to decide.
+  assert.deepEqual(diff(left(), held(text)), [])
+  // What Jean changes elsewhere is its one change, and the empty line is still there once it is accepted.
+  const fortnight = held(text.replace('plan for the week', 'plan for the fortnight'))
+  const { changes, doc: accepted } = acceptAll(left(), fortnight)
+  assert.deepEqual(changes.map(kindOf), ['changed'])
+  assert.ok(accepted.eq(fortnight.copy(fortnight.content.addToEnd(empty))))
+  // An empty line is never the block Jean changes: what Jean writes beside one is added, the line kept.
+  const under = acceptAll(left(2), held(text.replace('## Before we leave\n', 'A line Jean adds.\n\n## Before we leave\n')))
+  assert.deepEqual(under.changes.map(kindOf), ['added'])
+  assert.equal(under.doc.childCount, doc.childCount + 2)
+})
+
+test('inside a list or a table Jean changes, each item and each row is told apart: the same, changed, new or gone', () => {
+  const inside = (/** @type {string} */ text) => { const all = /** @type {import('prosemirror-model').Node[]} */ ([]); parseDoc(text).firstChild?.forEach((child) => all.push(child)); return all }
+  const told = (/** @type {string} */ was, /** @type {string} */ now) => pairs(inside(was), inside(now)).map(([a, b]) => (a && b ? (a.eq(b) ? 'same' : 'changed') : b ? 'new' : 'gone'))
+  assert.deepEqual(told('- Book the train for Monday 08:12\n- Confirm the room with the venue\n- Vegetarian lunch for 5\n- Share this page with the team\n',
+    '- Book the train for Monday 07:42\n- Confirm the room with the venue\n- Share this page with the team\n- Send the dietary form by Friday\n'), ['changed', 'same', 'gone', 'same', 'new'])
+  assert.deepEqual(told('| Day | Budget |\n|:--|--:|\n| Monday | 1,240 € |\n| Tuesday | 860 € |\n', '| Day | Budget |\n|:--|--:|\n| Monday | 1,240 € |\n| Tuesday | 900 € |\n| Thursday | 120 € |\n'), ['same', 'same', 'changed', 'new'])
+  // A task ticked is its item changed.
+  assert.deepEqual(told('- [x] Venue booked\n- [ ] Train tickets\n', '- [x] Venue booked\n- [x] Train tickets\n'), ['same', 'changed'])
 })
 
 test('blocks moved next to each other keep a blank line between them, and read back as they were', () => {

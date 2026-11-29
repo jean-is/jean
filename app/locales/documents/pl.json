@@ -104,5 +104,8 @@
   "documents.insertEnd": "Wstaw po prawej",
   "documents.moveStart": "Przenieś w lewo",
   "documents.moveEnd": "Przenieś w prawo",
-  "documents.insertBelow": "Wstaw poniżej"
+  "documents.insertBelow": "Wstaw poniżej",
+  "documents.saved": "Zapisano",
+  "documents.saving": "Zapisywanie…",
+  "documents.unsaved": "Twoje ostatnie zmiany nie są zapisane. Nadal są na tej stronie: zostaw ją otwartą."
 }

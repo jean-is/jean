@@ -100,5 +100,8 @@
   "documents.insertEnd": "درج در سمت چپ",
   "documents.moveStart": "جابه‌جایی به راست",
   "documents.moveEnd": "جابه‌جایی به چپ",
-  "documents.insertBelow": "درج در پایین"
+  "documents.insertBelow": "درج در پایین",
+  "documents.saved": "ذخیره شد",
+  "documents.saving": "در حال ذخیره…",
+  "documents.unsaved": "آخرین تغییرات شما ذخیره نشده است. هنوز در همین صفحه هستند: آن را باز نگه دارید."
 }

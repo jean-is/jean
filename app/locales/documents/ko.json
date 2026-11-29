@@ -98,5 +98,8 @@
   "documents.insertEnd": "오른쪽에 삽입",
   "documents.moveStart": "왼쪽으로 이동",
   "documents.moveEnd": "오른쪽으로 이동",
-  "documents.insertBelow": "아래에 삽입"
+  "documents.insertBelow": "아래에 삽입",
+  "documents.saved": "저장됨",
+  "documents.saving": "저장 중…",
+  "documents.unsaved": "마지막 변경 내용이 저장되지 않았어요. 아직 이 페이지에 남아 있으니 페이지를 열어 두세요."
 }

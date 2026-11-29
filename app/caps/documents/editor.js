@@ -36,8 +36,7 @@ import '../../ui/shown.js'
 
 /** @import { PMNode, Command, Change, Keep, Creations } from './types.js' */
 
-const { nodes: N, marks: M } = schema
-const MAC = /Mac|iP(hone|[oa]d)/.test(navigator.platform)
+const { nodes: N, marks: M } = schema, MAC = /Mac|iP(hone|[oa]d)/.test(navigator.platform)
 
 /** The editor's words, in Jean's language. @param {string} key @param {Record<string, string | number>} [values] `n` picks a plural's form */
 const t = (key, values = {}) => translate(`documents.${key}`, { name: assistantName(), ...values, count: Number(values.n ?? 0) })
@@ -369,26 +368,27 @@ function belowTitle(view, event, slice, moved) {
 
 // ── An editor ─────────────────────────────────────────────────────────────────────────────────────────
 /**
- * A document's editor in `box`: `write` for each change, `keep` for a picture pasted, `tell` for what the brain hears with the next message, Jean's
+ * A document's editor in `box`: `write` for each change, `keep` for a picture pasted, `tell` for what the brain hears with the next message, `say` for what its pane's head says (how a write went, the title scrolled past), Jean's
  * changes left to decide `held` as it opens and given to `hold`, and `pictures`, the addresses it draws the user's pasted ones from, given back with each write.
- * @param {HTMLElement} box @param {{ name: string, path?: string, markdown: string, pictures?: string, write: (markdown: string, pictures: string) => Promise<void>, keep: Keep, tell: (context: string) => void,
- *   held?: { markdown: string, notes?: string[] } | null, hold?: (left: { markdown: string, notes: string[] } | null) => void }} file
+ * @param {HTMLElement} box @param {{ name: string, path?: string, markdown: string, pictures?: string, write: (markdown: string, pictures: string) => Promise<void>, keep: Keep, tell: (context: string) => void, say?: (what: { saved?: string, past?: boolean }) => void,
+ *   held?: { markdown: string, notes?: string[], said?: string[] } | null, hold?: (left: { markdown: string, notes: string[], said: string[] } | null) => void }} file
  */
-export function create(box, { name, path, markdown: text, pictures, write, keep, tell, held, hold }) {
+export function create(box, { name: given, path, markdown: text, pictures, write, keep, tell, say, held, hold }) {
   brought.clear()
   for (const src of pictures?.split(' ') ?? []) if (src) brought.add(src)
   unlock('layouts')
-  const review = el('div', { class: 'review-slot' })
-  const live = el('p', { class: 'visually-hidden', role: 'status' })
-  const mount = el('div', { class: 'doc-wrap' })
-  box.append(review, el('p', { class: 'doc-hint' }, t('hint')), mount, live)
+  const review = el('div', { class: 'review-slot' }), track = el('div', { class: 'review-marks', 'aria-hidden': 'true' }), failed = review.appendChild(el('div', { class: 'doc-unsaved', role: 'alert' }))
+  const live = el('p', { class: 'visually-hidden', role: 'status' }), mount = el('div', { class: 'doc-wrap' })
+  box.append(track, review, mount, live)
   /** @param {string} said */
   const announce = (said) => { live.textContent = ''; setTimeout(() => { live.textContent = said }, 50) }
 
   const read = titled(parse(text)), { sources } = read
   let tally = { accepted: 0, rejected: 0 }
-  /** The change the bar's arrows went to last. @type {number | null} */
-  let current = null
+  /** Jean's words for its last changes, which the bar says while none sits on a change, their count not being the changes'. @type {string[]} */
+  let round = held?.said ?? []
+  /** The change the bar says: the one its arrows went to last, `reached`, else the one in view; and the pane's view, which scrolls, once the document is in it. @type {number | null} */
+  let current = null, reached = false, past = false, pane = /** @type {Element | null} */ (null)
 
   /** Jean's changes decided all at once, which Undo or ⌘Z gives back until the document changes. @type {{ kind: string, was: Change[], doc: PMNode, had: typeof tally } | null} */
   let last = null
@@ -420,7 +420,7 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
     // The keyboard goes on to the next change from the one decided.
     if (left.length && onIt) reach(left.find((change) => change.from >= from) ?? left[0])
     else if (!left.length || !box.contains(document.activeElement)) view.focus()
-    if (!left.length) tell(`Of the changes suggested to ${name}, the user accepted ${tally.accepted} and rejected ${tally.rejected}.`)
+    if (!left.length) tell(`Of the changes suggested to ${name()}, the user accepted ${tally.accepted} and rejected ${tally.rejected}.`)
     last = all ? { kind, was, doc: view.state.doc, had } : null
   }
 
@@ -450,7 +450,9 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
   }
 
   // Who a line is for and a day, "@"'s (./mentions.js), the document named by its title.
-  const said = mentions({ label: t, announce, path, name: () => view.state.doc.firstChild?.textContent || name })
+  /** Its name: its title as it is now, else the one it was made under. */
+  const name = () => view.state.doc.firstChild?.textContent || given
+  const said = mentions({ label: t, announce, path, name })
   const plugins = [
     // First, so that its Enter, Tab and arrows come before the keymaps' while it is open.
     slashMenu({ items: () => [...widgets(), ...collections()], label: t, announce }),
@@ -476,8 +478,8 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
   ]
 
   const me = free('doc')
-  /** @param {EditorState} _state */
-  const attributes = (_state) => ({ id: me, class: 'doc prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('document', { file: name }), 'aria-description': t('leave'), spellcheck: 'true' })
+  /** @param {EditorState} state */
+  const attributes = (state) => ({ id: me, class: 'doc prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('document', { file: state.doc.firstChild?.textContent || given }), 'aria-description': t('leave'), spellcheck: 'true' })
 
   // A table scrolls sideways in a box of its own, so a wide one never widens the pane.
   const views = () => ({ ...drawnViews((node) => new TableView(node, 64)), toc: contentsView(t), ...said.views })
@@ -544,10 +546,7 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
   /** @type {Record<string, ReturnType<typeof setTimeout>>} */
   const timers = {}
   /** @param {() => void} work @param {number} ms */
-  function later(work, ms) {
-    clearTimeout(timers[work.name])
-    timers[work.name] = setTimeout(work, ms)
-  }
+  function later(work, ms) { clearTimeout(timers[work.name]); timers[work.name] = setTimeout(work, ms) }
 
   /** Its Markdown, each table of contents `listed` as its headings, for what draws none. */
   const markdown = (listed = false) => serialize(listed ? withContents(view.state.doc) : view.state.doc, sources)
@@ -556,14 +555,22 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
   function save() {
     const now = markdown()
     if (now === saved) return
-    saved = now
-    wrote = [now, ...wrote.slice(0, 3)]
-    write(now, [...brought].filter((src) => now.includes(src)).join(' ')).catch(() => { saved = '' })
+    ;[saved, wrote] = [now, [now, ...wrote.slice(0, 3)]]
+    const slow = setTimeout(saying, 1000, 'saving')
+    write(now, [...brought].filter((src) => now.includes(src)).join(' ')).then(() => 'saved', () => { saved = ''; return 'unsaved' }).then((how) => (clearTimeout(slow), saying(how)))
   }
-  function flush() {
-    clearTimeout(timers.save)
-    save()
+  /**
+   * How the last write went, said in the pane's head; one that failed, in words here until one goes through, with Try again and Copy, the text being in this tab alone.
+   * @param {string} how
+   */
+  function saying(how) {
+    const button = (/** @type {string} */ key, /** @type {() => unknown} */ run) => Object.assign(el('button', { type: 'button', class: 'button' }, translate(key)), { onclick: run })
+    // Said once, its buttons left where they are while writes go on failing: leaving the document for one writes again.
+    if (how === 'saved') failed.replaceChildren()
+    else if (how === 'unsaved' && !failed.firstChild) failed.append(el('p', {}, t('unsaved')), button('action.retry', flush), button('action.copy', () => navigator.clipboard.writeText(markdown(true)).then(() => notify(translate('toast.copied')))))
+    say?.({ saved: how })
   }
+  function flush() { clearTimeout(timers.save); save() }
   // The page going away says what was typed last.
   addEventListener('pagehide', flush)
 
@@ -572,30 +579,50 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
     const { from, to, empty } = view.state.selection
     if (empty && !selected) return
     selected = !empty
-    tell(empty ? '' : `Selected in ${name}:\n\n${sliceMarkdown(view.state.doc, from, to)}`)
+    tell(empty ? '' : `Selected in ${name()}:\n\n${sliceMarkdown(view.state.doc, from, to)}`)
   }
 
   /** What is left to decide, kept beside the document. */
   function keepLeft() {
     const left = pending(view.state)
-    hold?.(left.length ? { markdown: serialize(proposal(view.state), sources), notes: left.map((change) => change.why) } : null)
+    hold?.(left.length ? { markdown: serialize(proposal(view.state), sources), notes: left.map((change) => change.why), said: left.some((change) => change.why) ? [] : round } : null)
   }
 
   /** The bar over the changes (ui/review.js). @param {Change[]} changes */
   function showReview(changes) {
     if (!changes.some((change) => change.id === current)) current = null
-    const at = changes.findIndex((change) => change.id === current)
+    const at = changes.findIndex((change) => change.id === current), whys = changes.flatMap((change) => change.why || [])
     const all = changes.map((change) => change.id)
     if (changes.length && !review.firstElementChild) announce(t('suggests', { n: changes.length }))
     render(changes.length ? reviewBar({
-      label: t('review'), count: t('suggests', { n: changes.length }), at: at >= 0 ? t('change', { i: at + 1, n: changes.length }) : '', go: changes.length > 1 ? go : null,
+      label: t('review'), count: t('suggests', { n: changes.length }), said: (whys.length ? whys : round).join(' · '), whole: !whys.length, at: at >= 0 ? t('change', { i: at + 1, n: changes.length }) : '', go: changes.length > 1 ? go : null,
       previous: t('previous'), next: t('next'), accept: () => act('accept', all, true), reject: () => act('reject', all, true), acceptAll: t('acceptAll'), rejectAll: t('rejectAll'),
     }) : nothing, review)
+    later(mark, 50)
+  }
+
+  // Where the changes are: a mark for each along the pane's scroll edge, at its place in the document, which a press goes to as the bar's arrows do; the bar's own in
+  // ink: the one the keyboard is on, else the first not scrolled past. Placed again as the changes, the pane's size or where it is scrolled to change.
+  const again = () => later(mark, 50), sized = new ResizeObserver(again)
+  function mark() {
+    const changes = pending(view.state), bar = review.getBoundingClientRect()
+    if (!pane && (pane = box.closest('.view'))) pane.addEventListener('scroll', again, { passive: true }), sized.observe(pane)
+    const port = pane?.getBoundingClientRect(), under = port && bar.top - port.top < port.height / 2 ? bar.height : 0
+    const places = changes.map((change) => view.dom.querySelector(`[data-change="${change.id}"]`)?.getBoundingClientRect() ?? bar), on = Number(document.activeElement?.closest('.suggest')?.getAttribute('data-change'))
+    const seen = (/** @type {number} */ i) => Boolean(port && places[i].bottom > port.top + under + 8), now = changes.find((change, i) => change.id === on && seen(i) && places[i].top < /** @type {DOMRect} */ (port).bottom) ?? changes.find((_, i) => seen(i)) ?? changes.at(-1)
+    track.replaceChildren(...(pane && port ? changes : []).map((change, i) => {
+      const one = Object.assign(el('i', { class: 'review-mark', ...(change === now && { 'data-current': '' }) }), { onclick: () => reach(change) })
+      return (one.style.insetBlockStart = `${under + (places[i].top - /** @type {DOMRect} */ (port).top + /** @type {Element} */ (pane).scrollTop) / /** @type {Element} */ (pane).scrollHeight * (/** @type {DOMRect} */ (port).height - bar.height)}px`), one
+    }))
+    if (now && now.id !== current) (current = now.id), (reached = false), showReview(changes)
+    // Its title scrolled past, which its pane's head then says.
+    const gone = Boolean(port && (view.dom.firstElementChild?.getBoundingClientRect().bottom ?? 0) < port.top + under)
+    if (gone !== past) say?.({ past: (past = gone) })
   }
 
   /** A change in view, the keyboard on its Accept. @param {Change} change */
   function reach(change) {
-    current = change.id
+    [current, reached] = [change.id, true]
     showReview(pending(view.state))
     const button = /** @type {HTMLElement | null} */ (view.dom.querySelector(`[data-change="${change.id}"] .suggest-accept`))
     button?.focus()
@@ -604,9 +631,9 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
 
   /** @param {1 | -1} step */
   function go(step) {
-    const changes = pending(view.state)
-    const at = changes.findIndex((change) => change.id === current)
-    if (changes.length) reach(changes[at < 0 ? (step > 0 ? 0 : changes.length - 1) : (at + step + changes.length) % changes.length])
+    const changes = pending(view.state), at = changes.findIndex((change) => change.id === current)
+    // The one in view first, then on from it.
+    if (changes.length) reach(changes[at < 0 ? (step > 0 ? 0 : changes.length - 1) : reached || step < 0 ? (at + step + changes.length) % changes.length : at])
   }
 
   // A key with ⌘ (Ctrl) the document acted on is its alone: ⌘B makes bold and leaves the drawer be, ⌘S saves it and no copy of the task.
@@ -647,6 +674,7 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
       const next = titled(parse(proposed), view.state.doc.firstChild ?? undefined)
       sources.merge(next.sources)
       tally = { accepted: 0, rejected: 0 }
+      round = (notes ?? []).flatMap((one) => String(one).trim() || [])
       const changes = suggest(view, next.doc, notes)
       return changes ? `Shown as ${changes} changes for the person to accept or reject.` : 'Nothing differs.'
     },
@@ -670,11 +698,8 @@ export function create(box, { name, path, markdown: text, pictures, write, keep,
     },
     destroy() {
       flush()
-      clearTimeout(timers.keepLeft)
-      keepLeft()
-      stop()
-      removeEventListener('pagehide', flush)
-      view.destroy()
+      for (const timer of [timers.keepLeft, timers.mark]) clearTimeout(timer)
+      keepLeft(), stop(), sized.disconnect(), pane?.removeEventListener('scroll', again), removeEventListener('pagehide', flush), view.destroy()
     },
   }
 }

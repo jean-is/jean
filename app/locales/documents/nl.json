@@ -100,5 +100,8 @@
   "documents.insertEnd": "Rechts invoegen",
   "documents.moveStart": "Naar links verplaatsen",
   "documents.moveEnd": "Naar rechts verplaatsen",
-  "documents.insertBelow": "Hieronder invoegen"
+  "documents.insertBelow": "Hieronder invoegen",
+  "documents.saved": "Opgeslagen",
+  "documents.saving": "Opslaan…",
+  "documents.unsaved": "Je laatste wijzigingen zijn niet opgeslagen. Ze staan nog op deze pagina: houd die open."
 }

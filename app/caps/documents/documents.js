@@ -7,9 +7,11 @@
 // with the next message, with the document as it is now when it changed. The brain changes it with `suggest`,
 // its whole new text and a few words for each change, which the person accepts or rejects (D505). From any task, @ in
 // the box lists the project's documents (ui/complete.js, D488), and the brain knows them from its <documents>
-// section; one it changes unseen opens first, unchanged, its text the brain's to read. One the user makes from
-// Creations has no name: it goes by its title.
-import { effect } from '@preact/signals-core'
+// section; one it changes unseen opens first, unchanged, its text the brain's to read. A document goes by its title, its first
+// line, wherever it is named, the name its file was made under only until it has one; its pane's head says it once the title is scrolled past,
+// and how it is saved.
+import { effect, signal } from '@preact/signals-core'
+import { html } from 'lit-html'
 import { register, slots } from '../../ui/caps.js'
 import { app, conversationOf } from '../../ui/state.js'
 import { icons } from '../../ui/menu-icons.js'
@@ -37,8 +39,12 @@ const open = new Map()
 /** The one opened last. @type {Editor | null} */
 export let shown = null
 
-/** A document's name: the brain's, else its title. @param {{ data: Record<string, unknown>, body: string }} read */
-const nameOf = ({ data, body }) => String(data.name ?? /^# +(.*\S)/.exec(body)?.[1] ?? t('documents.untitled'))
+/** A document's name: its title, else the one the brain made it under. @param {{ data: Record<string, unknown>, body: string }} read */
+const nameOf = ({ data, body }) => String(/^# +(.*\S)/.exec(body)?.[1] ?? data.name ?? t('documents.untitled'))
+/** What each open document's pane says in its head: its title as it is typed, whether it is scrolled past, how its last write went. */
+const heads = signal(/** @type {Record<string, { title?: string, past?: boolean, saved?: string }>} */ ({}))
+/** @param {string} path @param {{ title?: string, past?: boolean, saved?: string } | null} what none once it closes */
+const says = (path, what) => { const { [path]: was, ...rest } = heads.peek(); heads.value = what ? { ...rest, [path]: { ...was, ...what } } : rest }
 /** Where Jean's changes left to decide wait (D505). @param {string} path */
 const waiting = (path) => path.replace(/^documents\//, 'documents/.suggested/').replace(/\.md$/, '.json')
 
@@ -65,7 +71,7 @@ export async function editor(file, holds) {
       const { pictures: _, ...rest } = one.head
       one.body = text
       one.name = nameOf({ data: one.head, body: text })
-      one.head = { ...rest, changed: new Date().toISOString(), ...(pictures && { pictures }) }
+      one.head = { ...rest, changed: new Date().toISOString(), ...(pictures && { pictures }) }, says(path, { title: one.name })
       await app.fs.write(`${project}/${path}`, stringifyFrontMatter(one.head, text))
       if (unwritten) (unwritten = false), reread()
     },
@@ -74,12 +80,12 @@ export async function editor(file, holds) {
       const [{ fitPicture }, { addFile }] = await Promise.all([import('../files/pictures.js'), import('../../core/files.js')]), fit = await fitPicture(file)
       return fit && `../${(await addFile(app.fs, { projectDir: project, ...fit, pages: [''], by: app.deviceId })).uri}`
     },
-    tell: (context) => { one.context = context },
+    tell: (context) => { one.context = context }, say: (what) => says(path, what),
     held,
     hold: (left) => (left ? app.fs.write(side, JSON.stringify({ format: 1, author: 'jean', changed: new Date().toISOString(), ...left }))
       : app.fs.exists(side).then((there) => (there ? app.fs.remove(side) : undefined))),
   })
-  open.set(path, (shown = one))
+  open.set(path, (shown = one)), says(path, { title: one.name, saved: unwritten ? '' : 'saved' })
   // What other capabilities add to its editor: each one's caret where it is worked on together (caps/together).
   const adding = effect(() => { for (const slot of slots('editor')) slot.add(one.editor.view, `${project}/${path}`) })
   // Its file changed elsewhere, by Sync or in another tab: what changed comes in where it is, its front matter too; taken away, it stays open.
@@ -90,7 +96,7 @@ export async function editor(file, holds) {
   }, { all: true })
   holds.push(() => {
     unwatch?.()
-    adding()
+    adding(), says(path, null)
     one.editor.destroy()
     if (open.get(path) === one) open.delete(path)
     if (shown === one) shown = [...open.values()].at(-1) ?? null
@@ -229,6 +235,8 @@ register({
     return all.length ? { documents: ['suggest with one that is not open beside the conversation opens it there, unchanged, and gives you its text.', ...all.slice(0, LISTED),
       ...(all.length > LISTED ? [`- and ${all.length - LISTED} older ones`] : [])].join('\n') } : {}
   },
-  slots: { modes: { at: 9, draw: () => null, notes }, look: kitSlot, out: { at: 1, draw: () => null, of: (/** @type {{ uri: string }} */ { uri }) => /^documents\//.test(uri), load: async () => { const { documentWays } = await import('../made/ways.js'); return { ways: (/** @type {{ uri: string, name: string, title: string }} */ file, /** @type {Element} */ pane) => ((one) => (one ? documentWays(file, one, pane) : null))(open.get(file.uri)) } } }, creations: { id: 'documents', at: 1, draw: () => icons.file, kept, mention: 'document', preview: (/** @type {{ text: string }} */ item) => prose(item.text),
+  // Its pane's head: its title as it is typed, the pane's name too, shown once it is scrolled past; then whether it is saved, in a status there before its words, none in a private window, which keeps nothing.
+  slots: { modes: { at: 9, draw: () => null, notes }, head: { at: 3, draw: () => null, title: (/** @type {{ uri: string }} */ file) => heads.value[file.uri]?.title, named: (/** @type {{ uri: string }} */ file, /** @type {unknown} */ _renamed, one = heads.value[file.uri]) => one && html`<span dir="auto" class=${one.past ? '' : 'visually-hidden'}>${one.title}</span>`,
+    said: (/** @type {{ uri: string }} */ file, one = heads.value[file.uri]) => one && html`<span class="pane-said" role="status">${/^sav/.test(one.saved ?? '') && !app.ephemeral.value ? t(`documents.${one.saved}`) : ''}</span>` }, look: kitSlot, out: { at: 1, draw: () => null, of: (/** @type {{ uri: string }} */ { uri }) => /^documents\//.test(uri), load: async () => { const { documentWays } = await import('../made/ways.js'); return { ways: (/** @type {{ uri: string, name: string, title: string }} */ file, /** @type {Element} */ pane) => ((one) => (one ? documentWays(file, one, pane) : null))(open.get(file.uri)) } } }, creations: { id: 'documents', at: 1, draw: () => icons.file, kept, mention: 'document', preview: (/** @type {{ text: string }} */ item) => prose(item.text),
     make: blank, pin: amend, rename: (/** @type {Kept} */ item, /** @type {string} */ name) => amend(item, undefined, name), copy, remove }, main: page },
 })

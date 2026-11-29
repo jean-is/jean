@@ -100,5 +100,8 @@
   "documents.insertEnd": "ডানদিকে যোগ করুন",
   "documents.moveStart": "বাঁদিকে সরান",
   "documents.moveEnd": "ডানদিকে সরান",
-  "documents.insertBelow": "নিচে যোগ করুন"
+  "documents.insertBelow": "নিচে যোগ করুন",
+  "documents.saved": "সংরক্ষিত",
+  "documents.saving": "সংরক্ষণ করা হচ্ছে…",
+  "documents.unsaved": "আপনার শেষ পরিবর্তনগুলো সংরক্ষিত হয়নি। সেগুলো এখনও এই পাতায় আছে: পাতাটি খোলা রাখুন।"
 }

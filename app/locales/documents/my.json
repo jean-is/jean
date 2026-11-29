@@ -98,5 +98,8 @@
   "documents.insertEnd": "ညာဘက်တွင် ထည့်",
   "documents.moveStart": "ဘယ်သို့ ရွှေ့",
   "documents.moveEnd": "ညာသို့ ရွှေ့",
-  "documents.insertBelow": "အောက်တွင် ထည့်"
+  "documents.insertBelow": "အောက်တွင် ထည့်",
+  "documents.saved": "သိမ်းပြီး",
+  "documents.saving": "သိမ်းနေသည်…",
+  "documents.unsaved": "သင့်နောက်ဆုံး ပြင်ဆင်ချက်များ မသိမ်းရသေးပါ။ ဤစာမျက်နှာတွင် ရှိနေဆဲဖြစ်သည်: ဖွင့်ထားပါ။"
 }

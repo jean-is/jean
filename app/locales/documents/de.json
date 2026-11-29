@@ -100,5 +100,8 @@
   "documents.insertEnd": "Rechts einfügen",
   "documents.moveStart": "Nach links verschieben",
   "documents.moveEnd": "Nach rechts verschieben",
-  "documents.insertBelow": "Darunter einfügen"
+  "documents.insertBelow": "Darunter einfügen",
+  "documents.saved": "Gespeichert",
+  "documents.saving": "Wird gespeichert…",
+  "documents.unsaved": "Die letzten Änderungen sind nicht gespeichert. Sie stehen noch auf dieser Seite: Seite geöffnet lassen."
 }

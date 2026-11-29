@@ -102,5 +102,8 @@
   "documents.insertEnd": "Inserir à direita",
   "documents.moveStart": "Mover para a esquerda",
   "documents.moveEnd": "Mover para a direita",
-  "documents.insertBelow": "Inserir abaixo"
+  "documents.insertBelow": "Inserir abaixo",
+  "documents.saved": "Guardado",
+  "documents.saving": "A guardar…",
+  "documents.unsaved": "As tuas últimas alterações não estão guardadas. Continuam nesta página: mantém-na aberta."
 }

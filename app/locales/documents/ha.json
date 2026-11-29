@@ -100,5 +100,8 @@
   "documents.insertEnd": "Saka a dama",
   "documents.moveStart": "Matsar zuwa hagu",
   "documents.moveEnd": "Matsar zuwa dama",
-  "documents.insertBelow": "Saka a ƙasa"
+  "documents.insertBelow": "Saka a ƙasa",
+  "documents.saved": "An adana",
+  "documents.saving": "Ana adanawa…",
+  "documents.unsaved": "Ba a adana canje-canjenka na ƙarshe ba. Har yanzu suna kan wannan shafin: ka bar shi a buɗe."
 }

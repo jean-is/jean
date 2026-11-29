@@ -133,9 +133,9 @@ test.describe('in Jean\'s own document', () => {
 
   test('the brain reads the document, what is selected in it, and ⌘S saves at once', async ({ page }) => {
     await start(page)
-    expect(await told(page)).toContain('The document notes (documents/01JAQXDOC0000000000000000A-notes.md) is open beside the conversation. It reads:\n\n# Team offsite')
+    expect(await told(page)).toContain('The document Team offsite: plan for the week (documents/01JAQXDOC0000000000000000A-notes.md) is open beside the conversation. It reads:\n\n# Team offsite')
     await selectText(page, 'three files')
-    await expect.poll(() => told(page)).toContain('Selected in notes:\n\n**three files**')
+    await expect.poll(() => told(page)).toContain('Selected in Team offsite: plan for the week:\n\n**three files**')
     await caretAt(page, 'three files')
     await expect.poll(() => told(page)).not.toContain('Selected in')
     // ⌘S saves at once, and never opens the browser's own Save dialog, nor Jean's copy of the task.
@@ -143,6 +143,66 @@ test.describe('in Jean\'s own document', () => {
     await page.keyboard.type('Any ')
     await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(() => saved(page)).toContain('Any Questions?')
+  })
+})
+
+test.describe('the pane\'s head', () => {
+  test('a document goes by its title, whatever name it was made under: its pane, what the brain reads and its editor say it, as it is typed; the head shows it once the title is scrolled past', async ({ page }) => {
+    const { doc } = await start(page)
+    const pane = page.locator('app-preview'), name = pane.locator('.pane-head h2 span')
+    await expect(pane.locator('aside')).toHaveAttribute('aria-label', 'Team offsite: plan for the week')
+    await expect(name).toHaveText('Team offsite: plan for the week')
+    // Never twice a few lines apart: with the title in view, the head keeps it for screen readers alone.
+    await expect(name).toHaveClass('visually-hidden')
+    await pane.locator('.view').evaluate((view) => view.scrollTo(0, 400))
+    await expect(name).not.toHaveClass('visually-hidden')
+    await pane.locator('.view').evaluate((view) => view.scrollTo(0, 0))
+    await expect(name).toHaveClass('visually-hidden')
+    await place(page, 'plan for the week', 'plan for the week'.length)
+    await page.keyboard.type(' in Lisbon')
+    await expect(pane.locator('aside')).toHaveAttribute('aria-label', 'Team offsite: plan for the week in Lisbon')
+    await expect(doc).toHaveAttribute('aria-label', 'Document: Team offsite: plan for the week in Lisbon')
+    await expect.poll(() => told(page)).toContain('The document Team offsite: plan for the week in Lisbon (documents/')
+    // One with no title yet keeps the name it was made under.
+    await page.evaluate(async ({ path }) => {
+      const { app } = await import('/ui/state.js')
+      await app.fs.write(`${app.projectDir}/${path}`, '---\nformat: 1\nname: Shopping\nauthor: jean\n---\nMilk and bread.\n')
+      ;(await import('/ui/preview.js')).preview({ uri: path, name: 'Shopping.md', title: 'Shopping', mimeType: 'text/markdown' }, true)
+    }, { path: 'documents/01JAQXDOC0000000000000000B-shopping.md' })
+    await expect(page.locator('app-preview aside[aria-label="Shopping"] .pane-head h2 span')).toHaveText('Shopping')
+  })
+
+  test('it says a document is saved, quietly, in a status there before its words; a write that fails says so in words over the document, with Try again and Copy, until one goes through', async ({ page, browserName, context }) => {
+    const { doc } = await start(page)
+    const said = page.locator('app-preview .pane-said'), alert = page.locator('app-preview').getByRole('alert')
+    // A private window, as Playwright's WebKit is, keeps nothing, and nothing there says Saved.
+    const kept = await page.evaluate(async () => ((await import('/ui/state.js')).app.ephemeral.value ? '' : 'Saved'))
+    await expect(said).toHaveAttribute('role', 'status')
+    await expect(said).toHaveText(kept)
+    await expect(alert).toBeEmpty()
+    // Its storage refuses: nothing is lost from the page, and the person is told what to do.
+    await page.evaluate((path) => import('/ui/state.js').then(({ app }) => {
+      const write = app.fs.write.bind(app.fs)
+      Object.assign(globalThis, { refuses: true })
+      app.fs.write = (/** @type {string} */ at, /** @type {string} */ text) => (/** @type {any} */ (globalThis).refuses && at.endsWith(path) ? Promise.reject(new Error('no room')) : write(at, text))
+    }), PATH)
+    await place(page, 'plan for the week', 'plan for the week'.length)
+    await page.keyboard.type('!')
+    await expect(alert).toContainText('Your last changes are not saved. They are still on this page: keep it open.')
+    await expect(said).toHaveText('')
+    expect(await saved(page)).not.toContain('week!')
+    if (browserName === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await alert.getByRole('button', { name: 'Copy' }).click()
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('# Team offsite: plan for the week!')
+    }
+    await page.evaluate(() => Object.assign(globalThis, { refuses: false }))
+    await alert.getByRole('button', { name: 'Try again' }).click()
+    await expect(alert).toBeEmpty()
+    await expect(said).toHaveText(kept)
+    expect(await saved(page)).toContain('week!')
+    await expect(doc.locator('h1')).toHaveText('Team offsite: plan for the week!')
+    expect(await problems(page)).toEqual([])
   })
 })
 
@@ -197,6 +257,8 @@ test.describe('suggestions', () => {
       .toBe('Shown as 2 changes for the person to accept or reject.')
     const review = page.getByRole('region', { name: 'Suggested changes' })
     await expect(review).toContainText('2 changes suggested by Jean')
+    // The bar says the round in Jean's few words.
+    await expect(review.locator('.review-said')).toHaveText('A longer stay · A line on the schedule')
     // Jean's version where each change is: a line changed, the words it changes tinted, Jean's own words under it; a line added, as new.
     const heading = doc.locator('.suggest.is-changed')
     await expect(heading.locator(':scope > h1')).toHaveText('Team offsite: plan for the fortnight')
@@ -219,7 +281,78 @@ test.describe('suggestions', () => {
     await doc.locator('.suggest.is-added').getByRole('button', { name: 'Reject' }).click()
     await expect(review).toBeHidden()
     expect(await markdownOf(page)).toBe(text)
-    await expect.poll(() => told(page)).toContain('Of the changes suggested to notes, the user accepted 1 and rejected 1.')
+    await expect.poll(() => told(page)).toContain('Of the changes suggested to Team offsite: plan for the week, the user accepted 1 and rejected 1.')
+  })
+
+  test('in a list or a table Jean changes, what it changes is marked where it is: words tinted in their item or cell, an item added or a task ticked tinted whole, an item taken away struck', async ({ page }) => {
+    const text = await sample()
+    const { doc } = await start(page)
+    const jean = text.replace('Monday 08:12** — 14 seats', 'Monday 07:42** — 14 seats').replace('  - Vegetarian lunch for 5\n', '').replace('- Share this page with the team\n', '- Share this page with the team\n- Send the dietary form by Friday\n')
+      .replace('| Tuesday | 860 € |', '| Tuesday | 900 € |').replace('- [ ] Train tickets', '- [x] Train tickets')
+    await suggest(page, jean)
+    const [list, table, tasks] = [0, 1, 2].map((n) => doc.locator('.suggest.is-changed').nth(n))
+    await expect(list.locator('span.suggest-new')).toHaveText('07:42')
+    await expect(list.locator('li.suggest-new')).toHaveText('Send the dietary form by Friday')
+    await expect(list.locator('li.suggest-gone')).toHaveText('Vegetarian lunch for 5')
+    expect(await list.locator('li.suggest-gone').evaluate((item) => getComputedStyle(item).textDecorationLine)).toBe('line-through')
+    // The items Jean leaves as they are carry no mark, and each mark says what it is.
+    await expect(list.locator('.suggest-new, .suggest-gone')).toHaveCount(3)
+    await expect(list.locator('li.suggest-gone')).toHaveAttribute('title', 'Jean removes this')
+    await expect(table.locator('.suggest-new')).toHaveText('900')
+    await expect(table.locator('td', { hasText: '900 €' }).locator('.suggest-new')).toHaveCount(1)
+    await expect(tasks.locator('li.suggest-new')).toHaveText('Train tickets')
+    // Nothing of it is in the file until it is accepted, and then it is Jean's version.
+    expect(await markdownOf(page)).toBe(text)
+    await page.getByRole('region', { name: 'Suggested changes' }).getByRole('button', { name: 'Accept all' }).click()
+    expect(await markdownOf(page)).toBe(jean)
+    expect(await problems(page)).toEqual([])
+  })
+
+  test('Jean\'s words whose count is not the changes\' stay on the bar, on no change, and come back with the document', async ({ page }) => {
+    const text = await sample()
+    const { doc } = await start(page)
+    await suggest(page, text.replace('plan for the week', 'plan for the fortnight').replace('dinner at 19:30', 'dinner at 20:00'), ['A longer stay, a later dinner'])
+    await expect(doc.locator('.suggest')).toHaveCount(2)
+    await expect(doc.locator('.suggest-why')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Suggested changes' }).locator('.review-said')).toHaveText('A longer stay, a later dinner')
+    await doc.locator('.suggest').first().getByRole('button', { name: 'Accept' }).click()
+    await page.locator('app-preview').getByRole('button', { name: 'Close' }).click()
+    await expect(page.locator('#doc')).toHaveCount(0)
+    await page.evaluate((path) => import('/ui/preview.js').then(({ preview }) => preview({ uri: path, name: 'notes.md', title: 'notes', mimeType: 'text/markdown' })), PATH)
+    await expect(page.locator('#doc .suggest')).toHaveCount(1)
+    await expect(page.getByRole('region', { name: 'Suggested changes' }).locator('.review-said')).toHaveText('A longer stay, a later dinner')
+  })
+
+  test('the bar says which change is in view from the start, and a mark for each sits along the scroll edge at its place, the bar\'s own told apart; a press on one goes to its change', async ({ page }) => {
+    const text = await sample()
+    const { doc } = await start(page)
+    await suggest(page, text.replace('plan for the week', 'plan for the fortnight').replace('| Tuesday | 860 € |', '| Tuesday | 900 € |').replace('Questions? Reply here', 'Any question? Reply here'))
+    const review = page.getByRole('region', { name: 'Suggested changes' }), marks = page.locator('.review-mark'), pane = page.locator('app-preview .view')
+    await expect(review).toContainText('Change 1 of 3')
+    await expect(marks).toHaveCount(3)
+    await expect(marks.first()).toHaveAttribute('data-current', '')
+    // Each lower than the one before, between the bar and the pane's foot, and none of it read to a screen reader, which has the bar's arrows.
+    const [bar, view] = /** @type {{ y: number, height: number }[]} */ ([await review.boundingBox(), await pane.boundingBox()])
+    await expect.poll(() => marks.first().evaluate((one) => one.getBoundingClientRect().y)).toBeGreaterThan(bar.y + bar.height - 8)
+    const tops = await marks.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().y))
+    expect(tops[1]).toBeGreaterThan(tops[0])
+    expect(tops[2]).toBeGreaterThan(tops[1])
+    expect(tops[2]).toBeLessThan(view.y + view.height)
+    await expect(page.locator('.review-marks')).toHaveAttribute('aria-hidden', 'true')
+    // A press on the last goes to its change, the bar's from then on.
+    await marks.last().click()
+    await expect(doc.locator('.suggest').last().getByRole('button', { name: 'Accept' })).toBeFocused()
+    await expect(review).toContainText('Change 3 of 3')
+    await expect(marks.last()).toHaveAttribute('data-current', '')
+    // Scrolled back up by hand, the first not scrolled past is the bar's again, and the next arrow goes to it first.
+    await pane.evaluate((box) => box.scrollTo(0, 0))
+    await expect(review).toContainText('Change 1 of 3')
+    await review.getByRole('button', { name: 'Next change' }).click()
+    await expect(doc.locator('.suggest').first().getByRole('button', { name: 'Accept' })).toBeFocused()
+    // A change decided has no mark left.
+    await page.keyboard.press('Enter')
+    await expect(marks).toHaveCount(2)
+    expect(await problems(page)).toEqual([])
   })
 
   test('the bar\'s arrows take the keyboard from one change to the next, Accept takes it on to the next, and Accept all takes the rest', async ({ page }) => {
@@ -1805,7 +1938,7 @@ test.describe('blocks', () => {
     await expect(page.locator('.document [role="status"]')).toHaveText('2 blocks selected')
     await expect(page.getByRole('toolbar', { name: 'Format' })).toBeHidden()
     // The brain is told what is selected, as of any selection.
-    await expect.poll(() => told(page)).toContain('Selected in notes:\n\nFirst paragraph.\n\nSecond paragraph.')
+    await expect.poll(() => told(page)).toContain('Selected in Plan:\n\nFirst paragraph.\n\nSecond paragraph.')
     await page.keyboard.press('Backspace')
     expect(await markdownOf(page)).toBe('# Plan\n\n- one\n- two\n\nLast paragraph.\n')
     await page.keyboard.press('ControlOrMeta+z')
@@ -2834,7 +2967,7 @@ test.describe('accessibility', () => {
         - paragraph: A change suggested by Jean
         - button "Accept all"
         - button "Reject all"
-      - 'textbox "Document: notes"':
+      - 'textbox "Document: Team offsite: plan for the week"':
         - 'heading "Team offsite: plan for the fortnight" [level=1]'
         - group "A change suggested by Jean":
           - button "Before"
@@ -2852,7 +2985,7 @@ test.describe('accessibility', () => {
             - checkbox "Venue booked" [checked]
             - paragraph: Venue booked
     `)
-    const editor = page.getByRole('textbox', { name: 'Document: notes' })
+    const editor = page.getByRole('textbox', { name: 'Document: Team offsite: plan for the week' })
     await expect(editor).toHaveAttribute('aria-multiline', 'true')
     await expect(editor.getByRole('heading', { level: 2 })).toHaveCount(6)
     await expect(editor.getByRole('table')).toHaveCount(1)
@@ -2885,7 +3018,7 @@ test.describe('accessibility', () => {
     const cdp = await page.context().newCDPSession(page)
     const tree = await cdp.send('Accessibility.getFullAXTree')
     const roles = tree.nodes.filter((n) => !n.ignored).map((n) => `${n.role?.value}:${n.name?.value ?? ''}`)
-    expect(roles).toContain('textbox:Document: notes')
+    expect(roles).toContain('textbox:Document: Title')
     expect(roles).toContain('heading:Title')
     await cdp.detach()
   })
@@ -3007,7 +3140,8 @@ test.describe('out in the look here (D663)', () => {
   test('as Word from Save, in the design system: its colours and faces, its logo in its corner, its picture inside, a reference by its name; as Markdown as ever', { tag: '@chromium' }, async ({ page }) => {
     const before = await dressed(page)
     const { name, xml, paths } = await word(page)
-    expect(name).toBe('notes.docx')
+    // Named as the document's title, not as its file was made.
+    expect(name).toBe('Plan.docx')
     const colour = await page.evaluate(async () => (await import('/ui/colour.js')).readable('#2dd4bf', '#ffffff'))
     expect(xml['word/styles.xml']).toContain(`<w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:cs="Arial"/><w:b/><w:bCs/><w:color w:val="${colour.slice(1)}"/>`)
     expect(xml['word/styles.xml']).toContain('<w:rPrDefault><w:rPr><w:rFonts w:ascii="Verdana" w:hAnsi="Verdana" w:cs="Arial"/><w:color w:val="223344"/>')

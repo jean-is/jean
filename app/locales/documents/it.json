@@ -102,5 +102,8 @@
   "documents.insertEnd": "Inserisci a destra",
   "documents.moveStart": "Sposta a sinistra",
   "documents.moveEnd": "Sposta a destra",
-  "documents.insertBelow": "Inserisci sotto"
+  "documents.insertBelow": "Inserisci sotto",
+  "documents.saved": "Salvato",
+  "documents.saving": "Salvataggio…",
+  "documents.unsaved": "Le tue ultime modifiche non sono salvate. Sono ancora in questa pagina: tienila aperta."
 }

@@ -102,5 +102,8 @@
   "documents.insertEnd": "Insérer à droite",
   "documents.moveStart": "Déplacer à gauche",
   "documents.moveEnd": "Déplacer à droite",
-  "documents.insertBelow": "Insérer en dessous"
+  "documents.insertBelow": "Insérer en dessous",
+  "documents.saved": "Enregistré",
+  "documents.saving": "Enregistrement…",
+  "documents.unsaved": "Vos dernières modifications ne sont pas enregistrées. Elles sont encore sur cette page : gardez-la ouverte."
 }

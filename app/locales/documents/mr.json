@@ -100,5 +100,8 @@
   "documents.insertEnd": "उजवीकडे घाला",
   "documents.moveStart": "डावीकडे हलवा",
   "documents.moveEnd": "उजवीकडे हलवा",
-  "documents.insertBelow": "खाली घाला"
+  "documents.insertBelow": "खाली घाला",
+  "documents.saved": "जतन झाले",
+  "documents.saving": "जतन होत आहे…",
+  "documents.unsaved": "तुमचे शेवटचे बदल जतन झालेले नाहीत. ते अजून या पानावर आहेत: ते उघडे ठेवा."
 }

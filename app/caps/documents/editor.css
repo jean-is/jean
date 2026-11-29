@@ -4,17 +4,20 @@
    the rest is the editor's own: its headings, tasks and tables to edit, Jean's changes and where the bar over them sits,
    and what floats over the pane, the "/" menu, the bubble, the blocks' grip, menu and rectangle. Logical
    properties only. */
-.document, .slash, .bubble, .block-handle, .block-menu, .marquee {
-  --doc-shade: oklch(from var(--ink) l c h / 0.07);
-  --doc-shadow: 0 6px 24px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5));
-}
+.document, .slash, .bubble, .block-handle, .block-menu, .marquee { --doc-shade: oklch(from var(--ink) l c h / 0.07); --doc-shadow: 0 6px 24px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5)); }
 .view > .document { flex: 1; display: flex; flex-direction: column; }
 /* Full screen, the pane's own colour, its lines no longer than a page's. */
-[data-full] > .preview { background: var(--room-2); }
-[data-full] > .preview .doc-wrap { max-inline-size: 60rem; margin-inline: auto; }
+[data-full] > .preview { background: var(--room-2); } [data-full] > .preview .doc-wrap { max-inline-size: 60rem; margin-inline: auto; }
 /* The bar over Jean's changes (ui/review.js) stays at the top of the pane as the document scrolls, at its foot on a phone, in reach of a thumb. */
 .document > .review-slot { position: sticky; inset-block-start: 0; z-index: 2; } @media (max-height: 30rem) { .document > .review-slot { position: static; } }
 @media (max-width: 40rem) { .document > .review-slot { order: 1; inset-block: auto 0; } .document > .review-slot .review { border-block: 1px solid var(--line-strong) 0; } }
+/* Its pane's head (documents.js): its name, there once its title is scrolled past, then whether it is saved; a write that failed, in words over the document until one goes through. */
+.pane-head h2:has(+ .pane-said) { flex: 0 1 auto; } .pane-said { flex: 1 0 auto; padding-inline-start: 0.2rem; font-size: 0.8125rem; color: var(--ink-soft); }
+.doc-unsaved:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.85rem; border-block-end: 1px solid var(--wait-line); background: var(--wait); } .doc-unsaved p { flex: 1 1 14rem; margin: 0; }
+/* Where the changes are (editor.js): a mark each along the view's scroll edge, in the look's colour, the bar's own wider and in ink; a pointer's alone, as the bar's arrows go to each. */
+.document > .review-marks { position: sticky; inset-block-start: 0; z-index: 2; block-size: 0; }
+.review-mark { position: absolute; box-sizing: content-box; inset-inline-end: 0.2rem; inline-size: 0.6rem; block-size: 0.25rem; margin-block-start: -0.3rem; padding-block: 0.3rem; background: var(--flame) content-box; cursor: pointer; } .review-mark[data-current] { inline-size: 0.95rem; background-color: var(--ink); }
+@media (pointer: coarse) { .review-mark { pointer-events: none; } } @media (forced-colors: active) { .review-mark { background-color: Highlight; } .review-mark[data-current] { background-color: CanvasText; } }
 /* A page's room: above the title, more in a wider pane; below the last line, which can be scrolled up from the pane's foot, the document's
    own down to the pane's foot, so that a click anywhere under the text puts the caret at its end (blocks.js). */
 .doc-wrap { flex: 1; display: flex; flex-direction: column; padding: clamp(2.5rem, 9cqi, 5rem) clamp(0.75rem, 4cqi, 2.5rem) 0; }
@@ -29,12 +32,10 @@
 /* A web bookmark (bookmark.js): a line that is only a web link, as a card, its title over its site; the line asking for an address says so while it is empty,
    and so does the title. */
 .doc > p.bookmark { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; }
-.doc > p.bookmark a { font-weight: 600; color: var(--ink); text-decoration: none; }
-.doc .bookmark-site { font-size: 0.85em; color: var(--ink-soft); }
-.doc > p.bookmark > :is(br, img) { display: none; }
+.doc > p.bookmark a { font-weight: 600; color: var(--ink); text-decoration: none; } .doc .bookmark-site { font-size: 0.85em; color: var(--ink-soft); } .doc > p.bookmark > :is(br, img) { display: none; }
 .doc > :is(p.is-asking, h1[data-placeholder]):has(> br:only-child)::before { content: attr(data-ask) attr(data-placeholder); position: absolute; color: var(--ink-soft); pointer-events: none; }
 /* So does the empty line the caret is on, while the document has the keyboard: what "/" adds there, on one line. */
-.doc-hint { display: none; } .doc:focus p[data-placeholder]:has(> br:only-child) { position: relative; }
+.doc:focus p[data-placeholder]:has(> br:only-child) { position: relative; }
 .doc:focus p[data-placeholder]:has(> br:only-child)::before { content: attr(data-placeholder); position: absolute; inset-inline: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); pointer-events: none; }
 /* A reference to a creation (D575), which a click opens, as a link; a tag (D576), a word on a tint of the look's colour, which a click looks for. */
 /* A table of contents: its headings, each under the one above it, set apart by a rule at its start; one with none says where they go. */
@@ -47,15 +48,9 @@
 /* Each line of a paragraph as its letters read; a line with none yet keeps the document's direction (editor.js). */
 .doc [data-typed] { unicode-bidi: plaintext; }
 .doc pre.raw { color: var(--ink-soft); }
-.doc li[data-checked] { list-style: none; display: flex; gap: 0.4rem; margin-inline-start: -1.4rem; }
-.doc li[data-checked] .task-text { flex: 1; min-inline-size: 0; }
-.doc li[data-checked="true"] > .task-text { text-decoration: line-through; color: var(--ink-soft); }
-.doc .task-box input { inline-size: 1.1rem; block-size: 1.1rem; margin-block-start: 0.35rem; }
-.doc .tableWrapper { overflow-x: auto; margin-block: 0 0.85rem; }
-.doc .tableWrapper :is(td, th) { min-inline-size: 4rem; vertical-align: top; }
-.doc :is(td, th)[data-align="left"] { text-align: left; }
-.doc :is(td, th)[data-align="center"] { text-align: center; }
-.doc :is(td, th)[data-align="right"] { text-align: right; }
+.doc li[data-checked] { list-style: none; display: flex; gap: 0.4rem; margin-inline-start: -1.4rem; } .doc li[data-checked] .task-text { flex: 1; min-inline-size: 0; } .doc li[data-checked="true"] > .task-text { text-decoration: line-through; color: var(--ink-soft); } .doc .task-box input { inline-size: 1.1rem; block-size: 1.1rem; margin-block-start: 0.35rem; }
+.doc .tableWrapper { overflow-x: auto; margin-block: 0 0.85rem; } .doc .tableWrapper :is(td, th) { min-inline-size: 4rem; vertical-align: top; }
+.doc :is(td, th)[data-align="left"] { text-align: left; } .doc :is(td, th)[data-align="center"] { text-align: center; } .doc :is(td, th)[data-align="right"] { text-align: right; }
 /* Columns (D501), as an answer lays them out (layouts.css): each framed while the pointer is over them, and while it is empty, where its text
    goes; its last block reaches its foot, so that a click under its text puts the caret in it. */
 .doc .column { display: flex; flex-direction: column; margin: -0.3rem -0.5rem; padding: 0.3rem 0.5rem; border-radius: 0.5rem; outline: 1px dashed transparent; } .doc .column > :last-child { flex-grow: 1; }
@@ -71,18 +66,14 @@
 .slash[hidden] { display: none; }
 .slash-option { display: flex; align-items: center; gap: 0.6rem; min-block-size: 2.25rem; padding: 0.2rem 0.6rem; border-radius: 0.35rem; cursor: pointer; }
 .slash-option[aria-selected="true"] { background: var(--doc-shade); outline: 1.5px solid var(--ink-soft); outline-offset: -1.5px; }
-.slash-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); }
-.slash-none { padding: 0.4rem 0.6rem; color: var(--ink-soft); }
-@media (pointer: coarse) { .slash-option { min-block-size: 2.75rem; } }
+.slash-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); } .slash-none { padding: 0.4rem 0.6rem; color: var(--ink-soft); } @media (pointer: coarse) { .slash-option { min-block-size: 2.75rem; } }
 /* The bubble over a selection. */
 .bubble { position: fixed; inset: auto; margin: 0; overflow: visible; z-index: 6; display: flex; align-items: center; gap: 0.15rem; padding: 0.25rem; border: 1px solid var(--line-strong); border-radius: 0.5rem; background: var(--room-2); color: var(--ink); box-shadow: var(--doc-shadow); }
 .bubble[hidden], .bubble-box[hidden], .bubble-unlink[hidden], .bubble.linking ul { display: none; }
 .bubble ul, .block-menu ul { display: flex; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
 .bubble button { display: inline-grid; place-items: center; min-inline-size: 2.25rem; min-block-size: 2.25rem; padding: 0 0.4rem; font: 600 1rem var(--sans); border: 1px solid transparent; border-radius: 0.35rem; background: transparent; color: inherit; cursor: pointer; }
 .bubble button[aria-pressed="true"] { background: var(--doc-shade); border-color: var(--ink-soft); color: var(--ink); }
-.bubble-italic span { font-style: italic; font-family: Georgia, serif; }
-.bubble-strike span { text-decoration: line-through; }
-.bubble-box { display: flex; align-items: center; gap: 0.25rem; }
+.bubble-italic span { font-style: italic; font-family: Georgia, serif; } .bubble-strike span { text-decoration: line-through; } .bubble-box { display: flex; align-items: center; gap: 0.25rem; }
 .bubble-address { inline-size: min(16rem, 60vw); min-block-size: 2.25rem; padding-inline: 0.5rem; font: inherit; border: 1px solid var(--line-strong); border-radius: 0.35rem; background: var(--room-2); color: inherit; }
 .bubble-address[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
 @media (pointer: coarse) { .bubble button, .bubble-address { min-inline-size: 2.75rem; min-block-size: 2.75rem; } }
@@ -95,30 +86,21 @@
 .block-menu ul[aria-label] + ul[aria-label] { margin-block-start: -0.25rem; border-block-start: none; }
 .block-menu-head { padding: 0.3rem 0.6rem 0.15rem; font-size: 0.8rem; color: var(--ink-soft); }
 .block-menu button { display: flex; align-items: center; gap: 0.6rem; inline-size: 100%; min-block-size: 2.25rem; padding: 0.2rem 0.6rem; font: inherit; text-align: start; border: none; border-radius: 0.35rem; background: transparent; color: inherit; cursor: pointer; }
-.block-menu button:is(:hover, :focus-visible) { background: var(--doc-shade); }
-.block-menu button:disabled { color: var(--ink-soft); cursor: default; }
-.block-menu-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); }
+.block-menu button:is(:hover, :focus-visible) { background: var(--doc-shade); } .block-menu button:disabled { color: var(--ink-soft); cursor: default; } .block-menu-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); }
 .marquee { position: fixed; z-index: 6; border: 1px solid var(--flame); background: oklch(from var(--flame) l c h / 0.12); pointer-events: none; }
-@media (pointer: coarse) {
-  .doc-wrap { padding-inline-start: 3.25rem; }
-  .block-handle { inline-size: 2.75rem; block-size: 2.75rem; }
-  .block-menu button { min-block-size: 2.75rem; }
-}
+@media (pointer: coarse) { .doc-wrap { padding-inline-start: 3.25rem; } .block-handle { inline-size: 2.75rem; block-size: 2.75rem; } .block-menu button { min-block-size: 2.75rem; } }
 /* Selected or not, a block's highlight comes and goes in 150 ms; at once with reduced motion. */
 .doc > *, .doc :is(ul, ol) > li { transition: background-color 150ms ease, box-shadow 150ms ease; }
 .doc .block-selected { background: oklch(from var(--flame) l c h / 0.16); box-shadow: 0 0 0 3px oklch(from var(--flame) l c h / 0.16); border-radius: 0.2rem; }
-.doc hr.block-selected { block-size: 0.6rem; }
-.doc .block-selected a { color: var(--ink); }
+.doc hr.block-selected { block-size: 0.6rem; } .doc .block-selected a { color: var(--ink); }
 /* Jean's changes (suggest.js): where each is, Jean's version, a bar of the room's flame at its start and the words it changes
    tinted; what it replaces hidden, and shown small under Before; blocks taken away as a struck line; under each, its few
    words, Before, Accept and Reject. */
-.doc .suggest-old { display: none; }
 .doc .suggest { margin-block: 0 0.85rem; padding-inline-start: 0.85rem; border-inline-start: 3px solid var(--flame); }
-.doc .suggest > :first-child, .doc .suggest-was > :first-child { margin-block-start: 0; }
-.doc .suggest > :not(.suggest-row, .suggest-was) { margin-block-end: 0.25rem; }
+.doc .suggest-old { display: none; } .doc .suggest > :first-child, .doc .suggest-was > :first-child { margin-block-start: 0; } .doc .suggest > :not(.suggest-row, .suggest-was) { margin-block-end: 0.25rem; }
 .doc .suggest-new { border-radius: 0.2rem; background: oklch(from var(--flame) l c h / 0.2); }
 .doc .suggest.is-gone { border-inline-start-style: dashed; }
-.doc .suggest.is-gone > :not(.suggest-row) { filter: grayscale(1); text-decoration: line-through; }
+.doc .suggest.is-gone > :not(.suggest-row), .doc .suggest-gone { filter: grayscale(1); text-decoration: line-through; } .doc .suggest-gone { color: var(--ink-soft); }
 .doc .suggest-was { margin-block-start: 0.4rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--room); color: var(--ink-soft); font-size: 0.94em; }
 .doc .suggest-was > :last-child { margin-block-end: 0; }
 .suggest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.15rem; font: 0.875rem/1.4 var(--sans); user-select: none; }

@@ -98,5 +98,8 @@
   "documents.insertEnd": "Chèn bên phải",
   "documents.moveStart": "Chuyển sang trái",
   "documents.moveEnd": "Chuyển sang phải",
-  "documents.insertBelow": "Chèn bên dưới"
+  "documents.insertBelow": "Chèn bên dưới",
+  "documents.saved": "Đã lưu",
+  "documents.saving": "Đang lưu…",
+  "documents.unsaved": "Các thay đổi gần nhất của bạn chưa được lưu. Chúng vẫn còn trên trang này: hãy để trang mở."
 }
