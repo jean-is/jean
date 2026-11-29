@@ -195,7 +195,7 @@ export async function make(kind, args, ctx, waits = false) {
   ctx.meta.picture = { uri: link.uri, name, mimeType: made.mimeType, size: made.bytes.length, version }
   // Who made it, as its answer's certificate says (D252).
   ctx.meta.made = by && 'brain' in by ? { kind, provider: by.brain.provider, model: by.model, local: isLocal(by.brain) } : { kind, provider: 'device', model: made.model ?? '', ...('revision' in made && { revision: made.revision }), local: true }
-  return `Made ${name}${version > 1 ? `, version ${version}: the earlier ones stay` : ''}${kind === 'film' && by && 'device' in by ? ', 5 seconds long, as films made on this device are' : ''}. The user sees it in your answer; by its name, it goes into a site, a document, a design or a Word file you make.`
+  return `Made ${name}${version > 1 ? `, version ${version}: the earlier ones stay` : ''}${kind === 'film' && by && 'device' in by ? ', 5 seconds long, as films made on this device are' : ''}. The user sees it in your answer; by its name, it goes into a site, a document, a design or a Word file you make, or a collection's picture cell.`
 }
 
 /** What the brain hears a refused picture showed (D275, D280). */

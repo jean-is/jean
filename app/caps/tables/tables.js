@@ -23,15 +23,15 @@ import { styleSheet } from '../../ui/sheet.js'
 import { noteRecord } from '../../core/events.js'
 import { isLocal } from '../../core/settings.js'
 import { ulid } from '../../core/ulid.js'
-import { sha256Hex } from '../../core/files.js'
+import { taskFiles } from '../../core/files.js'
 import { useStrings, locale, t, intlLocales } from '../../core/i18n.js'
 import { icons } from '../../ui/menu-icons.js'
 import { page, grid, reread as listed } from '../../ui/creations.js'
-import { createTable, readTable, folderOf, propertyOf, checkCell, grown, reshape, converted, canonical, isOwn, ownProblem, kindOf, notesOf, spotOf, arranged, currencyOf, filesOf, viewOf, PLACE as FOLDER } from './table.js'
+import { createTable, readTable, folderOf, propertyOf, checkCell, grown, reshape, converted, canonical, isOwn, ownProblem, kindOf, arranged, currencyOf, filesOf, viewOf, PLACE as FOLDER } from './table.js'
 import { stringifyChanges, stamp, fold, undo, reading, marked, inverse } from './changes.js'
 import { query, ordered, valueOf, filterOf, total } from './query.js'
 import { exportTable, namesOf, rowNamed, said, digitsOf, amount, calcOf } from './export.js'
-import { tableCreate, tableView, LINE, TABLE_ROWS, TABLE_CHANGE } from './tool.js'
+import { tableCreate, tableView, LINE, TABLE_ROWS, TABLE_CHANGE, TABLE_COLUMNS } from './tool.js'
 
 await Promise.all([useStrings('tables'), styleSheet(new URL('tables.css', import.meta.url))])
 
@@ -226,22 +226,9 @@ export async function change(one, edits, by, why, undoable = by === 'user', own 
   return ready.map((edit) => edit.row)
 }
 
-/** How big a file a cell takes at most: what a letter to someone carries (caps/people). */
-const MAX = 25_000_000
-/**
- * Files given to a picture's or a files cell: each kept in the collection's own folder, named by its content's hash, so the same one twice is kept
- * once, a picture as a browser opens one (caps/files/pictures.js), then named in the cell after those it holds, as the user's change. One that is no
- * picture, or too big, is left out. @param {Loaded} one @param {Row} row @param {Property} property @param {File[]} files @returns {Promise<number>} how many were left out
- */
+/** Files the user gives a picture's or a files cell, kept with the collection (caps/files/given.js), named after those it holds, as their change. @param {Loaded} one @param {Row} row @param {Property} property @param {File[]} files @returns {Promise<number>} how many were left out */
 export async function attach(one, row, property, files) {
-  const kept = []
-  for (const file of files) {
-    const fit = property.type === 'picture' ? await (await import('../files/pictures.js')).fitPicture(file) : { name: file.name, mimeType: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }
-    if (!fit || fit.bytes.length > MAX) continue
-    const path = `files/${await sha256Hex(fit.bytes)}.${/\.([a-z0-9]{1,8})$/i.exec(fit.name)?.[1]?.toLowerCase() ?? 'bin'}`, at = `${one.dir}/${one.folder}/${path}`
-    if (!(await app.fs.exists(at))) await app.fs.writeBytes(at, fit.bytes)
-    kept.push({ name: fit.name, file: path, ...(fit.mimeType && { type: fit.mimeType }) })
-  }
+  const kept = await (await import('../files/given.js')).kept(one, property, files)
   if (kept.length) await change(one, [{ row: row.id, set: { [property.id]: [...filesOf(row.cells[property.id]), ...kept] } }], 'user')
   return files.length - kept.length
 }
@@ -519,19 +506,6 @@ const createTool = {
   },
 }
 
-/**
- * A whiteboard as table_rows gives it (D747), as phase 0 measured: its areas by id, then its notes, each with its area's id, or where it
- * waits, then its texts, then its arrows by the ids they join; never a drawn line. @param {Loaded} one
- */
-function boardRows(one) {
-  const areas = one.rows.filter((row) => kindOf(row) === 'area'), ids = new Set(/** @type {unknown[]} */ (areas.map((row) => row.id))), notes = notesOf(one.rows), columns = one.table.properties.filter((property) => !property.deleted && property.id !== 'area')
-  const cells = (/** @type {Row} */ row) => Object.fromEntries(columns.flatMap((property) => (row.cells[property.id] === undefined ? [] : [[property.name, row.cells[property.id]]])))
-  return [`${one.table.name} (${one.folder}), a whiteboard: ${areas.length} areas, ${notes.length} notes.`, ...areas.map((row) => JSON.stringify({ area: row.id, name: row.cells.note ?? '' })),
-    ...notes.map((row) => JSON.stringify({ row: row.id, ...cells(row), ...(ids.has(row.cells.area) ? { area: row.cells.area } : spotOf(row, ids) ? { ground: true } : { shelf: true }) })),
-    ...one.rows.filter((row) => kindOf(row) === 'text').map((row) => JSON.stringify({ row: row.id, kind: 'text', ...cells(row) })),
-    ...one.rows.flatMap((row) => ((ends) => (kindOf(row) === 'arrow' && ends.length && ends.every((id) => one.rows.some((other) => other.id === id && kindOf(other) !== 'line')) ? [JSON.stringify({ arrow: row.id, from: ends[0], to: ends[1] })] : []))(/** @type {string[]} */ (row.cells['@ends'] ?? [])))].join('\n')
-}
-
 /** @type {import('../../core/loop.js').Tool} */
 const rowsTool = {
   spec: TABLE_ROWS,
@@ -542,7 +516,7 @@ const rowsTool = {
   run: async (args, ctx) => {
     const one = await named(args?.table)
     ctx.meta.read = one.folder
-    if (one.table.kind) return boardRows(one)
+    if (one.table.kind) return (await import('../whiteboards/rows.js')).boardRows(one)
     const { rows } = query(one.table, one.rows, { ...(args?.filter && { filter: args.filter }), locale: locale.peek(), names: one.names })
     const columns = one.table.properties.filter((property) => !property.deleted)
     const lines = rows.slice(0, ROWS).map((row) => JSON.stringify({ row: row.id, ...Object.fromEntries(columns.flatMap((property) => (row.cells[property.id] === undefined ? []
@@ -551,43 +525,38 @@ const rowsTool = {
   },
 }
 
-/** @type {import('../../core/loop.js').Tool} */
-const changeTool = {
-  spec: TABLE_CHANGE,
-  kind: 'edit',
-  for: passes,
-  title: (args) => `Change ${args?.table ?? ''}`,
-  locations: (args) => [{ path: String(args?.table ?? '') }],
-  run: async (args, ctx) => {
-    refuse(ctx)
-    const one = await named(args?.table)
-    if (one.table.kind) throw new Error(`${one.table.name} is a whiteboard: change it with whiteboard_change.`)
-    const ids = await change(one, Array.isArray(args?.rows) ? args.rows : [], 'jean', typeof args?.why === 'string' ? args.why : undefined)
-    if (here(ctx)) await open(one)
-    return ids.length ? `Changed ${ids.length} rows of ${one.table.name}, beside the conversation for the user to accept or reject: ${ids.join(', ')}.` : 'Nothing changed: give each row a set or delete.'
-  },
-}
+/** A tool changing the collection a brain names; `show`: its task is on screen. @param {import('../../core/types.js').ToolSpec} spec @param {import('../../core/loop.js').Tool['title']} title @param {(one: Loaded, args: any, show: boolean, ctx: import('../../core/loop.js').ToolContext) => Promise<string>} act @returns {import('../../core/loop.js').Tool} */
+const editing = (spec, title, act) => ({ spec, kind: 'edit', for: passes, title, locations: (args) => [{ path: String(args?.table ?? '') }],
+  run: async (args, ctx) => (refuse(ctx), act(await named(args?.table), args, here(ctx), ctx)) })
 
-/** @type {import('../../core/loop.js').Tool} */
-const viewTool = {
-  spec: tableView(),
-  kind: 'edit',
-  for: passes,
-  title: (args) => `View ${args?.name ?? ''}`,
-  // A view proposed (D755), made of what the brain sent by a folder of its own (caps/views): this person's alone, under an id of its own, on show at
-  // once where its task is on screen, for them to keep or not. Nothing of the collection changes.
-  run: async (args, ctx) => {
-    refuse(ctx)
-    const one = await named(args?.table), view = (await import('../views/views.js')).viewFrom(one.table, args), mine = yoursOf(one)
-    await reads.get(mine)
-    // Proposed again under a name, it takes the place of the one proposed before.
-    const id = Object.keys(mine.peek()).find((key) => mine.peek()[key].name === view.name) ?? `p${ulid()}`
-    await alone(one, id, view)
-    if (here(ctx)) await open(one), (wayOf(one.folder).as.value = id)
-    const { rows } = query(one.table, one.rows, { ...(view.filter && { filter: view.filter }), locale: locale.peek(), names: one.names, me: meIn(one) })
-    return `Proposed the view ${view.name} of ${one.table.name}: it keeps ${rows.length} of its ${one.rows.length} rows. The user sees it over the collection, theirs alone, to keep or not; nothing else changed.`
-  },
-}
+// A file the brain names in a picture or files cell is one of its task's, kept with the collection (caps/files/given.js).
+const changeTool = editing(TABLE_CHANGE, (args) => `Change ${args?.table ?? ''}`, async (one, args, show, ctx) => {
+  if (one.table.kind) throw new Error(`${one.table.name} is a whiteboard: change it with whiteboard_change.`)
+  const task = conversationOf(ctx.signal), rows = await (await import('../files/given.js')).named(one, Array.isArray(args?.rows) ? args.rows : [], taskFiles(task?.records ?? [], task?.turn?.steps))
+  const ids = await change(one, rows, 'jean', typeof args?.why === 'string' ? args.why : undefined)
+  if (show) await open(one)
+  return ids.length ? `Changed ${ids.length} rows of ${one.table.name}, beside the conversation for the user to accept or reject: ${ids.join(', ')}.` : 'Nothing changed: give each row a set or delete.'
+})
+
+// As a head's menu changes them (caps/columns).
+const columnsTool = editing(TABLE_COLUMNS, (args) => `Columns of ${args?.table ?? ''}`, async (one, args, show) => {
+  one = await (await import('../columns/columns.js')).columns(one, args?.columns)
+  if (show) await open(one)
+  return `The columns of ${one.table.name} are now: ${columnsOf(one)}. The user can undo it.`
+})
+
+// A view proposed (D755), made of what the brain sent by a folder of its own (caps/views): this person's alone, under an id of its own, on show at
+// once where its task is on screen, for them to keep or not. Nothing of the collection changes.
+const viewTool = editing(tableView(), (args) => `View ${args?.name ?? ''}`, async (one, args, show) => {
+  const view = (await import('../views/views.js')).viewFrom(one.table, args), mine = yoursOf(one)
+  await reads.get(mine)
+  // Proposed again under a name, it takes the place of the one proposed before.
+  const id = Object.keys(mine.peek()).find((key) => mine.peek()[key].name === view.name) ?? `p${ulid()}`
+  await alone(one, id, view)
+  if (show) await open(one), (wayOf(one.folder).as.value = id)
+  const { rows } = query(one.table, one.rows, { ...(view.filter && { filter: view.filter }), locale: locale.peek(), names: one.names, me: meIn(one) })
+  return `Proposed the view ${view.name} of ${one.table.name}: it keeps ${rows.length} of its ${one.rows.length} rows. The user sees it over the collection, theirs alone, to keep or not; nothing else changed.`
+})
 
 /**
  * The notes a message comes with for each table beside the task whose brain hasn't heard of it as it is now:
@@ -637,7 +606,7 @@ customElements.define('app-table', class extends HTMLElement {
 
 register({
   id: 'tables',
-  tools: [createTool, rowsTool, changeTool, viewTool],
+  tools: [createTool, rowsTool, changeTool, columnsTool, viewTool],
   lines: [LINE],
   // The project's tables, the latest made first, by name and place, which a relation of table_create's names.
   sections: async () => {
