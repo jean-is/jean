@@ -515,7 +515,7 @@ const createTool = {
     refuse(ctx)
     const id = ulid(), one = await made(createTable(await placed(args, id), { id, author: 'jean', at: new Date().toISOString() }))
     if (here(ctx)) await open(one)
-    return `Made ${one.table.name}, at ${one.folder}, open beside the conversation, with no rows yet: add them with table_change. Its columns: ${columnsOf(one)}.`
+    return `Made ${one.table.name}, at ${one.folder}, open beside the conversation, with no rows yet: add them with table_change. Its columns: ${columnsOf(one)}.${(await import('../views/views.js')).summing(one.table)}`
   },
 }
 

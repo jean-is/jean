@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MIT */
+/* A collection's views as tabs (./view-tabs.js), first over its rows, under the bar's tools: the one on show underlined in the accent and bold, one Jean
+   proposed and not yet kept, dashed; they wrap where the pane is narrow, so that none is hidden or cut. */
+.view-tabs { display: flex; flex-wrap: wrap; gap: 0 0.25rem; margin: 0; padding: 0 var(--pane-inset, 0.75rem); list-style: none; border-block-end: 1px solid var(--line); }
+.view-tab { min-block-size: 2.25rem; max-inline-size: 16rem; padding: 0 0.6rem; border: 0; border-block-end: 2px solid transparent; background: none; color: var(--ink-soft); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.view-tab > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-tab:hover { color: var(--ink); } .view-tab[aria-current='true'] { border-block-end-color: var(--flame); color: var(--ink); font-weight: 600; }
+.view-tab.is-offered > span { text-decoration: underline dashed; text-underline-offset: 0.3em; }
+@media (forced-colors: active) { .view-tab[aria-current='true'] { border-block-end-color: Highlight; } }

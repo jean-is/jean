@@ -354,7 +354,7 @@ function draw(one, state, go) {
             @change=${(/** @type {Event} */ e) => view(({ hidden = [] }) => ({ hidden: /** @type {HTMLInputElement} */ (e.target).checked ? hidden.filter((id) => id !== property.id) : [...hidden, property.id] }))}>${GLYPHS[property.type]}<span dir="auto">${property.name}</span></label>`))}</div>
           <h3>${t('tables.sort')}</h3>${sorting}${whiteboard ? nothing : html`<hr>${option(`${id}-arrange`, icons.pin, t('tables.keepView'), () => keep(true))}`}</div>
         ${whiteboard ? nothing : html`<button type="button" class="button small primary table-new" @click=${() => added(one, { [title.id]: null }, state)}>${icons.plus}<span>${t('tables.addRow')}</span></button>`}
-      </div>${whiteboard ? nothing : laid('over', { one, open: state.openRow })}</div>
+      </div>${whiteboard ? nothing : laid('over', { one, open: state.openRow, as: state.as, tabs: [t('tables.views'), t('tables.allRows')] })}</div>
     ${chips.length ? html`<ul class="table-chips" aria-label=${t('tables.arranged')}>${chips}</ul>` : nothing}
     <div class=${mine ? 'table-yours' : 'table-yours is-quiet'}><span role="status">${mine ? (offered ? t('tool.offer', { name: settings.name ?? '' }) : t('tables.onlyYou')) : nothing}</span>${mine ? html`<button type="button" class="table-keep" @click=${() => keep()}>${t('tables.keep')}</button><button type="button" class="table-keep"
       @click=${() => { if (offered) as.value = ''; alone(one, at) }}>${t(offered ? 'offer.no' : 'tables.reset')}</button>` : nothing}</div>`

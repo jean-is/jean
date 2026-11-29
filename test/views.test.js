@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { viewFrom } from '../app/caps/views/views.js'
+import { viewFrom, summing } from '../app/caps/views/views.js'
 import { tableView } from '../app/caps/tables/tool.js'
 import { reshape, keptViews, tableProblems } from '../app/caps/tables/table.js'
 import { fixture, score } from '../scripts/views.js'
@@ -21,6 +21,9 @@ test('viewFrom: a view from what a brain sends, its columns by name in any case 
   // A rule alone, other words for a way to compare, a sort the other way, a group and columns hidden.
   assert.deepEqual(viewFrom(table, { name: 'Late', filter: { property: 'Day', op: 'after', value: '2026-11-15' }, sort: [{ property: 'Day', direction: 'desc' }], group: 'Who', hide: ['Photo', 'price'] }),
     { name: 'Late', type: 'table', filter: { and: [{ property: 'day', op: 'greater-than', value: '2026-11-15' }] }, sort: [{ property: 'day', direction: 'descending' }], group: 'who', hidden: ['photo', 'price'] })
+  // A table grouped sums each group up: the numbers it shows, not those it hides; a board doesn't.
+  assert.deepEqual(viewFrom(table, { name: 'By stage', group: 'Stage' }), { name: 'By stage', type: 'table', group: 'stage', calculate: { price: 'sum' } })
+  assert.deepEqual(viewFrom(table, { name: 'By stage', show: 'board', group: 'Stage' }).calculate, undefined)
   // Whoever looks, a cell empty, a box, a choice among several.
   assert.deepEqual(viewFrom(table, { name: 'Mine', filter: [{ property: 'Who', op: 'is', value: '@Me' }, { property: 'Day', op: 'is-not-empty' }] }).filter,
     { and: [{ property: 'who', op: 'is', value: { me: true } }, { property: 'day', op: 'is-not-empty' }] })
@@ -57,6 +60,12 @@ test('viewFrom refuses, in words a brain reads: no name, a column the table hasn
   refused({ name: 'A', show: 'calendar' }, /A calendar shows dates: this table has no date column/, reshape(expenses, { remove: 'date' }, '2026-11-17T10:00:00.000Z'))
   refused({ name: 'A', show: 'timeline' }, /A timeline shows dates: this table has no date column/, reshape(expenses, { remove: 'date' }, '2026-11-17T10:00:00.000Z'))
   refused({ name: 'A' }, /whiteboard has no views/, { ...table, kind: 'whiteboard' })
+})
+
+test('summing: what table_create\'s result adds, views that sum a table up as tabs, by the columns its rows can be grouped by; none for a table with none', async () => {
+  const set = await read('en'), { table } = fixture(set.tables.visits, 1)
+  assert.equal(summing(table), ' Once its rows are in, propose with table_view one or two views that sum it up, each grouped by one of Stage, Who, Day: the user sees each as a tab over the rows.')
+  assert.equal(summing({ ...table, properties: table.properties.filter((property) => /^(text|number)$/.test(property.type)) }), '')
 })
 
 test('table_view fits in 400 tokens, and names what Jean takes', () => {

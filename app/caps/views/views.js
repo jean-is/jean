@@ -86,6 +86,17 @@ export function viewFrom(table, args) {
   if (/^(calendar|timeline)$/.test(type) && !calendarOf(table)) throw new Error(`A ${type} shows dates: this table has no date column.`)
   const hidden = [args.hide ?? []].flat().map((ref) => column(table, ref))
   if (hidden.includes(/** @type {Property} */ (titleOf(table)))) throw new Error(`"${titleOf(table)?.name}" names each row: it can't be hidden.`)
+  // A table grouped sums each group up: the numbers it shows added, a share's averaged, in each group's head and at its foot.
+  const sums = grouped && type === 'table' ? live(table).filter((property) => property.type === 'number' && !hidden.includes(property)).map((property) => [property.id, property.format === 'percent' ? 'average' : 'sum']) : []
   return { name, type, ...(rules.length && { filter: { and: rules } }), ...(sorted && { sort: [{ property: sorted.id, direction: /^desc/i.test(String(by.direction ?? '')) ? 'descending' : 'ascending' }] }),
-    ...(grouped && { group: grouped.id }), ...(hidden.length && { hidden: hidden.map((property) => property.id) }) }
+    ...(grouped && { group: grouped.id }), ...(hidden.length && { hidden: hidden.map((property) => property.id) }), ...(sums.length && { calculate: Object.fromEntries(sums) }) }
+}
+
+/**
+ * What table_create's result adds for a table whose rows can be grouped: views that sum it up, which the person sees as tabs over its
+ * rows (caps/view-tabs), the way a spreadsheet's summary sheets sit beside its detail. @param {Table} table
+ */
+export function summing(table) {
+  const by = live(table).filter((property) => /^(select|status|person|date)$/.test(property.type)).map((property) => property.name)
+  return by.length ? ` Once its rows are in, propose with table_view one or two views that sum it up, each grouped by one of ${by.join(', ')}: the user sees each as a tab over the rows.` : ''
 }
