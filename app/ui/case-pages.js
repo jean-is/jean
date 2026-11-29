@@ -115,6 +115,8 @@ async function turnOn(id) {
   requestAnimationFrame(() => /** @type {HTMLElement | null} */ (document.querySelector('.case-head h2'))?.focus())
   if (id === 'brain-local') openSettings('brains/device')
   else if (id === 'connections') openSettings('connections')
+  // Turned on with nothing here to make them, where a brain that does is added; in a task, the picture's place offers it.
+  else if (id === 'pictures' && !(await (await import('../caps/pictures/pictures.js')).ready())) openSettings('brains')
   else begin(id)
 }
 

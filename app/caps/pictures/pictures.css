@@ -6,6 +6,15 @@ app-picture .icon-button { position: absolute; inset-block-start: 0.4rem; inset-
 /* Beside it, saving it labelled as made with AI (D324): the Commission's icon, filled, its letters cut out. */
 app-picture .icon-button + .icon-button { inset-inline-end: 2.9rem; }
 app-picture .icon-ai { fill: currentColor; stroke: none; }
+/* The picture itself opens it beside the task. */
+app-picture .opens { display: block; padding: 0; border: 0; border-radius: 0.9rem; background: none; cursor: zoom-in; }
+app-picture .is-framed .opens { inline-size: 100%; block-size: 100%; border-radius: 0; }
+/* Nothing here to make it: what would, waiting for the user as an approval does. */
+app-picture .missing { display: grid; gap: 0.6rem; max-inline-size: 36rem; margin: 0; padding: 1rem 1.15rem; border: 1px solid var(--wait-line); border-radius: var(--radius); background: var(--wait); }
+app-picture .missing :is(p, h3) { margin: 0; }
+app-picture .missing h3 { font-size: 0.875rem; }
+app-picture .missing .row { justify-content: space-between; } app-picture .missing .row > p { flex: 1 1 12rem; }
+app-picture .missing .subtle { justify-self: start; }
 /* While it is made: its place, as large as it will be, the picture it starts from blurred under a light passing
    over it, glimpses of it sharper as it comes and how far along it is; then it develops there, over them. */
 app-picture .is-framed {

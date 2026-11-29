@@ -8,7 +8,7 @@
 // unless allowed, symbols of hate, graphic violence or self-harm (D280), and says a trained model made it (D279, D324).
 // What it made is among the creations, where a new picture or film is asked for in the box (D542).
 import { html, svg, nothing } from 'lit-html'
-import { signal } from '@preact/signals-core'
+import { signal, effect } from '@preact/signals-core'
 import { register, slots } from '../../ui/caps.js'
 import { app, effective, activeBrain, brainsHere, loadModels, cloudAllowed, conversationOf, updateSettings } from '../../ui/state.js'
 import { getSecret } from '../../ui/secrets.js'
@@ -85,6 +85,26 @@ async function engines(kind, changing) {
   return found
 }
 
+/** How each request waiting for a maker is given up, by its card's id. @type {Map<string, () => void>} */
+const waiting = new Map()
+
+/**
+ * Until something here can make it: its place in the answer offers the maker this device can run, if one, and a brain, added in Settings ›
+ * Brains; the request waits there and is made once one is ready, or is given up with Not now, or as the answer stops. @param {'picture' | 'film'} kind
+ * @param {boolean} changing @param {(progress: { missing?: object }) => void} show @param {AbortSignal} [signal] @returns {Promise<Engine[]>}
+ */
+async function maker(kind, changing, show, signal) {
+  await looked
+  const id = crypto.randomUUID(), offered = fit.value.find((one) => (kind === 'film' ? !changing && one === 'fastwan' : changing ? one === 'flux2-klein' : one !== 'fastwan'))
+  show({ missing: { id, kind, offered } })
+  return new Promise((resolve) => {
+    const end = (/** @type {Engine[]} */ found) => { if (waiting.delete(id)) stop(), show({ missing: undefined }), resolve(found) }
+    waiting.set(id, () => end([]))
+    signal?.addEventListener('abort', () => end([]), { once: true })
+    const stop = effect(() => { void [brainsHere.value, device.kept.value]; engines(kind, changing).then((found) => found.length && end(found), () => {}) })
+  })
+}
+
 /** The conversation's pictures a brain takes as they are, shared or made, in order. @param {AbortSignal} [signal] */
 const pictures = (signal) => ((conversation) => taskFiles(conversation?.records ?? [], conversation?.turn?.steps).filter(isPicture))(conversationOf(signal))
 
@@ -103,8 +123,9 @@ const secondsOf = (args) => Math.min(12, Math.max(4, Math.round(Number(args?.sec
 /**
  * Makes a picture or a film, keeps it in the project's files with its description as its text,
  * and shows it in the answer; a design's picture too (D572). @param {'picture' | 'film'} kind @param {any} args @param {import('../../core/loop.js').ToolContext} ctx
+ * @param {boolean} [waits] whether, with nothing here to make it, its place in the answer offers what would and waits, as the tools' own do
  */
-export async function make(kind, args, ctx) {
+export async function make(kind, args, ctx, waits = false) {
   const description = String(args?.description ?? '').trim(), names = [args?.from ?? []].flat().filter(Boolean).map(String)
   if (!description) throw new Error(kind === 'picture' && names.length ? `Say in description what to change in ${names.join(', ')}, as the user asked, then call picture again.` : `Describe the ${kind} to make.`)
   const from = await Promise.all(names.map((name) => named(name, ctx.signal)))
@@ -113,13 +134,15 @@ export async function make(kind, args, ctx) {
   const making = { kind, frame: cloud.frame(kind, shape), from: from[0]?.uri, done: /** @type {number | undefined} */ (undefined) }
   /** @type {ImageBlock[]} */
   let glimpses = []
-  const show = (/** @type {import('./cloud.js').Progress & { frame?: number[] }} */ { image, ...more }) => {
+  const show = (/** @type {import('./cloud.js').Progress & { frame?: number[], missing?: object }} */ { image, ...more }) => {
     if (image) glimpses = [...glimpses, image]
     Object.assign(making, more)
     ctx.progress({ _meta: { making: { ...making } }, content: glimpses.map((content) => ({ type: 'content', content })) })
   }
   show({})
-  const found = await engines(kind, from.length > 0)
+  let found = await engines(kind, from.length > 0)
+  if (!found.length && waits) found = await maker(kind, from.length > 0, show, ctx.signal)
+  ctx.signal?.throwIfAborted()
   if (!found.length && kind === 'picture' && from.length) throw new Error(`None of the connected brains can change pictures, and on this device only Detailed (FLUX.2 [klein]) does, ${fit.value.includes('flux2-klein') ? 'not downloaded' : 'which this device can\'t run'}. Tell the user that OpenAI, Gemini and OpenRouter change them, added in Settings › Brains${fit.value.includes('flux2-klein') ? ', where Detailed can be downloaded too' : ''}, and offer a new picture from a description instead.`)
   if (!found.length) throw new Error(`None of the connected brains can ${kind === 'film' ? 'make films' : 'make pictures'}, and this device has none of its own. OpenAI, Gemini and OpenRouter make them, added in Settings › Brains, where ${kind}s on this device can be downloaded too${kind === 'film' && from.length ? ', though only from a description' : ''}.`)
   /** @type {{ bytes: Uint8Array, mimeType: string, model?: string, checks?: Uint8Array[], marked?: boolean } | undefined} */
@@ -198,7 +221,7 @@ const pictureTool = {
   },
   kind: 'edit',
   title: (args) => `${t('pictures.picture')} · ${args?.description ?? ''}`,
-  run: (args, ctx) => make('picture', args, ctx),
+  run: (args, ctx) => make('picture', args, ctx, true),
 }
 
 /** @type {import('../../core/loop.js').Tool} */
@@ -224,7 +247,7 @@ const filmTool = {
   check: async () => ({ ask: !effective.value.settings.films, meta: { film: true } }),
   run: async (args, ctx) => {
     if (ctx.answer === 'allow_always') await updateSettings({ films: true })
-    return make('film', args, ctx)
+    return make('film', args, ctx, true)
   },
 }
 
@@ -278,6 +301,12 @@ class Picture extends Shown {
     const making = this.#making.value
     const film = type.startsWith('video/') || making?.kind === 'film'
     if (!url && !making) return nothing
+    // Nothing here to make it: what would, this device's maker downloaded there or a brain added, the request kept meanwhile.
+    const missing = !url && making?.missing
+    if (missing) return html`<figure class="missing"><p><strong>${t(film ? 'pictures.noneFilm' : 'pictures.none')}</strong> ${t('pictures.waits')}</p>
+      ${missing.offered ? html`<h3>${t('pictures.device')}</h3>${shown(missing.offered)}` : nothing}
+      <div class="row"><p class="muted">${t('pictures.brains')}</p><button class="button" @click=${() => import('../../ui/dialogs.js').then(({ openSettings }) => openSettings('brains'))}>${t('pictures.addBrain')}</button></div>
+      <button class="button subtle" @click=${() => waiting.get(missing.id)?.()}>${t('approval.rejectOnce')}</button></figure>`
     const glimpses = this.#glimpses.value
     const percent = !url && typeof making?.done === 'number' ? Math.round(making.done * 100) : undefined
     // Once here, it develops over what showed it coming, which then goes.
@@ -291,7 +320,7 @@ class Picture extends Shown {
         ${glimpses.length || url ? nothing : html`<span class="sign">${film ? FILM : icons.image}</span>`}
         ${percent === undefined ? nothing : html`<span class="done" aria-hidden="true"></span>`}` : nothing}
       ${url ? html`${film ? html`<video class=${develops} src=${url} controls playsinline aria-label=${alt} @loadedmetadata=${this.#fit} @animationend=${developed}></video>`
-          : html`<img class=${develops} src=${url} alt=${alt} @load=${this.#fit} @animationend=${developed}>`}
+          : html`<button type="button" class="opens" title=${t('sources.open', { name: words(name) })} @click=${this.#open}><img class=${develops} src=${url} alt=${alt} @load=${this.#fit} @animationend=${developed}></button>`}
         <a class="icon-button subtle" href=${url} download=${name} aria-label=${t(film ? 'pictures.saveFilm' : 'pictures.savePicture')}>${icons.download}</a>
         ${film ? nothing : html`<button class="icon-button subtle" aria-label=${t('pictures.saveLabelled')} @click=${this.#label}>${AI}</button>
           ${slots('drawn').map((part) => part.draw({ picture: { uri: this.getAttribute('uri') ?? '', name, mimeType: type, size: 0 }, description: alt }))}`}` : nothing}
@@ -306,6 +335,12 @@ class Picture extends Shown {
     // Without motion, it is simply there.
     if (!media.getAnimations().length) this.#developed.value = true
   }
+
+  /** Opens it beside the task, where its versions are stepped through (D164) and a part of it pointed at (D715). */
+  #open = () => import('../../ui/preview.js').then(({ preview }) => {
+    const name = this.getAttribute('name') ?? ''
+    preview({ uri: this.getAttribute('uri') ?? '', name, title: words(name), mimeType: this.getAttribute('type') ?? '' }, true)
+  })
 
   /** Saves it labelled as made with AI (D324), from its file. */
   #label = async () => {

@@ -6,7 +6,7 @@
 // and say a trained model made them (D279), in Content Credentials too (D324). What it made is among the creations (D542).
 import { readFile } from 'node:fs/promises'
 import { credentialsOf } from '../app/caps/receipt/c2pa.js'
-import { test, expect, start, connectFakeBrain, ask, turnOn, openSettings, closeSettings, openTasks } from './helpers.js'
+import { test, expect, start, connectFakeBrain, ask, turnOn, openSettings, closeSettings, openTasks, paint } from './helpers.js'
 
 /**
  * SD-Turbo's worker, where the check runs, giving each picture in turn its levels of nudity (neutral, low, medium,
@@ -355,28 +355,30 @@ test('on this device, FLUX.2 [klein] changes a picture of the conversation in it
   await closeSettings(page)
   await ask(page, 'Draw a wide lighthouse at dusk')
   await expect(page.locator('app-picture img')).toHaveJSProperty('naturalWidth', 672)
-  // Z-Image-Turbo makes pictures from a description only.
+  // Z-Image-Turbo makes pictures from a description only: the picture's place offers Detailed, which changes them.
   await ask(page, 'Give the lighthouse a red roof, from draw-a-wide-lighthouse-at-dusk.png')
-  await expect(page.locator('.msg-jean .prose').last()).toContainText('None of the connected brains can change pictures, and on this device only Detailed (FLUX.2 [klein]) does, not downloaded. Tell the user')
-  // Once FLUX.2 [klein] is here too, it changes them, though Z-Image-Turbo is the one in use.
-  settings = await picturesPage(page)
-  const [detailed, finest] = ['Detailed', 'Finest'].map((name) => settings.getByRole('tab', { name: new RegExp(name) }))
-  await detailed.click()
-  await settings.getByRole('tabpanel').getByRole('button', { name: 'Download (6.8 GB)' }).click()
-  await expect(detailed).toContainText('In use')
-  await finest.click()
-  await settings.getByRole('tabpanel').getByRole('button', { name: 'Use this one' }).click()
-  await expect(finest).toContainText('In use')
-  await closeSettings(page)
-  await ask(page, 'Give the lighthouse a red roof, from draw-a-wide-lighthouse-at-dusk.png')
+  const card = page.locator('app-picture .missing')
+  await expect(card).toContainText('Finer pictures in any shape')
+  // Downloaded there, it changes the picture asked for, with no new request.
+  await card.getByRole('button', { name: 'Download (6.8 GB)' }).click()
   await expect(page.locator('.msg-jean .prose').last()).toContainText('Here is your picture.')
+  await expect(page.locator('.msg-user')).toHaveCount(2)
   // Wide as the picture it started from, though no shape was asked.
   const changed = page.locator('app-picture img').last()
   await expect(changed).toHaveJSProperty('naturalWidth', 672)
   await expect(changed).toHaveJSProperty('naturalHeight', 384)
+  // Z-Image-Turbo in use again, FLUX.2 [klein] still changes them.
+  settings = await picturesPage(page)
+  const finest = settings.getByRole('tab', { name: /Finest/ })
+  await finest.click()
+  await settings.getByRole('tabpanel').getByRole('button', { name: 'Use this one' }).click()
+  await expect(finest).toContainText('In use')
+  await closeSettings(page)
+  await ask(page, 'Give the lighthouse a blue door, from draw-a-wide-lighthouse-at-dusk.png')
+  await expect(page.locator('app-picture img')).toHaveCount(3)
   // Its certificate says FLUX.2 [klein] made it here, at its pinned revision (D264).
   await expect.poll(() => page.evaluate(async () => (await import('/ui/state.js')).app.current.value?.records.flatMap((record) => record.update?._meta?.made ?? []).map(({ model, revision, local }) => [model, revision, local])))
-    .toEqual([['Z-Image-Turbo', 'webnn/Z-Image-Turbo@02e1d8cc5d10d9ff6c7ed1f54b173bd981381bc2', true], ['FLUX.2 [klein] 4B', 'cgb/flux2-klein-4b-onnx-webgpu@3bffc0efef1d9f84727036cdbc44df3b6ab51131', true]])
+    .toEqual([['Z-Image-Turbo', 'webnn/Z-Image-Turbo@02e1d8cc5d10d9ff6c7ed1f54b173bd981381bc2', true], ['FLUX.2 [klein] 4B', 'cgb/flux2-klein-4b-onnx-webgpu@3bffc0efef1d9f84727036cdbc44df3b6ab51131', true], ['FLUX.2 [klein] 4B', 'cgb/flux2-klein-4b-onnx-webgpu@3bffc0efef1d9f84727036cdbc44df3b6ab51131', true]])
 })
 
 /**
@@ -557,6 +559,74 @@ test('with nothing here to make a picture or a film, turning them on, their Open
   await brains()
   // The brains' list may still be asked for as the page closes.
   await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+/** No brain here that makes pictures or films, and, unless it could, no WebGPU. @param {import('@playwright/test').Page} page @param {boolean} [could] */
+async function makerless(page, could) {
+  if (could) await capable(page)
+  else await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => undefined }))
+  await page.route('**/v1/models', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, body: (await response.text()).replace(',{"id":"fake-image-1"},{"id":"fake-video-1"}', '') })
+  })
+  await start(page)
+  await connectFakeBrain(page)
+  await page.evaluate(async () => (await import('/ui/caps.js')).unlock('pictures'))
+}
+
+test('with nothing here to make a picture, its place offers a brain; the request waits there and is made once one can, with no new request', async ({ page }) => {
+  await makerless(page)
+  await ask(page, 'Draw a lighthouse at dusk')
+  const card = page.locator('app-picture .missing')
+  await expect(card).toContainText('Nothing here makes pictures yet. Your request is kept, and made as soon as something here can make it.')
+  // This device can't make them: only a brain is offered, in Settings › Brains.
+  await expect(card).not.toContainText('Made on this device')
+  await card.getByRole('button', { name: 'Add a brain' }).click()
+  await expect(page).toHaveURL(/\/settings\/brains(\?[^/]*)?$/)
+  await closeSettings(page)
+  // A brain that makes them comes: the picture develops in the card's place.
+  await page.evaluate(async () => {
+    const { app, activeBrain, effective, updateSettings } = await import('/ui/state.js'), id = activeBrain.value?.id ?? ''
+    app.models.value = { ...app.models.value, [id]: [...app.models.value[id] ?? [], { id: 'fake-image-1' }] }
+    await updateSettings({ brains: [...effective.value.settings.brains] })
+  })
+  await expect(page.locator('app-picture img')).toHaveJSProperty('naturalWidth', 96)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('Here is your picture.')
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('.msg-user')).toHaveCount(1)
+})
+
+test('with nothing here to make it, a device that can offers its own maker to download there, and Not now gives up, the brain told why', { tag: '@chromium' }, async ({ page }) => {
+  await makerless(page, true)
+  await ask(page, 'Draw a lighthouse at dusk')
+  const card = page.locator('app-picture .missing')
+  await expect(card.locator('h3')).toHaveText('Made on this device')
+  await expect(card).toContainText('Square pictures in a few seconds')
+  await expect(card.getByRole('button', { name: /^Download/ })).toBeVisible()
+  await card.getByRole('button', { name: 'Not now' }).click()
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('No picture: Error: None of the connected brains can make pictures')
+  await expect(card).toHaveCount(0)
+})
+
+test('a picture in an answer opens beside the task, from a click or the keyboard, where its versions are stepped through (D164)', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await paint(page, 'harbour', 'A harbour at dawn')
+  await paint(page, 'harbour', 'The same harbour at night')
+  await page.locator('app-picture .opens').first().click()
+  const pane = page.locator('app-preview')
+  await expect(pane.locator('.pane-head h2')).toHaveText('Harbour')
+  await expect(pane.locator('.view-picture')).toBeVisible()
+  const versions = pane.locator('select.versions')
+  await expect(versions.locator('option')).toHaveText(['Version 1', 'Version 2'])
+  await expect(versions).toHaveValue('0')
+  await versions.selectOption('1')
+  await expect(versions).toHaveValue('1')
+  // The newest, from the keyboard: it is a button.
+  await pane.getByRole('button', { name: 'Close' }).click()
+  await page.locator('app-picture .opens').last().focus()
+  await page.keyboard.press('Enter')
+  await expect(pane.locator('select.versions')).toHaveValue('1')
 })
 
 test('a picture is renamed, each of its versions, pinned, asked for again like it in the box, and deleted from the Creations page', async ({ page, browserName }) => {
