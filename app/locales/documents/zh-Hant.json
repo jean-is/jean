@@ -102,5 +102,12 @@
   "documents.ask": "問 {name}",
   "documents.saved": "已保存",
   "documents.saving": "正在保存…",
-  "documents.unsaved": "最近的修改尚未保存。它們仍在此頁面上：請保持頁面開啟。"
+  "documents.unsaved": "最近的修改尚未保存。它們仍在此頁面上：請保持頁面開啟。",
+  "documents.lately": "最近使用",
+  "documents.lists": "清單",
+  "documents.layout": "版面配置",
+  "documents.drawn": "圖表與示意圖",
+  "documents.fromFile": "從檔案開始",
+  "documents.draft": "在這份文件裡寫{what}。",
+  "documents.example": "一週的菜單"
 }

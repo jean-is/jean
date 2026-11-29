@@ -106,5 +106,12 @@
   "documents.ask": "לשאול את {name}",
   "documents.saved": "נשמר",
   "documents.saving": "שומר…",
-  "documents.unsaved": "השינויים האחרונים שלכם לא נשמרו. הם עדיין בדף הזה: השאירו אותו פתוח."
+  "documents.unsaved": "השינויים האחרונים שלכם לא נשמרו. הם עדיין בדף הזה: השאירו אותו פתוח.",
+  "documents.lately": "בשימוש לאחרונה",
+  "documents.lists": "רשימות",
+  "documents.layout": "פריסה",
+  "documents.drawn": "תרשימים ושרטוטים",
+  "documents.fromFile": "התחלה מקובץ",
+  "documents.draft": "כתוב {what} במסמך הזה.",
+  "documents.example": "תוכנית ארוחות לשבוע"
 }

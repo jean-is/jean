@@ -104,5 +104,12 @@
   "documents.ask": "پرسیدن از {name}",
   "documents.saved": "ذخیره شد",
   "documents.saving": "در حال ذخیره…",
-  "documents.unsaved": "آخرین تغییرات شما ذخیره نشده است. هنوز در همین صفحه هستند: آن را باز نگه دارید."
+  "documents.unsaved": "آخرین تغییرات شما ذخیره نشده است. هنوز در همین صفحه هستند: آن را باز نگه دارید.",
+  "documents.lately": "اخیراً استفاده‌شده",
+  "documents.lists": "فهرست‌ها",
+  "documents.layout": "چیدمان",
+  "documents.drawn": "نمودارها و شکل‌ها",
+  "documents.fromFile": "شروع از یک فایل",
+  "documents.draft": "در این سند {what} بنویس.",
+  "documents.example": "یک برنامه غذایی برای هفته"
 }

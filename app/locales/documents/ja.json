@@ -102,5 +102,12 @@
   "documents.ask": "{name} に頼む",
   "documents.saved": "保存しました",
   "documents.saving": "保存しています…",
-  "documents.unsaved": "直前の変更が保存されていません。変更はこのページに残っています。ページを開いたままにしてください。"
+  "documents.unsaved": "直前の変更が保存されていません。変更はこのページに残っています。ページを開いたままにしてください。",
+  "documents.lately": "最近使った項目",
+  "documents.lists": "リスト",
+  "documents.layout": "レイアウト",
+  "documents.drawn": "グラフと図",
+  "documents.fromFile": "ファイルから始める",
+  "documents.draft": "このドキュメントに{what}を書いてください。",
+  "documents.example": "1週間の献立"
 }

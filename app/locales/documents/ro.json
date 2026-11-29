@@ -106,5 +106,12 @@
   "documents.ask": "Întrebați {name}",
   "documents.saved": "Salvat",
   "documents.saving": "Se salvează…",
-  "documents.unsaved": "Ultimele schimbări nu sunt salvate. Sunt încă pe această pagină: păstrați-o deschisă."
+  "documents.unsaved": "Ultimele schimbări nu sunt salvate. Sunt încă pe această pagină: păstrați-o deschisă.",
+  "documents.lately": "Recente",
+  "documents.lists": "Liste",
+  "documents.layout": "Aranjare",
+  "documents.drawn": "Grafice și diagrame",
+  "documents.fromFile": "Începeți de la un fișier",
+  "documents.draft": "Scrie {what} în acest document.",
+  "documents.example": "un meniu pentru toată săptămâna"
 }

@@ -112,5 +112,12 @@
   "documents.ask": "اسأل {name}",
   "documents.saved": "تم الحفظ",
   "documents.saving": "جارٍ الحفظ…",
-  "documents.unsaved": "لم تُحفظ تغييراتك الأخيرة. ما زالت في هذه الصفحة: أبقِها مفتوحة."
+  "documents.unsaved": "لم تُحفظ تغييراتك الأخيرة. ما زالت في هذه الصفحة: أبقِها مفتوحة.",
+  "documents.lately": "آخر ما استُخدم",
+  "documents.lists": "قوائم",
+  "documents.layout": "التخطيط",
+  "documents.drawn": "مخططات ورسوم بيانية",
+  "documents.fromFile": "البدء من ملف",
+  "documents.draft": "اكتب {what} في هذا المستند.",
+  "documents.example": "خطة وجبات للأسبوع"
 }

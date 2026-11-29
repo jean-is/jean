@@ -104,5 +104,12 @@
   "documents.ask": "Deeggaraa {name} gaafadhu",
   "documents.saved": "Kuufameera",
   "documents.saving": "Kuufamaa jira…",
-  "documents.unsaved": "Jijjiiramoonni kee dhumaa hin kuufamne. Ammas fuula kana irra jiru: banaa godhii dhiisi."
+  "documents.unsaved": "Jijjiiramoonni kee dhumaa hin kuufamne. Ammas fuula kana irra jiru: banaa godhii dhiisi.",
+  "documents.lately": "Dhiheenya kana kan fayyadaman",
+  "documents.lists": "Tarreewwan",
+  "documents.layout": "Teessuma",
+  "documents.drawn": "Chaartii fi fakkiiwwan",
+  "documents.fromFile": "Faayilii irraa jalqabi",
+  "documents.draft": "Sanada kana keessatti barreessi: {what}.",
+  "documents.example": "karoora nyaataa torbanii"
 }

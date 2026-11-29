@@ -106,5 +106,12 @@
   "documents.ask": "Chiedi a {name}",
   "documents.saved": "Salvato",
   "documents.saving": "Salvataggio…",
-  "documents.unsaved": "Le tue ultime modifiche non sono salvate. Sono ancora in questa pagina: tienila aperta."
+  "documents.unsaved": "Le tue ultime modifiche non sono salvate. Sono ancora in questa pagina: tienila aperta.",
+  "documents.lately": "Recenti",
+  "documents.lists": "Elenchi",
+  "documents.layout": "Impaginazione",
+  "documents.drawn": "Grafici e diagrammi",
+  "documents.fromFile": "Parti da un file",
+  "documents.draft": "Scrivi {what} in questo documento.",
+  "documents.example": "un menu per la settimana"
 }

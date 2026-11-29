@@ -16,7 +16,7 @@
 // goes back to the text. A selection of blocks hides the text's highlight and draws its own; copying,
 // cutting and ⌘Z work on it as on any selection, and Jean is told what it holds, as of any selection.
 import { Plugin, PluginKey, Selection, TextSelection, Fragment, Decoration, DecorationSet } from '#prosemirror'
-import { el, icon, float, pop } from './ui.js'
+import { el, icon, float, pop } from '../../ui/dom.js'
 
 /** @import { PMNode, EditorState, Command, EditorView, Mappable, Unit, Kind } from './types.js' */
 
@@ -247,7 +247,7 @@ export function blocks({ label, announce, kinds, adds, mac }) {
       /** @param {PointerEvent} event */
       const fromVoid = (event) => {
         const target = /** @type {Element} */ (event.target)
-        if (!area.contains(target)) return false
+        if (!area.contains(target) || target.closest('.doc-starts button')) return false
         if (target === editor.dom || !editor.dom.contains(target)) return true
         if (target.closest('td, th, pre, .suggest, .task-box, input, .drawn-form, .drawn-formula')) return false
         const line = target.closest('p, h1, h2, h3, h4, h5, h6')

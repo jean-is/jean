@@ -11,6 +11,7 @@ import { parse, parseDoc, titled, serialize, same, schema, blockMarkdown, sliceM
 import { bare } from '../app/caps/documents/clipboard.js'
 import { Fragment } from 'prosemirror-model'
 import { diff, tints, pairs } from '../app/caps/documents/suggest.js'
+import { linkAt } from '../app/caps/documents/bubble.js'
 import { BlockSelection, blockRange, moveBlocks, units } from '../app/caps/documents/blocks.js'
 import { merge2, merge3 } from '../app/ui/merge.js'
 import { spot, place } from '../app/caps/together/carets.js'
@@ -350,7 +351,7 @@ test('HTML of lines of text alone, as a code editor or a browser\'s page of a te
 })
 
 test('a line is marked with its language only where Jean is sure of it, whatever language Jean is read in (RGAA 8.7)', async () => {
-  const { langOf } = await import('../app/caps/documents/ui.js')
+  const { langOf } = await import('../app/ui/dom.js')
   /** Each line's mark, the page in `lang`. @param {string} lang @param {string[]} lines */
   const marks = (lang, lines) => {
     const was = globalThis.document
@@ -412,4 +413,21 @@ test('another person’s caret is found where it is in this copy, whatever chang
   // Past the last block, inside it; and what no copy would say.
   assert.equal(place(theirs, spot(theirs, theirs.content.size)), theirs.content.size - 1)
   for (const nonsense of [[Number.NaN, 1e12, ''], [-5, -5, 'x'], [1e9, 3, null]]) assert.ok(place(theirs, /** @type {any} */ (nonsense)) >= 0)
+})
+
+test('the link the caret is in: its address and all of it, its bold words too, at either end as well; none with words selected, in plain words or in the title', () => {
+  const doc = held('# Trip\n\nSee [the hotel’s **own** site](https://example.org/hotel) before Friday, then [Ana](mailto:ana@example.org).\n')
+  /** Where a word starts. @param {string} word */
+  const at = (word) => { let found = -1; doc.descendants((node, pos) => { if (found < 0 && node.isText && node.text?.includes(word)) found = pos + node.text.indexOf(word) }); return found }
+  /** @param {number} from @param {number} [to] */
+  const found = (from, to = from) => linkAt(EditorState.create({ doc, selection: TextSelection.create(doc, from, to) }), schema.marks.link)
+  const whole = { href: 'https://example.org/hotel', from: at('the hotel'), to: at(' before') }
+  assert.deepEqual(found(at('hotel')), whole)
+  assert.deepEqual(found(at('own') + 1), whole, 'in its bold words, a text of their own')
+  assert.deepEqual(found(whole.from), whole)
+  assert.deepEqual(found(whole.to), whole)
+  assert.deepEqual(found(at('Ana') + 1), { href: 'mailto:ana@example.org', from: at('Ana'), to: at('Ana') + 3 })
+  assert.equal(found(at('Friday')), null)
+  assert.equal(found(at('hotel'), at('own')), null, 'words selected are the bubble’s other say')
+  assert.equal(found(1), null)
 })

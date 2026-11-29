@@ -12,7 +12,7 @@ import { app, assistantName, effective } from '../../ui/state.js'
 import { slots } from '../../ui/caps.js'
 import { slashMenu } from './slash.js'
 import { schema } from './markdown.js'
-import { el, pop, float } from './ui.js'
+import { el, pop, float } from '../../ui/dom.js'
 
 /** @import { EditorView } from '#prosemirror' */
 /** @typedef {import('prosemirror-state').Command} Command */

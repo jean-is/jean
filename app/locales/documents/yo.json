@@ -102,5 +102,12 @@
   "documents.ask": "Bi {name} léèrè",
   "documents.saved": "A ti fi pamọ́",
   "documents.saving": "A ń fi pamọ́…",
-  "documents.unsaved": "A kò tíì fi àwọn àyípadà yín tó kẹ́yìn pamọ́. Wọ́n ṣì wà lórí ojú-ìwé yìí: ẹ jẹ́ kí ó wà ní ṣíṣí."
+  "documents.unsaved": "A kò tíì fi àwọn àyípadà yín tó kẹ́yìn pamọ́. Wọ́n ṣì wà lórí ojú-ìwé yìí: ẹ jẹ́ kí ó wà ní ṣíṣí.",
+  "documents.lately": "Àwọn tí a lò kẹ́yìn",
+  "documents.lists": "Àwọn àtòkọ",
+  "documents.layout": "Ìṣètò",
+  "documents.drawn": "Àwòrán ìṣirò àti àwòrán",
+  "documents.fromFile": "Bẹ̀rẹ̀ láti inú fáìlì kan",
+  "documents.draft": "Kọ {what} sínú ìwé yìí.",
+  "documents.example": "ètò oúnjẹ fún ọ̀sẹ̀ kan"
 }

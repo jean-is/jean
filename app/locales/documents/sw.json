@@ -104,5 +104,12 @@
   "documents.ask": "Muulize {name}",
   "documents.saved": "Imehifadhiwa",
   "documents.saving": "Inahifadhi…",
-  "documents.unsaved": "Mabadiliko yako ya mwisho hayajahifadhiwa. Bado yapo kwenye ukurasa huu: uache wazi."
+  "documents.unsaved": "Mabadiliko yako ya mwisho hayajahifadhiwa. Bado yapo kwenye ukurasa huu: uache wazi.",
+  "documents.lately": "Hivi karibuni",
+  "documents.lists": "Orodha",
+  "documents.layout": "Mpangilio",
+  "documents.drawn": "Chati na michoro",
+  "documents.fromFile": "Anza na faili",
+  "documents.draft": "Niandikie {what} katika hati hii.",
+  "documents.example": "mpango wa milo ya wiki"
 }

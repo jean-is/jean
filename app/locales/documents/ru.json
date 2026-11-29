@@ -108,5 +108,12 @@
   "documents.ask": "Спросить {name}",
   "documents.saved": "Сохранено",
   "documents.saving": "Сохранение…",
-  "documents.unsaved": "Последние правки не сохранены. Они ещё на этой странице: не закрывайте её."
+  "documents.unsaved": "Последние правки не сохранены. Они ещё на этой странице: не закрывайте её.",
+  "documents.lately": "Недавние",
+  "documents.lists": "Списки",
+  "documents.layout": "Макет",
+  "documents.drawn": "Диаграммы и схемы",
+  "documents.fromFile": "Начать с файла",
+  "documents.draft": "Напиши в этом документе {what}.",
+  "documents.example": "меню на неделю"
 }

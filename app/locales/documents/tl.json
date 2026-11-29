@@ -104,5 +104,12 @@
   "documents.ask": "Itanong kay {name}",
   "documents.saved": "Na-save",
   "documents.saving": "Sine-save…",
-  "documents.unsaved": "Hindi pa na-save ang mga huli mong pagbabago. Nasa page na ito pa rin ang mga iyon: panatilihin itong bukas."
+  "documents.unsaved": "Hindi pa na-save ang mga huli mong pagbabago. Nasa page na ito pa rin ang mga iyon: panatilihin itong bukas.",
+  "documents.lately": "Huling ginamit",
+  "documents.lists": "Mga listahan",
+  "documents.layout": "Layout",
+  "documents.drawn": "Mga tsart at dayagram",
+  "documents.fromFile": "Magsimula sa isang file",
+  "documents.draft": "Sumulat ka ng {what} sa dokumentong ito.",
+  "documents.example": "plano ng pagkain para sa isang linggo"
 }

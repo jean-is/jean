@@ -108,5 +108,12 @@
   "documents.ask": "Zeptat se aplikace {name}",
   "documents.saved": "Uloženo",
   "documents.saving": "Ukládání…",
-  "documents.unsaved": "Vaše poslední změny nejsou uložené. Jsou stále na této stránce: nechte ji otevřenou."
+  "documents.unsaved": "Vaše poslední změny nejsou uložené. Jsou stále na této stránce: nechte ji otevřenou.",
+  "documents.lately": "Naposledy použité",
+  "documents.lists": "Seznamy",
+  "documents.layout": "Rozvržení",
+  "documents.drawn": "Grafy a diagramy",
+  "documents.fromFile": "Začít ze souboru",
+  "documents.draft": "Napiš do tohoto dokumentu {what}.",
+  "documents.example": "jídelníček na týden"
 }

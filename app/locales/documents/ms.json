@@ -102,5 +102,12 @@
   "documents.ask": "Tanya {name}",
   "documents.saved": "Disimpan",
   "documents.saving": "Menyimpan…",
-  "documents.unsaved": "Perubahan terakhir anda belum disimpan. Ia masih ada pada halaman ini: biarkan halaman ini terbuka."
+  "documents.unsaved": "Perubahan terakhir anda belum disimpan. Ia masih ada pada halaman ini: biarkan halaman ini terbuka.",
+  "documents.lately": "Terakhir digunakan",
+  "documents.lists": "Senarai",
+  "documents.layout": "Susun atur",
+  "documents.drawn": "Carta dan rajah",
+  "documents.fromFile": "Mula daripada fail",
+  "documents.draft": "Tulis {what} dalam dokumen ini.",
+  "documents.example": "pelan makanan untuk seminggu"
 }

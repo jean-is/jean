@@ -104,5 +104,12 @@
   "documents.ask": "Fråga {name}",
   "documents.saved": "Sparat",
   "documents.saving": "Sparar…",
-  "documents.unsaved": "Dina senaste ändringar är inte sparade. De finns kvar på den här sidan: låt den vara öppen."
+  "documents.unsaved": "Dina senaste ändringar är inte sparade. De finns kvar på den här sidan: låt den vara öppen.",
+  "documents.lately": "Senast använda",
+  "documents.lists": "Listor",
+  "documents.layout": "Layout",
+  "documents.drawn": "Diagram och scheman",
+  "documents.fromFile": "Börja med en fil",
+  "documents.draft": "Skriv {what} i det här dokumentet.",
+  "documents.example": "en matsedel för veckan"
 }

@@ -108,5 +108,12 @@
   "documents.ask": "Запитати {name}",
   "documents.saved": "Збережено",
   "documents.saving": "Збереження…",
-  "documents.unsaved": "Останні правки не збережено. Вони ще на цій сторінці: не закривайте її."
+  "documents.unsaved": "Останні правки не збережено. Вони ще на цій сторінці: не закривайте її.",
+  "documents.lately": "Нещодавні",
+  "documents.lists": "Списки",
+  "documents.layout": "Макет",
+  "documents.drawn": "Діаграми і схеми",
+  "documents.fromFile": "Почати з файлу",
+  "documents.draft": "Напиши в цьому документі {what}.",
+  "documents.example": "меню на тиждень"
 }

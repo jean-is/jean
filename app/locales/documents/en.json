@@ -104,5 +104,12 @@
   "documents.ask": "Ask {name}",
   "documents.saved": "Saved",
   "documents.saving": "Saving…",
-  "documents.unsaved": "Your last changes are not saved. They are still on this page: keep it open."
+  "documents.unsaved": "Your last changes are not saved. They are still on this page: keep it open.",
+  "documents.lately": "Last used",
+  "documents.lists": "Lists",
+  "documents.layout": "Layout",
+  "documents.drawn": "Charts and diagrams",
+  "documents.fromFile": "Start from a file",
+  "documents.draft": "Write {what} in this document.",
+  "documents.example": "a meal plan for the week"
 }

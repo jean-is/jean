@@ -6,8 +6,10 @@
 // direction the page reads, and Escape or Shift+Tab gives the document its focus and selection back; Escape in the document hides it.
 // ⌘K opens its link box. It is a toolbar whose buttons say whether they are on: on when
 // all the selected text has the mark, which a press then takes off; otherwise a press puts it on all.
+// With nothing selected and the caret put in a link, it shows that link: its address, which opens it, then what changes it and
+// what removes it. Typing puts it away until the caret is put somewhere again.
 import { Plugin, PluginKey, TextSelection } from '#prosemirror'
-import { el, icon, float, pop, SPEECH } from './ui.js'
+import { el, icon, float, pop, SPEECH } from '../../ui/dom.js'
 
 /** @typedef {import('prosemirror-state').EditorState} EditorState */
 /** @typedef {import('prosemirror-view').EditorView} EditorView */
@@ -27,12 +29,22 @@ function selectedText(state) {
 function coverage(state, type) {
   let all = true, some = false
   state.doc.nodesBetween(state.selection.from, state.selection.to, (node) => {
-    if (!node.isText) return true
-    if (type.isInSet(node.marks)) some = true
-    else all = false
-    return false
+    if (node.isText) type.isInSet(node.marks) ? (some = true) : (all = false)
+    return !node.isText
   })
   return some && all ? 'all' : some ? 'some' : 'none'
+}
+
+/** The link the caret is in or at an end of, with nothing selected: its address, and where it starts and ends. @param {EditorState} state @param {MarkType} link */
+export function linkAt(state, link) {
+  const { $from, empty } = state.selection, base = $from.start()
+  let run = /** @type {{ href: string, from: number, to: number } | null} */ (null), found = run
+  if (empty && $from.depth) $from.parent.forEach((child, offset) => {
+    const href = link.isInSet(child.marks)?.attrs.href, to = base + offset + child.nodeSize
+    run = href ? { href, from: run && run.href === href ? run.from : base + offset, to } : null
+    if (run && run.from <= $from.pos && $from.pos <= to) found = run
+  })
+  return found
 }
 
 /**
@@ -50,7 +62,7 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
       apply(tr, value) {
         const meta = tr.getMeta(bubbleKey)
         if (meta) return { dismissed: Boolean(meta.dismiss) }
-        return tr.selectionSet || tr.docChanged ? { dismissed: false } : value
+        return tr.selectionSet || tr.docChanged ? { dismissed: tr.docChanged && tr.selection.empty } : value
       },
     },
     props: {
@@ -59,16 +71,8 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
         const mod = mac ? event.metaKey : event.ctrlKey
         if (event.altKey && event.key === 'F10' && ui.shown) return ui.enter(), true
         if (event.key === 'Tab' && !event.shiftKey && !mod && !event.altKey && ui.shown && tabbable(view.state)) return ui.enter(), true
-        if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && selectedText(view.state)) {
-          view.dispatch(view.state.tr.setMeta(bubbleKey, { dismiss: false }))
-          ui.linkBox()
-          return true
-        }
-        if (event.key === 'Escape' && ui.shown) {
-          view.dispatch(view.state.tr.setMeta(bubbleKey, { dismiss: true }))
-          return true
-        }
-        return false
+        if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && (selectedText(view.state) || linkAt(view.state, link))) return view.dispatch(view.state.tr.setMeta(bubbleKey, { dismiss: false })), ui.linkBox(), true
+        return event.key === 'Escape' && ui.shown && (view.dispatch(view.state.tr.setMeta(bubbleKey, { dismiss: true })), true)
       },
     },
     view(editor) {
@@ -82,12 +86,17 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
       })
       const linkButton = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-tool bubble-link', 'aria-keyshortcuts': `${mac ? 'Meta' : 'Control'}+K` }, icon('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2')))
       const asking = Object.assign(/** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-tool bubble-ask' }, icon(SPEECH))), { onclick: ask })
-      const buttons = [...tools.map(({ button }) => button), linkButton, asking]
+      // A link's own: its address, which opens it, before the button that changes it, and the one that removes it after.
+      const opens = /** @type {HTMLAnchorElement} */ (el('a', { class: 'bubble-open', dir: 'ltr', target: '_blank', rel: 'noopener noreferrer' }))
+      const drop = Object.assign(/** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-tool bubble-drop' }, el('span', { 'aria-hidden': 'true' }, '⌫'))), { onclick: () => relink(null) })
+      const every = [...tools.map(({ button }) => button), opens, linkButton, drop, asking]
+      /** Those that show: a selection's, or a link's. */
+      let buttons = every
       const address = /** @type {HTMLInputElement} */ (el('input', { type: 'url', class: 'bubble-address', dir: 'ltr', autocomplete: 'off', spellcheck: 'false' }))
       const apply = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-apply' }, el('span', { 'aria-hidden': 'true' }, '↵')))
       const unlink = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-unlink' }, el('span', { 'aria-hidden': 'true' }, '⌫')))
       const box = el('div', { class: 'bubble-box', hidden: '' }, address, apply, unlink)
-      const bar = el('div', { role: 'toolbar', class: 'bubble', hidden: '', popover: 'manual', 'aria-keyshortcuts': 'Alt+F10' }, el('ul', {}, ...buttons.map((button) => el('li', {}, button))), box)
+      const bar = el('div', { role: 'toolbar', class: 'bubble', hidden: '', popover: 'manual', 'aria-keyshortcuts': 'Alt+F10' }, el('ul', {}, ...every.map((button) => el('li', {}, button))), box)
       document.body.append(bar)
 
       // A press on the bubble leaves the focus and the selection in the document: on mousedown, which a
@@ -105,6 +114,8 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
       ui.enter = () => focusAt(roving)
 
       const linking = () => !box.hidden
+      /** What it acts on: the link the caret is in, else what is selected. */
+      const span = () => linkAt(editor.state, link) ?? editor.state.selection
       const closeBox = (/** @type {boolean} */ back) => {
         box.hidden = true
         bar.classList.remove('linking')
@@ -112,20 +123,17 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
         if (back) linkButton.focus()
       }
       ui.linkBox = () => {
-        const { from, to } = editor.state.selection
+        const { from, to } = span()
         let current = ''
         editor.state.doc.nodesBetween(from, to, (node) => { current ||= link.isInSet(node.marks)?.attrs.href ?? ''; return !current })
-        address.value = current
-        unlink.hidden = !current
-        box.hidden = false
+        ;[address.value, unlink.hidden, box.hidden] = [current, !current, false]
         bar.classList.add('linking')
         draw()
-        address.focus()
-        address.select()
+        address.focus(), address.select()
       }
       /** The selected text's link, to this address or none, and the keyboard back in the document. @param {string | null} target */
       const relink = (target) => {
-        const { from, to } = editor.state.selection
+        const { from, to } = span()
         const tr = editor.state.tr.removeMark(from, to, link)
         editor.dispatch(target ? tr.addMark(from, to, link.create({ href: target })) : tr)
         closeBox(false)
@@ -159,30 +167,33 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
       })
 
       const place = () => {
-        const [a, b] = [editor.coordsAtPos(editor.state.selection.from), editor.coordsAtPos(editor.state.selection.to)]
+        const { from, to } = span(), [a, b] = [editor.coordsAtPos(from), editor.coordsAtPos(to)]
         const [left, right] = a.top === b.top ? [a.left, b.right] : [Math.min(a.left, b.left), Math.max(a.right, b.right)]
-        // On a touch screen, below the selection: the system's menu takes the space above it.
+        // On a touch screen, below the selection: the system's menu takes the space above it. A link's, below it too, off the line being read.
         const touch = matchMedia('(pointer: coarse)').matches
-        float(bar, { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom), left, right }, { over: !touch, centred: true, gap: touch ? 16 : 8 })
+        float(bar, { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom), left, right }, { over: !touch && buttons[0] !== opens, centred: true, gap: touch ? 16 : 8 })
       }
 
       const draw = () => {
-        const state = editor.state
+        const state = editor.state, at = linkAt(state, link)
         const focused = editor.hasFocus() || bar.contains(document.activeElement)
-        const show = selectedText(state) && !pointer && focused && !bubbleKey.getState(state)?.dismissed
+        const show = Boolean(at || selectedText(state)) && !pointer && focused && !bubbleKey.getState(state)?.dismissed
         ui.shown = show
         if (!show) return void (bar.hidden || (pop(bar, editor.dom, false), closeBox(false)))
-        bar.setAttribute('aria-label', label('format'))
+        bar.setAttribute('aria-label', label(at ? 'link' : 'format'))
+        for (const one of every) /** @type {HTMLElement} */ (one.parentElement).hidden = at ? ![opens, linkButton, drop].includes(one) : one === opens || one === drop
+        buttons = every.filter((one) => !one.parentElement?.hidden)
+        if (at) opens.textContent = at.href.replace(/^(https?:\/\/|mailto:)/i, ''), /^(https?|mailto):/i.test(at.href) ? (opens.href = at.href) : opens.removeAttribute('href')
         for (const { format, button } of tools) {
           button.setAttribute('aria-label', label(format.key))
           button.setAttribute('aria-pressed', String(coverage(state, format.type) === 'all'))
         }
-        linkButton.setAttribute('aria-label', label('link')), asking.setAttribute('aria-label', label('ask'))
-        linkButton.setAttribute('aria-pressed', String(coverage(state, link) !== 'none'))
+        linkButton.setAttribute('aria-label', label('link')), asking.setAttribute('aria-label', label('ask')), drop.setAttribute('aria-label', label('removeLink'))
+        linkButton.setAttribute('aria-pressed', String(Boolean(at) || coverage(state, link) !== 'none'))
         address.title = address.placeholder = label('linkAddress')
         apply.setAttribute('aria-label', label('applyLink'))
         unlink.setAttribute('aria-label', label('removeLink'))
-        if (bar.hidden) buttons.forEach((button, k) => { button.tabIndex = k === roving ? 0 : -1 })
+        buttons.forEach((button, k) => { button.tabIndex = k === roving % buttons.length ? 0 : -1 })
         pop(bar, editor.dom, true)
         place()
       }
@@ -196,8 +207,7 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }
       const on = { signal: off.signal }
       editor.dom.addEventListener('mousedown', down, on)
       document.addEventListener('mouseup', up, on)
-      document.addEventListener('focusin', later, on)
-      document.addEventListener('focusout', later, on)
+      for (const kind of ['focusin', 'focusout']) document.addEventListener(kind, later, on)
       addEventListener('scroll', replace, { ...on, capture: true })
       addEventListener('resize', replace, on)
       draw()

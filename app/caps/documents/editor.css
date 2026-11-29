@@ -34,9 +34,12 @@
 .doc > p.bookmark { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; }
 .doc > p.bookmark a { font-weight: 600; color: var(--ink); text-decoration: none; } .doc .bookmark-site { font-size: 0.85em; color: var(--ink-soft); } .doc > p.bookmark > :is(br, img) { display: none; }
 .doc > :is(p.is-asking, h1[data-placeholder]):has(> br:only-child)::before { content: attr(data-ask) attr(data-placeholder); position: absolute; color: var(--ink-soft); pointer-events: none; }
-/* So does the empty line the caret is on, while the document has the keyboard: what "/" adds there, on one line. */
+/* So does the empty line the caret is on, while the document has the keyboard: what "/" adds there, on one line. A document with nothing under its title says so under it
+   instead, whatever has the keyboard, over the starts it offers: quiet rows, the document's room down to the pane's foot theirs while they show, where a click still puts the caret in the text (blocks.js). */
 .doc:focus p[data-placeholder]:has(> br:only-child) { position: relative; }
-.doc:focus p[data-placeholder]:has(> br:only-child)::before { content: attr(data-placeholder); position: absolute; inset-inline: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); pointer-events: none; }
+.doc:has(+ .doc-starts:not([hidden])) { flex: none; min-block-size: 0; padding-block-end: 0.25rem; } .doc-starts { flex: 1; min-block-size: 45dvh; display: flex; flex-direction: column; align-items: flex-start; padding-block-end: 5rem; } .doc-starts[hidden] { display: none; } .doc-starts p { margin-block: 0.3rem; color: var(--ink-soft); }
+.doc-starts button { display: inline-flex; align-items: center; gap: 0.6rem; min-block-size: 2.25rem; margin-inline-start: -0.5rem; padding: 0.2rem 0.5rem; font: inherit; border: 0; border-radius: 0.35rem; background: none; color: var(--ink-soft); cursor: pointer; } .doc-starts button:hover { background: var(--doc-shade); color: var(--ink); } .doc-starts svg:first-child:dir(rtl) { transform: scaleX(-1); }
+.doc:focus:not(:has(+ .doc-starts:not([hidden]))) p[data-placeholder]:has(> br:only-child)::before { content: attr(data-placeholder); position: absolute; inset-inline: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); pointer-events: none; }
 /* A reference to a creation (D575), which a click opens, as a link; a tag (D576), a word on a tint of the look's colour, which a click looks for. */
 /* A table of contents: its headings, each under the one above it, set apart by a rule at its start; one with none says where they go. */
 .doc .toc { margin-block: 0.5em 1em; padding-block: 0.15em; padding-inline-start: 0.9em; border-inline-start: 2px solid var(--line-strong); }
@@ -66,10 +69,11 @@
 .slash[hidden] { display: none; }
 .slash-option { display: flex; align-items: center; gap: 0.6rem; min-block-size: 2.25rem; padding: 0.2rem 0.6rem; border-radius: 0.35rem; cursor: pointer; }
 .slash-option[aria-selected="true"] { background: var(--doc-shade); outline: 1.5px solid var(--ink-soft); outline-offset: -1.5px; }
-.slash-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); } .slash-none { padding: 0.4rem 0.6rem; color: var(--ink-soft); } @media (pointer: coarse) { .slash-option { min-block-size: 2.75rem; } }
+.slash-glyph { inline-size: 1.75rem; text-align: center; font: 600 0.85rem var(--sans); color: var(--ink-soft); } .slash-none { padding: 0.4rem 0.6rem; color: var(--ink-soft); } .slash-heading { padding: 0.5rem 0.6rem 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); } @media (pointer: coarse) { .slash-option { min-block-size: 2.75rem; } }
 /* The bubble over a selection. */
 .bubble { position: fixed; inset: auto; margin: 0; overflow: visible; z-index: 6; display: flex; align-items: center; gap: 0.15rem; padding: 0.25rem; border: 1px solid var(--line-strong); border-radius: 0.5rem; background: var(--room-2); color: var(--ink); box-shadow: var(--doc-shadow); }
-.bubble[hidden], .bubble-box[hidden], .bubble-unlink[hidden], .bubble.linking ul { display: none; }
+.bubble[hidden], .bubble-box[hidden], .bubble-unlink[hidden], .bubble.linking ul, .bubble li[hidden] { display: none; }
+.bubble-open { display: block; max-inline-size: min(16rem, 50vw); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0.45rem 0.5rem; font-size: 0.875rem; border-radius: 0.35rem; color: var(--ink); }
 .bubble ul, .block-menu ul { display: flex; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
 .bubble button { display: inline-grid; place-items: center; min-inline-size: 2.25rem; min-block-size: 2.25rem; padding: 0 0.4rem; font: 600 1rem var(--sans); border: 1px solid transparent; border-radius: 0.35rem; background: transparent; color: inherit; cursor: pointer; }
 .bubble button[aria-pressed="true"] { background: var(--doc-shade); border-color: var(--ink-soft); color: var(--ink); }

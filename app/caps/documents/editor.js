@@ -14,13 +14,14 @@ import { effect } from '@preact/signals-core'
 import { render, nothing } from 'lit-html'
 import { t as translate } from '../../core/i18n.js'
 import { app, assistantName, openFile, notify } from '../../ui/state.js'
+import { mine } from '../../ui/opfs.js'
 import { reviewBar } from '../../ui/review.js'
 import { PAGE_SANDBOX, pagePolicy } from '../../ui/csp.js'
 import { encode } from '../../ui/seal.js'
 import { unlock, loaded } from '../../ui/caps.js'
 import { declared, PAGES } from '../../ui/markdown.js'
 import { schema, parse, parseDoc, titled, serialize, sliceMarkdown, safeHref, words, brought, withContents, pasted } from './markdown.js'
-import { el, RTL, free, langOf, icon, SPEECH } from './ui.js'
+import { el, RTL, free, langOf, icon, SPEECH, FILE } from '../../ui/dom.js'
 import { STARTS } from '../interactive/starts.js'
 import { fromTree, bare } from './clipboard.js'
 import { suggestions, suggest, accept, reject, pending, proposal, suggestionKey } from './suggest.js'
@@ -114,9 +115,7 @@ async function fetched(src) {
 function taken(view, event, data, at, keep) {
   const html = data?.getData('text/html'), pictures = keep ? [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/')) : []
   if ((!html && !pictures.length) || view.composing) return false
-  event.preventDefault()
-  insertHTML(view, html ?? '', data?.getData('text/plain') ?? '', at, pictures, keep)
-  return true
+  return event.preventDefault(), insertHTML(view, html ?? '', data?.getData('text/plain') ?? '', at, pictures, keep), true
 }
 
 /** A copy's pictures as <img>, in ProseMirror's inert document, so that they paste as pictures. */
@@ -287,6 +286,8 @@ const ITEMS = [
 ]
 /** What "/" offers now, as the room's skills change: the blocks an answer draws only as it can (`kind`), and a table view once Tables is found. */
 const widgets = () => ITEMS.filter(({ kind }) => !kind || ['math', 'list', ...PAGES].includes(kind) || declared.value.has(kind) || (kind === 'table' && loaded.value.has('tables')))
+/** The headings "/" puts its rows under, in its order, and the keys each holds: what an answer draws comes last. Those chosen last, three, are kept on this device, never in the file. */
+const GROUPS = /** @type {[string, RegExp][]} */ ([['text', /^(text|heading\d|quote|callout|codeBlock)$/], ['lists', /^(bullets|numbers|tasks)$/], ['layout', /^(table|tableView|divider|toc|columns\d|bookmark)$/], ['drawn', /./]]), LATELY = 'app.slash'
 /** What a block can be turned into from its grip's menu, which puts the rest below it (blocks.js). */
 const TURNS = ITEMS.filter((item) => !('kind' in item) && !/^(table|divider|toc|callout|bookmark|columns\d)$/.test(item.key))
 
@@ -327,7 +328,7 @@ const RULES = inputRules({ rules: [
 // would make it left to right: in Arabic, a new line starts on the right. Every line gets its dir
 // here, as ProseMirror drops an attribute a decoration had set rather than give back toDOM's. A list or a
 // quote takes its first letter's, its bullets and boxes on that side: dir="auto" passes over lines with a dir.
-// A note's own mark ([!TIP]) is no letter of its text. A line takes its language where Jean is sure of it (ui.js), never in the file, read
+// A note's own mark ([!TIP]) is no letter of its text. A line takes its language where Jean is sure of it (ui/dom.js), never in the file, read
 // once for as long as the line and the page's language stay.
 let langs = new WeakMap(), langsIn = ''
 const direction = new Plugin({
@@ -384,6 +385,8 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   const announce = (said) => { live.textContent = ''; setTimeout(() => { live.textContent = said }, 50) }
 
   const read = titled(parse(text)), { sources } = read
+  /** A text as the editor holds it, what it was read from kept: Jean's version with the title it left out, `keep`. @param {string} text @param {PMNode} [keep] */
+  const reading = (text, keep) => { const next = titled(parse(text), keep); sources.merge(next.sources); return next.doc }
   let tally = { accepted: 0, rejected: 0 }
   /** Jean's words for its last changes, which the bar says while none sits on a change, their count not being the changes'. @type {string[]} */
   let round = held?.said ?? []
@@ -397,11 +400,8 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     const { kind, was, had } = /** @type {NonNullable<typeof last>} */ (last)
     if (kind === 'accept') undo(view.state, view.dispatch)
     view.dispatch(view.state.tr.setMeta(suggestionKey, { set: was }).setMeta('addToHistory', false))
-    tally = had
-    last = null
-    tell('')
-    view.focus()
-    return true
+    ;[tally, last] = [had, null]
+    return tell(''), view.focus(), true
   }
 
   /** @param {'accept' | 'reject'} kind @param {number[]} ids @param {boolean} [all] the bar's, said with an Undo */
@@ -431,10 +431,7 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     if (!loaded.peek().has('tables')) return []
     if (Date.now() - asked > 2000) {
       asked = Date.now()
-      import('../tables/tables.js').then(({ kept }) => kept()).then((all) => {
-        known = all
-        if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(slashKey, {}))
-      })
+      import('../tables/tables.js').then(({ kept }) => kept()).then((all) => { known = all; if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(slashKey, {})) })
     }
     return known.map(({ path, name }) => ({ key: path, name, typed: true, glyph: '⊞', words: `collection ${t('collection')}`, run: holding(path) }))
   }
@@ -453,10 +450,14 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   /** Its name: its title as it is now, else the one it was made under. */
   const name = () => view.state.doc.firstChild?.textContent || given
   const said = mentions({ label: t, announce, path, name })
+  const lately = () => (localStorage.getItem(mine(LATELY)) ?? '').split('\n')
   const plugins = [
     // First, so that its Enter, Tab and arrows come before the keymaps' while it is open.
-    // Its first row asks the assistant, who hears where the line is.
-    slashMenu({ items: () => [{ key: 'ask', glyph: icon(SPEECH, 1.5), words: 'ask ai write', run: (/** @type {EditorState} */ _state, /** @type {unknown} */ go) => (go && setTimeout(ask), true) }, ...widgets(), ...collections()], label: t, announce }),
+    // Its first row asks the assistant, who hears where the line is; then those chosen last, then each under its group's heading.
+    slashMenu({ items: () => {
+      const all = [...widgets(), ...collections()].map((item) => { const at = GROUPS.findIndex(([, keys]) => keys.test(item.key)); return { ...item, at, group: GROUPS[at][0] } }).sort((a, b) => a.at - b.at)
+      return [{ key: 'ask', glyph: icon(SPEECH, 1.5), words: 'ask ai write', run: (/** @type {EditorState} */ _state, /** @type {unknown} */ go) => (go && setTimeout(ask), true) }, ...lately().flatMap((key) => all.find((item) => item.key === key && !('typed' in item)) ?? []).map((item) => ({ ...item, group: 'lately', lately: true })), ...all]
+    }, label: t, announce, chose: (key) => key === 'ask' || localStorage.setItem(mine(LATELY), [key, ...lately().filter((one) => one !== key)].slice(0, 3).join('\n')) }),
     slashMenu({ items: creations, label: t, announce, key: refKey, trigger: /[[［]{2}([^\]］\n]{0,32})$/, id: 'refs', name: () => translate('creations.title') }),
     said.plugin, keymap({ Enter: said.change }), grid({ label: t }),
     bookmarks({ href: linkHref, label: t, announce }),
@@ -478,6 +479,17 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     direction,
   ]
 
+  // A document with nothing under its title offers a start there: what "/" adds, unless its empty line says so, asking for a draft in the box, its example selected
+  // for the person's own words, as other kinds are asked for (ui/creations.js), or a file's text, its own head left out, under the title typed if it has none. Gone at
+  // the first letter, and while Jean's changes show.
+  const starts = el('div', { class: 'doc-starts' }), bare = ({ doc } = view.state) => doc.childCount < 3 && doc.content.size === (doc.firstChild?.nodeSize ?? 0) + (doc.childCount - 1) * 2 && !pending(view.state).length
+  const drafted = () => (asking?.(), import('../../ui/creations.js').then(({ ask }) => ask('documents.draft', 'documents.example')))
+  const fromFile = () => Object.assign(document.createElement('input'), { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', onchange: async (/** @type {Event} */ event) => {
+    const text = (await /** @type {HTMLInputElement} */ (event.target).files?.[0]?.text() ?? '').replace(/^---\n[\s\S]*?\n---\n/, '')
+    view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, reading(text, view.state.doc.firstChild ?? undefined).content)), view.focus()
+  } }).click()
+  const start = (/** @type {string} */ key, /** @type {string} */ glyph, /** @type {() => unknown} */ onclick) => Object.assign(el('button', { type: 'button' }, icon(glyph, 1.5), t(key)), { onclick })
+
   const me = free('doc')
   /** @param {EditorState} state */
   const attributes = (state) => ({ id: me, class: 'doc prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('document', { file: state.doc.firstChild?.textContent || given }), 'aria-description': t('leave'), spellcheck: 'true' })
@@ -496,6 +508,7 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     handleDrop: belowTitle,
     dispatchTransaction(tr) {
       view.updateState(view.state.apply(tr))
+      starts.hidden = !bare()
       if (tr.docChanged) later(save, 300)
       // Changed since: the changes decided all at once stay so, and their Undo goes.
       if (tr.docChanged && last) { if (/** @type {{ run?: () => void } | undefined} */ (app.toast.peek()?.action)?.run === back) app.toast.value = null; last = null }
@@ -529,9 +542,7 @@ export function create(box, { name: given, path, markdown: text, pictures, write
       // The browser's own Format menu: Bold, Italic and Strikethrough, as iOS offers them on a selection.
       beforeinput(view, event) {
         const command = /** @type {Record<string, Command>} */ ({ formatBold: toggleMark(M.strong), formatItalic: toggleMark(M.em), formatStrikeThrough: toggleMark(M.del) })[event.inputType]
-        if (!command) return false
-        event.preventDefault()
-        return command(view.state, view.dispatch)
+        return Boolean(command) && (event.preventDefault(), command(view.state, view.dispatch))
       },
       // A paste's HTML, read in the sealed frame, never here: on the DOM's own event, as ProseMirror reads the HTML
       // before it asks handlePaste. Text alone is ProseMirror's own way, which builds its elements one by one.
@@ -543,6 +554,8 @@ export function create(box, { name: given, path, markdown: text, pictures, write
       blur: () => (flush(), false),
     },
   })
+
+  mount.append(starts), (starts.hidden = !bare())
 
   /** @type {Record<string, ReturnType<typeof setTimeout>>} */
   const timers = {}
@@ -657,11 +670,7 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   looked = 0
 
   // Jean's changes left to decide.
-  if (held?.markdown) {
-    const next = titled(parse(held.markdown), view.state.doc.firstChild ?? undefined)
-    sources.merge(next.sources)
-    suggest(view, next.doc, held.notes)
-  }
+  if (held?.markdown) suggest(view, reading(held.markdown, view.state.doc.firstChild ?? undefined), held.notes)
 
   // Its words in Jean's language, again when it changes, the document drawn again with them.
   const stop = effect(() => {
@@ -669,6 +678,7 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     words.done = t('done')
     view.setProps({ attributes, ...(was !== words.done && { nodeViews: views() }) })
     showReview(pending(view.state))
+    starts.replaceChildren(el('p', {}, t('hint')), start('ask', SPEECH, drafted), start('fromFile', FILE, fromFile))
   })
 
   return {
@@ -677,11 +687,9 @@ export function create(box, { name: given, path, markdown: text, pictures, write
     flush,
     /** Jean's version, as changes, with Jean's words. @param {string} proposed @param {string[]} [notes] */
     suggest(proposed, notes) {
-      const next = titled(parse(proposed), view.state.doc.firstChild ?? undefined)
-      sources.merge(next.sources)
       tally = { accepted: 0, rejected: 0 }
       round = (notes ?? []).flatMap((one) => String(one).trim() || [])
-      const changes = suggest(view, next.doc, notes)
+      const changes = suggest(view, reading(proposed, view.state.doc.firstChild ?? undefined), notes)
       return changes ? `Shown as ${changes} changes for the person to accept or reject.` : 'Nothing differs.'
     },
     /**
@@ -690,12 +698,11 @@ export function create(box, { name: given, path, markdown: text, pictures, write
      */
     take(file) {
       if (file === saved || wrote.includes(file)) return false
-      const next = titled(parse(merge3(saved, markdown(), file) ?? file)), { content } = view.state.doc
-      sources.merge(next.sources)
+      const next = reading(merge3(saved, markdown(), file) ?? file), { content } = view.state.doc
       ;[saved, wrote] = [file, []]
       // Only the blocks between what the two share at their start and end are replaced, so the caret stays where it was.
-      const start = content.findDiffStart(next.doc.content), { a, b } = content.findDiffEnd(next.doc.content) ?? { a: 0, b: 0 }, over = Math.max(0, Number(start) - Math.min(a, b))
-      if (start !== null) view.dispatch(view.state.tr.replace(start, a + over, next.doc.slice(start, b + over)).setMeta('addToHistory', false))
+      const start = content.findDiffStart(next.content), { a, b } = content.findDiffEnd(next.content) ?? { a: 0, b: 0 }, over = Math.max(0, Number(start) - Math.min(a, b))
+      if (start !== null) view.dispatch(view.state.tr.replace(start, a + over, next.slice(start, b + over)).setMeta('addToHistory', false))
       return true
     },
     /** Where the person is in it, told no more until they move. */

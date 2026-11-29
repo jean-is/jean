@@ -106,5 +106,12 @@
   "documents.ask": "{name}: roga",
   "documents.saved": "Servatum",
   "documents.saving": "Servatur…",
-  "documents.unsaved": "Mutationes tuae novissimae servatae non sunt. Adhuc in hac pagina sunt: apertam eam tene."
+  "documents.unsaved": "Mutationes tuae novissimae servatae non sunt. Adhuc in hac pagina sunt: apertam eam tene.",
+  "documents.lately": "Nuper adhibita",
+  "documents.lists": "Indices",
+  "documents.layout": "Dispositio",
+  "documents.drawn": "Diagrammata et figurae",
+  "documents.fromFile": "A fasciculo incipe",
+  "documents.draft": "Scribe {what} in hoc documento.",
+  "documents.example": "ordinem ciborum huius hebdomadis"
 }

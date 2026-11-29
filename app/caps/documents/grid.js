@@ -4,7 +4,7 @@
 // menu does. From the keyboard, ⌘⌥ (Ctrl+Alt) and an arrow move the row or the column the caret is in, as the page reads, and Shift+F10 or the menu key opens
 // that menu for both, its arrows, Home and End going through it, Escape or Tab closing it.
 import { Plugin, Decoration, DecorationSet, TableMap, CellSelection, findTable, selectionCell, selectedRect, addColumnBefore, addColumnAfter, addRowBefore, addRowAfter, deleteColumn, deleteRow, moveTableRow, moveTableColumn } from '#prosemirror'
-import { el, pop, float } from './ui.js'
+import { el, pop, float } from '../../ui/dom.js'
 
 /** @import { EditorView, EditorState } from '#prosemirror' */
 /** @typedef {import('prosemirror-state').Command} Command */

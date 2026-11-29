@@ -104,5 +104,12 @@
   "documents.ask": "{name} ને પૂછો",
   "documents.saved": "સચવાયું",
   "documents.saving": "સાચવી રહ્યું છે…",
-  "documents.unsaved": "તમારા છેલ્લા ફેરફારો સચવાયા નથી. તે હજી આ પેજ પર છે: તેને ખુલ્લું રાખો."
+  "documents.unsaved": "તમારા છેલ્લા ફેરફારો સચવાયા નથી. તે હજી આ પેજ પર છે: તેને ખુલ્લું રાખો.",
+  "documents.lately": "તાજેતરમાં વપરાયેલ",
+  "documents.lists": "યાદીઓ",
+  "documents.layout": "ગોઠવણી",
+  "documents.drawn": "ચાર્ટ અને આકૃતિઓ",
+  "documents.fromFile": "ફાઇલથી શરૂ કરો",
+  "documents.draft": "આ દસ્તાવેજમાં {what} લખો.",
+  "documents.example": "અઠવાડિયાનું ભોજન આયોજન"
 }

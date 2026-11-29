@@ -104,5 +104,12 @@
   "documents.ask": "Tambayi {name}",
   "documents.saved": "An adana",
   "documents.saving": "Ana adanawa…",
-  "documents.unsaved": "Ba a adana canje-canjenka na ƙarshe ba. Har yanzu suna kan wannan shafin: ka bar shi a buɗe."
+  "documents.unsaved": "Ba a adana canje-canjenka na ƙarshe ba. Har yanzu suna kan wannan shafin: ka bar shi a buɗe.",
+  "documents.lately": "Na baya-bayan nan",
+  "documents.lists": "Jerori",
+  "documents.layout": "Tsari",
+  "documents.drawn": "Jadawali da zane-zane",
+  "documents.fromFile": "Fara daga fayil",
+  "documents.draft": "Rubuta min {what} a cikin wannan takarda.",
+  "documents.example": "tsarin abinci na mako"
 }

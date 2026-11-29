@@ -110,5 +110,12 @@
   "documents.ask": "Goulenn ouzh {name}",
   "documents.saved": "Enrollet",
   "documents.saving": "Oc’h enrollañ…",
-  "documents.unsaved": "N’eo ket bet enrollet ho kemmoù diwezhañ. Emaint c’hoazh war ar bajenn-mañ : lezit anezhi digor."
+  "documents.unsaved": "N’eo ket bet enrollet ho kemmoù diwezhañ. Emaint c’hoazh war ar bajenn-mañ : lezit anezhi digor.",
+  "documents.lately": "Implijet da ziwezhañ",
+  "documents.lists": "Rolloù",
+  "documents.layout": "Pajennaozañ",
+  "documents.drawn": "Grafikoù ha diagrammoù",
+  "documents.fromFile": "Kregiñ gant ur restr",
+  "documents.draft": "Skriv {what} en teul-mañ.",
+  "documents.example": "ur steuñv predoù evit ar sizhun"
 }

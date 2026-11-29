@@ -102,5 +102,12 @@
   "documents.ask": "Hỏi {name}",
   "documents.saved": "Đã lưu",
   "documents.saving": "Đang lưu…",
-  "documents.unsaved": "Các thay đổi gần nhất của bạn chưa được lưu. Chúng vẫn còn trên trang này: hãy để trang mở."
+  "documents.unsaved": "Các thay đổi gần nhất của bạn chưa được lưu. Chúng vẫn còn trên trang này: hãy để trang mở.",
+  "documents.lately": "Dùng gần đây",
+  "documents.lists": "Danh sách",
+  "documents.layout": "Bố cục",
+  "documents.drawn": "Biểu đồ và sơ đồ",
+  "documents.fromFile": "Bắt đầu từ một tệp",
+  "documents.draft": "Viết {what} vào tài liệu này.",
+  "documents.example": "thực đơn cho cả tuần"
 }

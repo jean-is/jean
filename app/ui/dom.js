@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-// What the parts of a document's editor share (D485): an element made, a glyph drawn, a box floated
-// beside what it is for, never past the window's edges, and a line's language.
-import { languageOf } from '../../ui/language.js'
-import { LOCALES } from '../../core/i18n.js'
+// The DOM made by hand, where lit-html isn't: what the parts of a document's editor share (D485), and Files' marks over a
+// page. An element made, a glyph drawn, a box floated beside what it is for, never past the window's edges, a line's language.
+import { languageOf } from './language.js'
+import { LOCALES } from '../core/i18n.js'
 
 /** An id no other in the page has, as another document open beside this one may hold the plain one. @param {string} name @param {string} [part] what is named after it */
 export const free = (name, part = '') => { let id = name; for (let n = 2; document.getElementById(id + part); n++) id = `${name}-${n}`; return id }
@@ -33,6 +33,8 @@ export function el(tag, attrs = {}, ...children) {
 
 /** Asking the assistant, wherever a document offers it: the bubble Jean draws for a task. */
 export const SPEECH = 'M6 5.5h12a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5h-7l-3.5 2.5V16H6a2.5 2.5 0 0 1-2.5-2.5V8A2.5 2.5 0 0 1 6 5.5Z'
+/** A file, as the box draws one (ui/icons.js). */
+export const FILE = 'M13.5 3.5H8A2.5 2.5 0 0 0 5.5 6v12A2.5 2.5 0 0 0 8 20.5h8a2.5 2.5 0 0 0 2.5-2.5V8.5ZM13.5 3.5V7A1.5 1.5 0 0 0 15 8.5h3.5M9 13h6M9 16.5h4'
 
 /** A glyph: one path drawn in the text's colour. @param {string} d @param {number} [width] its stroke's */
 export function icon(d, width = 2) {

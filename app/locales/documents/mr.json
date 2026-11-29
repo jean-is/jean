@@ -104,5 +104,12 @@
   "documents.ask": "{name} ला विचारा",
   "documents.saved": "जतन झाले",
   "documents.saving": "जतन होत आहे…",
-  "documents.unsaved": "तुमचे शेवटचे बदल जतन झालेले नाहीत. ते अजून या पानावर आहेत: ते उघडे ठेवा."
+  "documents.unsaved": "तुमचे शेवटचे बदल जतन झालेले नाहीत. ते अजून या पानावर आहेत: ते उघडे ठेवा.",
+  "documents.lately": "अलीकडे वापरलेले",
+  "documents.lists": "याद्या",
+  "documents.layout": "मांडणी",
+  "documents.drawn": "आलेख आणि आकृत्या",
+  "documents.fromFile": "फाइलपासून सुरुवात करा",
+  "documents.draft": "या दस्तऐवजात {what} लिही.",
+  "documents.example": "आठवड्याच्या जेवणाचे नियोजन"
 }

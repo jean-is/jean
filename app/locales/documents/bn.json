@@ -104,5 +104,12 @@
   "documents.ask": "{name}-কে জিজ্ঞেস করুন",
   "documents.saved": "সংরক্ষিত",
   "documents.saving": "সংরক্ষণ করা হচ্ছে…",
-  "documents.unsaved": "আপনার শেষ পরিবর্তনগুলো সংরক্ষিত হয়নি। সেগুলো এখনও এই পাতায় আছে: পাতাটি খোলা রাখুন।"
+  "documents.unsaved": "আপনার শেষ পরিবর্তনগুলো সংরক্ষিত হয়নি। সেগুলো এখনও এই পাতায় আছে: পাতাটি খোলা রাখুন।",
+  "documents.lately": "সম্প্রতি ব্যবহৃত",
+  "documents.lists": "তালিকা",
+  "documents.layout": "বিন্যাস",
+  "documents.drawn": "চার্ট ও ডায়াগ্রাম",
+  "documents.fromFile": "ফাইল থেকে শুরু করুন",
+  "documents.draft": "এই নথিতে {what} লেখো।",
+  "documents.example": "সপ্তাহের খাবারের পরিকল্পনা"
 }

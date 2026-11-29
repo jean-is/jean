@@ -104,5 +104,12 @@
   "documents.ask": "Kérdezd: {name}",
   "documents.saved": "Mentve",
   "documents.saving": "Mentés…",
-  "documents.unsaved": "A legutóbbi módosításaid nincsenek mentve. Még ezen az oldalon vannak: hagyd nyitva."
+  "documents.unsaved": "A legutóbbi módosításaid nincsenek mentve. Még ezen az oldalon vannak: hagyd nyitva.",
+  "documents.lately": "Legutóbb használt",
+  "documents.lists": "Listák",
+  "documents.layout": "Elrendezés",
+  "documents.drawn": "Diagramok és ábrák",
+  "documents.fromFile": "Kezdés fájlból",
+  "documents.draft": "Írd meg ebben a dokumentumban: {what}.",
+  "documents.example": "heti étrend"
 }

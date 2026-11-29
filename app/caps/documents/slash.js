@@ -6,14 +6,15 @@
 // a collection once something follows the slash. "[[" anywhere in a line opens another of its kind (D575): the
 // project's creations, one picked referred to there.
 // The list is a listbox the document points at (aria-activedescendant), and the choice is said
-// aloud as it changes, which VoiceOver needs in an editable element.
+// aloud as it changes, which VoiceOver needs in an editable element. Until something is typed, its rows sit under their groups'
+// headings, each a group a screen reader names, those chosen last on this device first.
 import { Plugin, PluginKey } from '#prosemirror'
-import { el, float, free } from './ui.js'
+import { el, float, free } from '../../ui/dom.js'
 
 /** @typedef {import('prosemirror-state').EditorState} EditorState */
 /** @typedef {import('prosemirror-state').Command} Command */
 /** @typedef {import('prosemirror-view').EditorView} EditorView */
-/** One thing a line can become, `name` or its key's words, its glyph a sign or drawn. @typedef {{ key: string, name?: string, typed?: boolean, glyph: string | Node, words: string, run: Command }} Item */
+/** One thing a line can become, `name` or its key's words, its glyph a sign or drawn, under its `group`'s heading: `typed`, offered only once something is typed, `lately`, only before. @typedef {{ key: string, name?: string, typed?: boolean, lately?: boolean, group?: string, glyph: string | Node, words: string, run: Command }} Item */
 /** @typedef {{ open: boolean, from: number, query: string, index: number }} State */
 
 export const slashKey = /** @type {PluginKey<State>} */ (new PluginKey('slash'))
@@ -29,11 +30,11 @@ function typed(state, trigger) {
 }
 
 /**
- * A menu, the slash's unless `key`, `trigger` (the slash at a line's start), `id` and `name` (its list's) say otherwise.
+ * A menu, the slash's unless `key`, `trigger` (the slash at a line's start), `id` and `name` (its list's) say otherwise; `chose` hears what was chosen.
  * @param {{ items: () => Item[], label: (key: string, values?: Record<string, string | number>) => string, announce: (text: string) => void,
- *   key?: PluginKey<State>, trigger?: RegExp, id?: string, name?: () => string }} options
+ *   key?: PluginKey<State>, trigger?: RegExp, id?: string, name?: () => string, chose?: (key: string) => void }} options
  */
-export function slashMenu({ items, label, announce, key = slashKey, trigger = TRIGGER, id: plain = 'slash', name = () => label('blocks') }) {
+export function slashMenu({ items, label, announce, key = slashKey, trigger = TRIGGER, id: plain = 'slash', name = () => label('blocks'), chose }) {
   const id = free(plain, '-menu')
   /** @param {Item} item */
   const nameOf = (item) => item.name ?? label(item.key)
@@ -41,7 +42,7 @@ export function slashMenu({ items, label, announce, key = slashKey, trigger = TR
   const offered = (state) => {
     const { query } = /** @type {State} */ (key.getState(state))
     const wanted = query.trim().toLocaleLowerCase()
-    return items().filter((item) => item.run(state) && (wanted ? `${nameOf(item)} ${item.words}`.toLocaleLowerCase().includes(wanted) : !item.typed))
+    return items().filter((item) => item.run(state) && (wanted ? !item.lately && `${nameOf(item)} ${item.words}`.toLocaleLowerCase().includes(wanted) : !item.typed))
   }
 
   /** @param {EditorView} view @param {Item} item */
@@ -49,7 +50,7 @@ export function slashMenu({ items, label, announce, key = slashKey, trigger = TR
     const { from } = /** @type {State} */ (key.getState(view.state))
     view.dispatch(view.state.tr.delete(from, view.state.selection.from).setMeta(key, { close: true }))
     item.run(view.state, view.dispatch, view)
-    view.focus()
+    view.focus(), chose?.(item.key)
   }
 
   return new Plugin({
@@ -70,19 +71,10 @@ export function slashMenu({ items, label, announce, key = slashKey, trigger = TR
         const value = key.getState(view.state)
         if (!value?.open || event.isComposing) return false
         const list = offered(view.state)
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          if (list.length) view.dispatch(view.state.tr.setMeta(key, { index: (value.index + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length }))
-          return true
-        }
-        if ((event.key === 'Enter' || event.key === 'Tab') && list.length) {
-          choose(view, list[value.index])
-          return true
-        }
-        if (event.key === 'Escape') {
-          view.dispatch(view.state.tr.setMeta(key, { close: true }))
-          return true
-        }
-        return false
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+        if (step) return list.length && view.dispatch(view.state.tr.setMeta(key, { index: (value.index + step + list.length) % list.length })), true
+        if ((event.key === 'Enter' || event.key === 'Tab') && list.length) return choose(view, list[value.index]), true
+        return event.key === 'Escape' && (view.dispatch(view.state.tr.setMeta(key, { close: true })), true)
       },
       attributes(state) {
         const value = key.getState(state)
@@ -108,18 +100,18 @@ export function slashMenu({ items, label, announce, key = slashKey, trigger = TR
         if (!value?.open) return void ((menu.hidden = true), (said = ''))
         const list = offered(view.state)
         menu.setAttribute('aria-label', name())
-        menu.replaceChildren(...list.map((item, i) => {
-          const option = el('div', { id: `${id}-${i}`, class: 'slash-option', role: 'option', 'aria-selected': String(i === value.index) }, el('span', { class: 'slash-glyph', 'aria-hidden': 'true' }, item.glyph), el('span', {}, nameOf(item)))
-          option.addEventListener('click', () => choose(view, item))
-          return option
-        }))
+        let group = menu
+        menu.replaceChildren()
+        list.forEach((item, i) => {
+          if (!value.query.trim() && item.group !== list[i - 1]?.group) group = item.group ? menu.appendChild(el('div', { role: 'group', 'aria-label': label(item.group) }, el('div', { class: 'slash-heading', 'aria-hidden': 'true' }, label(item.group)))) : menu
+          group.appendChild(el('div', { id: `${id}-${i}`, class: 'slash-option', role: 'option', 'aria-selected': String(i === value.index) }, el('span', { class: 'slash-glyph', 'aria-hidden': 'true' }, item.glyph), el('span', {}, nameOf(item)))).addEventListener('click', () => choose(view, item))
+        })
         if (!list.length) menu.append(el('div', { class: 'slash-none' }, label('noMatch')))
         menu.hidden = false
         place(view)
         menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
         const now = list[value.index] ? label('choice', { item: nameOf(list[value.index]), i: value.index + 1, n: list.length }) : label('noMatch')
-        if (now !== said) announce(now)
-        said = now
+        if (now !== said) announce((said = now))
       }
       const replace = () => { if (!menu.hidden) place(editor) }
       const off = new AbortController()

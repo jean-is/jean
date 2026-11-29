@@ -19,7 +19,7 @@ import { aligned, compared, figured, noted, stepped, timed } from '../layouts/sh
 import { blockMarkdown, schema, outline, tree } from './markdown.js'
 import { BlockSelection } from './blocks.js'
 import { unlock } from '../../ui/caps.js'
-import { el } from './ui.js'
+import { el } from '../../ui/dom.js'
 
 /** @import { Tokens } from 'marked' */
 /** @import { PMNode, EditorView, Own, Form, ToDOM } from './types.js' */

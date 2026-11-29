@@ -104,5 +104,12 @@
   "documents.ask": "{name} fragen",
   "documents.saved": "Gespeichert",
   "documents.saving": "Wird gespeichert…",
-  "documents.unsaved": "Die letzten Änderungen sind nicht gespeichert. Sie stehen noch auf dieser Seite: Seite geöffnet lassen."
+  "documents.unsaved": "Die letzten Änderungen sind nicht gespeichert. Sie stehen noch auf dieser Seite: Seite geöffnet lassen.",
+  "documents.lately": "Zuletzt verwendet",
+  "documents.lists": "Listen",
+  "documents.layout": "Layout",
+  "documents.drawn": "Diagramme und Grafiken",
+  "documents.fromFile": "Mit einer Datei beginnen",
+  "documents.draft": "Schreib {what} in dieses Dokument.",
+  "documents.example": "einen Essensplan für die Woche"
 }

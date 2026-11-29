@@ -108,5 +108,12 @@
   "documents.ask": "Zapytaj: {name}",
   "documents.saved": "Zapisano",
   "documents.saving": "Zapisywanie…",
-  "documents.unsaved": "Twoje ostatnie zmiany nie są zapisane. Nadal są na tej stronie: zostaw ją otwartą."
+  "documents.unsaved": "Twoje ostatnie zmiany nie są zapisane. Nadal są na tej stronie: zostaw ją otwartą.",
+  "documents.lately": "Ostatnio używane",
+  "documents.lists": "Listy",
+  "documents.layout": "Układ",
+  "documents.drawn": "Wykresy i diagramy",
+  "documents.fromFile": "Zacznij od pliku",
+  "documents.draft": "Napisz w tym dokumencie {what}.",
+  "documents.example": "jadłospis na tydzień"
 }

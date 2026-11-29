@@ -104,5 +104,12 @@
   "documents.ask": "Buza umsizi {name}",
   "documents.saved": "Kugciniwe",
   "documents.saving": "Kuyagcinwa…",
-  "documents.unsaved": "Izinshintsho zakho zakamuva azigciniwe. Zisekhona kuleli khasi: ligcine livuliwe."
+  "documents.unsaved": "Izinshintsho zakho zakamuva azigciniwe. Zisekhona kuleli khasi: ligcine livuliwe.",
+  "documents.lately": "Okusanda kusetshenziswa",
+  "documents.lists": "Izinhlu",
+  "documents.layout": "Isakhiwo",
+  "documents.drawn": "Amashadi nemidwebo",
+  "documents.fromFile": "Qala ngefayela",
+  "documents.draft": "Bhala lokhu kule dokhumenti: {what}.",
+  "documents.example": "uhlelo lokudla lweviki"
 }

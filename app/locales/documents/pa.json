@@ -104,5 +104,12 @@
   "documents.ask": "{name} ਨੂੰ ਪੁੱਛੋ",
   "documents.saved": "ਸੰਭਾਲਿਆ ਗਿਆ",
   "documents.saving": "ਸੰਭਾਲਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
-  "documents.unsaved": "ਤੁਹਾਡੇ ਆਖ਼ਰੀ ਬਦਲਾਅ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ। ਉਹ ਅਜੇ ਇਸੇ ਪੰਨੇ ’ਤੇ ਹਨ: ਇਸਨੂੰ ਖੁੱਲ੍ਹਾ ਰੱਖੋ।"
+  "documents.unsaved": "ਤੁਹਾਡੇ ਆਖ਼ਰੀ ਬਦਲਾਅ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ। ਉਹ ਅਜੇ ਇਸੇ ਪੰਨੇ ’ਤੇ ਹਨ: ਇਸਨੂੰ ਖੁੱਲ੍ਹਾ ਰੱਖੋ।",
+  "documents.lately": "ਹਾਲ ਹੀ ਵਿੱਚ",
+  "documents.lists": "ਸੂਚੀਆਂ",
+  "documents.layout": "ਖਾਕਾ",
+  "documents.drawn": "ਚਾਰਟ ਅਤੇ ਚਿੱਤਰ",
+  "documents.fromFile": "ਫ਼ਾਈਲ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ",
+  "documents.draft": "ਇਸ ਦਸਤਾਵੇਜ਼ ਵਿੱਚ {what} ਲਿਖੋ।",
+  "documents.example": "ਹਫ਼ਤੇ ਭਰ ਦੇ ਖਾਣੇ ਦੀ ਯੋਜਨਾ"
 }

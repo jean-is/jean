@@ -104,5 +104,12 @@
   "documents.ask": "{name} سے پوچھیں",
   "documents.saved": "محفوظ ہو گیا",
   "documents.saving": "محفوظ ہو رہا ہے…",
-  "documents.unsaved": "آپ کی آخری تبدیلیاں محفوظ نہیں ہوئیں۔ وہ ابھی اسی صفحے پر ہیں: اسے کھلا رکھیں۔"
+  "documents.unsaved": "آپ کی آخری تبدیلیاں محفوظ نہیں ہوئیں۔ وہ ابھی اسی صفحے پر ہیں: اسے کھلا رکھیں۔",
+  "documents.lately": "حال ہی میں",
+  "documents.lists": "فہرستیں",
+  "documents.layout": "ترتیب",
+  "documents.drawn": "چارٹ اور خاکے",
+  "documents.fromFile": "فائل سے شروع کریں",
+  "documents.draft": "اس دستاویز میں {what} لکھو۔",
+  "documents.example": "ہفتے بھر کے کھانے کا منصوبہ"
 }

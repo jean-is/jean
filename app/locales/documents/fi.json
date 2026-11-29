@@ -104,5 +104,12 @@
   "documents.ask": "Kysy: {name}",
   "documents.saved": "Tallennettu",
   "documents.saving": "Tallennetaan…",
-  "documents.unsaved": "Viimeisimpiä muutoksiasi ei ole tallennettu. Ne ovat yhä tällä sivulla: pidä se auki."
+  "documents.unsaved": "Viimeisimpiä muutoksiasi ei ole tallennettu. Ne ovat yhä tällä sivulla: pidä se auki.",
+  "documents.lately": "Viimeksi käytetyt",
+  "documents.lists": "Luettelot",
+  "documents.layout": "Asettelu",
+  "documents.drawn": "Kaaviot ja kuviot",
+  "documents.fromFile": "Aloita tiedostosta",
+  "documents.draft": "Kirjoita tähän asiakirjaan: {what}.",
+  "documents.example": "viikon ruokalista"
 }

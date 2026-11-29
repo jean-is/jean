@@ -104,5 +104,12 @@
   "documents.ask": "{name} से पूछें",
   "documents.saved": "सहेजा गया",
   "documents.saving": "सहेजा जा रहा है…",
-  "documents.unsaved": "आपके पिछले बदलाव सहेजे नहीं गए। वे अभी इसी पेज पर हैं: इसे खुला रखें।"
+  "documents.unsaved": "आपके पिछले बदलाव सहेजे नहीं गए। वे अभी इसी पेज पर हैं: इसे खुला रखें।",
+  "documents.lately": "हाल ही में",
+  "documents.lists": "सूचियाँ",
+  "documents.layout": "लेआउट",
+  "documents.drawn": "चार्ट और आरेख",
+  "documents.fromFile": "फ़ाइल से शुरू करें",
+  "documents.draft": "इस दस्तावेज़ में {what} लिखो।",
+  "documents.example": "हफ़्ते भर के खाने की योजना"
 }

@@ -106,5 +106,12 @@
   "documents.ask": "Dumandà à {name}",
   "documents.saved": "Arregistratu",
   "documents.saving": "Arregistramentu…",
-  "documents.unsaved": "I vostri ultimi cambiamenti ùn sò micca arregistrati. Sò sempre nant’à sta pagina : lasciatela aperta."
+  "documents.unsaved": "I vostri ultimi cambiamenti ùn sò micca arregistrati. Sò sempre nant’à sta pagina : lasciatela aperta.",
+  "documents.lately": "Recenti",
+  "documents.lists": "Liste",
+  "documents.layout": "Impaginazione",
+  "documents.drawn": "Grafichi è diagrammi",
+  "documents.fromFile": "Principià da un schedariu",
+  "documents.draft": "Scrivi {what} in stu ducumentu.",
+  "documents.example": "un pianu di pasti per a settimana"
 }

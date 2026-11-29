@@ -104,5 +104,12 @@
   "documents.ask": "Питане на {name}",
   "documents.saved": "Запазено",
   "documents.saving": "Запазване…",
-  "documents.unsaved": "Последните ви промени не са запазени. Те все още са на тази страница: оставете я отворена."
+  "documents.unsaved": "Последните ви промени не са запазени. Те все още са на тази страница: оставете я отворена.",
+  "documents.lately": "Последно използвани",
+  "documents.lists": "Списъци",
+  "documents.layout": "Оформление",
+  "documents.drawn": "Диаграми и схеми",
+  "documents.fromFile": "Започни от файл",
+  "documents.draft": "Напиши {what} в този документ.",
+  "documents.example": "меню за седмицата"
 }

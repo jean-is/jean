@@ -106,5 +106,12 @@
   "documents.ask": "Demander à {name}",
   "documents.saved": "Enregistré",
   "documents.saving": "Enregistrement…",
-  "documents.unsaved": "Vos dernières modifications ne sont pas enregistrées. Elles sont encore sur cette page : gardez-la ouverte."
+  "documents.unsaved": "Vos dernières modifications ne sont pas enregistrées. Elles sont encore sur cette page : gardez-la ouverte.",
+  "documents.lately": "Récemment",
+  "documents.lists": "Listes",
+  "documents.layout": "Mise en page",
+  "documents.drawn": "Graphiques et diagrammes",
+  "documents.fromFile": "Partir d’un fichier",
+  "documents.draft": "Rédige {what} dans ce document.",
+  "documents.example": "un menu pour la semaine"
 }

@@ -104,5 +104,12 @@
   "documents.ask": "{name}ን ጠይቅ",
   "documents.saved": "ተቀምጧል",
   "documents.saving": "በማስቀመጥ ላይ…",
-  "documents.unsaved": "የመጨረሻ ለውጦችዎ አልተቀመጡም። አሁንም በዚህ ገጽ ላይ አሉ፦ ገጹን ክፍት አድርገው ይተዉት።"
+  "documents.unsaved": "የመጨረሻ ለውጦችዎ አልተቀመጡም። አሁንም በዚህ ገጽ ላይ አሉ፦ ገጹን ክፍት አድርገው ይተዉት።",
+  "documents.lately": "በቅርቡ የተጠቀሙባቸው",
+  "documents.lists": "ዝርዝሮች",
+  "documents.layout": "አቀማመጥ",
+  "documents.drawn": "ገበታዎችና ሥዕላዊ መግለጫዎች",
+  "documents.fromFile": "ከፋይል ይጀምሩ",
+  "documents.draft": "በዚህ ሰነድ ውስጥ {what} ጻፍልኝ።",
+  "documents.example": "የሳምንቱን የምግብ ዕቅድ"
 }

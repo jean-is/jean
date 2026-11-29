@@ -102,5 +102,12 @@
   "documents.ask": "ถาม {name}",
   "documents.saved": "บันทึกแล้ว",
   "documents.saving": "กำลังบันทึก…",
-  "documents.unsaved": "การแก้ไขล่าสุดของคุณยังไม่ได้บันทึก และยังอยู่ในหน้านี้ โปรดเปิดหน้านี้ค้างไว้"
+  "documents.unsaved": "การแก้ไขล่าสุดของคุณยังไม่ได้บันทึก และยังอยู่ในหน้านี้ โปรดเปิดหน้านี้ค้างไว้",
+  "documents.lately": "ใช้ล่าสุด",
+  "documents.lists": "รายการ",
+  "documents.layout": "เค้าโครง",
+  "documents.drawn": "แผนภูมิและแผนภาพ",
+  "documents.fromFile": "เริ่มจากไฟล์",
+  "documents.draft": "เขียน{what}ในเอกสารนี้",
+  "documents.example": "แผนมื้ออาหารประจำสัปดาห์"
 }

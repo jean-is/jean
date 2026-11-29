@@ -106,5 +106,12 @@
   "documents.ask": "Pitaj aplikaciju {name}",
   "documents.saved": "Spremljeno",
   "documents.saving": "Spremanje…",
-  "documents.unsaved": "Vaše posljednje promjene nisu spremljene. Još su na ovoj stranici: ostavite je otvorenom."
+  "documents.unsaved": "Vaše posljednje promjene nisu spremljene. Još su na ovoj stranici: ostavite je otvorenom.",
+  "documents.lately": "Nedavno korišteno",
+  "documents.lists": "Popisi",
+  "documents.layout": "Raspored",
+  "documents.drawn": "Grafikoni i dijagrami",
+  "documents.fromFile": "Počni od datoteke",
+  "documents.draft": "Napiši u ovom dokumentu {what}.",
+  "documents.example": "jelovnik za tjedan"
 }

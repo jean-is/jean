@@ -108,5 +108,12 @@
   "documents.ask": "Opýtať sa aplikácie {name}",
   "documents.saved": "Uložené",
   "documents.saving": "Ukladá sa…",
-  "documents.unsaved": "Vaše posledné zmeny nie sú uložené. Stále sú na tejto stránke: nechajte ju otvorenú."
+  "documents.unsaved": "Vaše posledné zmeny nie sú uložené. Stále sú na tejto stránke: nechajte ju otvorenú.",
+  "documents.lately": "Naposledy použité",
+  "documents.lists": "Zoznamy",
+  "documents.layout": "Rozloženie",
+  "documents.drawn": "Grafy a diagramy",
+  "documents.fromFile": "Začať zo súboru",
+  "documents.draft": "Napíš do tohto dokumentu {what}.",
+  "documents.example": "jedálny lístok na týždeň"
 }

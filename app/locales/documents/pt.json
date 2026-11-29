@@ -106,5 +106,12 @@
   "documents.ask": "Perguntar a {name}",
   "documents.saved": "Guardado",
   "documents.saving": "A guardar…",
-  "documents.unsaved": "As tuas últimas alterações não estão guardadas. Continuam nesta página: mantém-na aberta."
+  "documents.unsaved": "As tuas últimas alterações não estão guardadas. Continuam nesta página: mantém-na aberta.",
+  "documents.lately": "Recentes",
+  "documents.lists": "Listas",
+  "documents.layout": "Disposição",
+  "documents.drawn": "Gráficos e diagramas",
+  "documents.fromFile": "Começar com um ficheiro",
+  "documents.draft": "Escreve {what} neste documento.",
+  "documents.example": "um plano de refeições para a semana"
 }

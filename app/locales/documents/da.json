@@ -104,5 +104,12 @@
   "documents.ask": "Spørg {name}",
   "documents.saved": "Gemt",
   "documents.saving": "Gemmer…",
-  "documents.unsaved": "Dine seneste ændringer er ikke gemt. De er stadig på denne side: lad den være åben."
+  "documents.unsaved": "Dine seneste ændringer er ikke gemt. De er stadig på denne side: lad den være åben.",
+  "documents.lately": "Senest brugt",
+  "documents.lists": "Lister",
+  "documents.layout": "Layout",
+  "documents.drawn": "Diagrammer og grafer",
+  "documents.fromFile": "Start fra en fil",
+  "documents.draft": "Skriv {what} i dette dokument.",
+  "documents.example": "en madplan for ugen"
 }

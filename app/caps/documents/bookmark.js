@@ -4,7 +4,7 @@
 // titled once from the page when its site lets other sites read it, never as the document opens.
 import { Plugin, PluginKey, Decoration, DecorationSet } from '#prosemirror'
 import { schema } from './markdown.js'
-import { el } from './ui.js'
+import { el } from '../../ui/dom.js'
 
 /** Where the line asking for an address starts, while it asks. */
 export const askKey = /** @type {PluginKey<number | null>} */ (new PluginKey('bookmark'))

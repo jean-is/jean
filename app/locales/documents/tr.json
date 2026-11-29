@@ -104,5 +104,12 @@
   "documents.ask": "{name} uygulamasına sor",
   "documents.saved": "Kaydedildi",
   "documents.saving": "Kaydediliyor…",
-  "documents.unsaved": "Son değişiklikleriniz kaydedilmedi. Hâlâ bu sayfadalar: sayfayı açık tutun."
+  "documents.unsaved": "Son değişiklikleriniz kaydedilmedi. Hâlâ bu sayfadalar: sayfayı açık tutun.",
+  "documents.lately": "Son kullanılanlar",
+  "documents.lists": "Listeler",
+  "documents.layout": "Düzen",
+  "documents.drawn": "Grafikler ve diyagramlar",
+  "documents.fromFile": "Bir dosyadan başla",
+  "documents.draft": "Bu belgeye {what} yaz.",
+  "documents.example": "haftalık bir yemek planı"
 }

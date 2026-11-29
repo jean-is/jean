@@ -5,7 +5,7 @@
 // until it is accepted; what is left to decide is kept beside it (documents.js).
 import { Plugin, PluginKey, Selection, Decoration, DecorationSet, DOMSerializer, Fragment, Mark, closeHistory } from '#prosemirror'
 import { namesRows } from '../../ui/markdown.js'
-import { el, RTL, langOf } from './ui.js'
+import { el, RTL, langOf } from '../../ui/dom.js'
 import { steps } from '../../ui/merge.js'
 
 /** @import { PMNode, EditorState, EditorView, Change, State, Form, Drawn } from './types.js' */

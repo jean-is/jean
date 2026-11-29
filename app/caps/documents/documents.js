@@ -182,7 +182,7 @@ const notes = (records) => {
   const kept = pointed?.text && pointed.task === app.current.peek()?.path ? [noteRecord(pointed.text, { kind: 'passage', uri: pointed.uri })] : []
   pointed = null
   return [...kept, ...[...open.values()].flatMap((one) => {
-    const text = `The document ${one.name} (${one.path}) is open beside the conversation. It reads:\n\n${one.body}${one.context ? `\n\n${one.context}` : ''}`, place = one.context ? '' : heads.peek()[one.path]?.place
+    const text = `The document ${one.name} (${one.path}) is open beside the conversation. It reads:\n\n${one.body}${one.context ? `\n\n${one.context}` : ''}`, place = one.context || !one.body.trim() ? '' : heads.peek()[one.path]?.place
     return [...(said('document', one.path) === text ? [] : [noteRecord(text, { kind: 'document', uri: one.path })]), ...(place && said('place', one.path) !== place ? [noteRecord(place, { kind: 'place', uri: one.path })] : [])]
   })]
 }

@@ -102,5 +102,12 @@
   "documents.ask": "Jụọ {name}",
   "documents.saved": "Echekwala ya",
   "documents.saving": "Ana echekwa…",
-  "documents.unsaved": "Echekwabeghị mgbanwe ikpeazụ gị. Ha ka dị na peeji a: hapụ ya ka ọ ghere oghe."
+  "documents.unsaved": "Echekwabeghị mgbanwe ikpeazụ gị. Ha ka dị na peeji a: hapụ ya ka ọ ghere oghe.",
+  "documents.lately": "Ndị kacha ọhụrụ",
+  "documents.lists": "Ndepụta",
+  "documents.layout": "Nhazi",
+  "documents.drawn": "Chaatị na eserese",
+  "documents.fromFile": "Malite site na faịlụ",
+  "documents.draft": "Dee {what} n’akwụkwọ a.",
+  "documents.example": "atụmatụ nri maka izu"
 }

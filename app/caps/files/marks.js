@@ -10,7 +10,7 @@ import { app, notify, assistantName } from '../../ui/state.js'
 import { t, dir, useStrings } from '../../core/i18n.js'
 import { ulid } from '../../core/ulid.js'
 import { rangeOf } from '../../ui/view.js'
-import { pop, float, free } from '../documents/ui.js'
+import { pop, float, free } from '../../ui/dom.js'
 import { point } from './files.js'
 
 await useStrings('files')

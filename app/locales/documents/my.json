@@ -102,5 +102,12 @@
   "documents.ask": "{name} ကို မေး",
   "documents.saved": "သိမ်းပြီး",
   "documents.saving": "သိမ်းနေသည်…",
-  "documents.unsaved": "သင့်နောက်ဆုံး ပြင်ဆင်ချက်များ မသိမ်းရသေးပါ။ ဤစာမျက်နှာတွင် ရှိနေဆဲဖြစ်သည်: ဖွင့်ထားပါ။"
+  "documents.unsaved": "သင့်နောက်ဆုံး ပြင်ဆင်ချက်များ မသိမ်းရသေးပါ။ ဤစာမျက်နှာတွင် ရှိနေဆဲဖြစ်သည်: ဖွင့်ထားပါ။",
+  "documents.lately": "မကြာသေးမီက သုံးခဲ့သည်များ",
+  "documents.lists": "စာရင်းများ",
+  "documents.layout": "အပြင်အဆင်",
+  "documents.drawn": "ဂရပ်နှင့် ပုံများ",
+  "documents.fromFile": "ဖိုင်တစ်ခုမှ စတင်ရန်",
+  "documents.draft": "ဤစာရွက်စာတမ်းတွင် {what} ရေးပေးပါ။",
+  "documents.example": "တစ်ပတ်စာ အစားအစာ အစီအစဉ်"
 }

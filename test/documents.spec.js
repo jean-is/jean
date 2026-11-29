@@ -269,6 +269,34 @@ test.describe('asking from the page', () => {
     expect((await notes(page)).filter((note) => note.startsWith('passage:'))).toEqual(['passage: Selected in Team offsite: plan for the week:\n\n**three files**'])
     expect(await notes(page)).toEqual([])
   })
+
+  test('a document with nothing under its title offers a start: what "/" adds, Ask, which puts a request in the box, its example selected, and a file\'s text; gone at the first letter', async ({ page }) => {
+    await start(page, { markdown: '' })
+    const starts = page.locator('#doc + .doc-starts')
+    await expect(starts.locator('p')).toHaveText('Type / to add a list, a table, a chart…')
+    await expect(starts.getByRole('button')).toHaveText(['Ask Jean', 'Start from a file'])
+    // A title typed leaves them there, under the empty line, the words about "/" said once.
+    await page.locator('#doc').click()
+    await page.keyboard.type('Dinner')
+    await page.keyboard.press('Enter')
+    await expect(starts).toBeVisible()
+    expect(await page.locator('#doc > p').evaluate((line) => getComputedStyle(line, '::before').content)).toBe('none')
+    await starts.getByRole('button', { name: 'Ask Jean' }).click()
+    await expect(page.locator('#prompt')).toBeFocused()
+    await expect(page.locator('#prompt')).toHaveValue('Write a meal plan for the week in this document.')
+    expect(await page.locator('#prompt').evaluate((/** @type {HTMLTextAreaElement} */ box) => box.value.slice(box.selectionStart, box.selectionEnd))).toBe('a meal plan for the week')
+    // A file's text, its own head left out, under the title typed when it has none.
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), starts.getByRole('button', { name: 'Start from a file' }).click()])
+    await chooser.setFiles({ name: 'plan.md', mimeType: 'text/markdown', buffer: Buffer.from('---\nname: plan\n---\nMonday: soup\n\n- Tuesday: rice\n') })
+    await expect.poll(() => markdownOf(page)).toBe('# Dinner\n\nMonday: soup\n\n- Tuesday: rice\n')
+    await expect(starts).toBeHidden()
+    // Emptied, it offers them again; Jean's changes shown, it doesn't.
+    await page.evaluate(() => { const { view } = /** @type {any} */ (globalThis).editor; view.dispatch(view.state.tr.delete(view.state.doc.firstChild.nodeSize, view.state.doc.content.size)) })
+    await expect(starts).toBeVisible()
+    await suggest(page, '# Dinner\n\nMonday: soup\n')
+    await expect(starts).toBeHidden()
+    expect(await problems(page)).toEqual([])
+  })
 })
 
 test.describe('Markdown', () => {
@@ -1810,6 +1838,40 @@ test.describe('the slash menu', () => {
     // Its right edge under the slash, where the line starts.
     expect(Math.abs(box.x + box.width - (line.x + line.width))).toBeLessThan(24)
   })
+
+  test('its rows sit under their groups\' headings, each a group a screen reader names, those chosen last first, kept on this device; typing narrows across them all', async ({ page }) => {
+    await start(page, { markdown: '# Notes\n\nA line.\n' })
+    const menu = page.getByRole('listbox', { name: 'Turn into' })
+    const open = async () => { await caretAt(page, 'A line.', 7); await page.keyboard.press('Enter'); await page.keyboard.type('/'); await expect(menu).toBeVisible() }
+    const groups = () => menu.getByRole('group').evaluateAll((all) => all.map((group) => `${group.getAttribute('aria-label')}: ${group.querySelector('.slash-heading')?.textContent} ${group.querySelectorAll('[role=option]').length}`))
+    await open()
+    expect(await groups()).toEqual(['Text: Text 7', 'Lists: Lists 3', 'Layout: Layout 7', 'Charts and diagrams: Charts and diagrams 13'])
+    // Asking comes first, under no heading; then Text's own rows, a quote and code with them.
+    await expect(menu.locator(':scope > [role=option]')).toHaveText(['Ask Jean'])
+    await expect(menu.getByRole('group', { name: 'Text' }).getByRole('option')).toHaveText(['¶Text', 'H1Heading 1', 'H2Heading 2', 'H3Heading 3', '❝Quote', '💡Callout', '‹›Code'])
+    // Typed, the list is one again, in the same order.
+    await page.keyboard.type('list')
+    await expect(menu.getByRole('group')).toHaveCount(0)
+    await expect(menu.getByRole('option')).toHaveText(['•Bulleted list', '1.Numbered list', '☐To-do list'])
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#doc .task-box')).toHaveCount(1)
+    await page.keyboard.type('milk')
+    await open()
+    // In a list's item, what it can become: the one chosen last first, which the arrows reach after Ask and the status says.
+    expect((await groups())[0]).toBe('Last used: Last used 1')
+    await expect(menu.getByRole('group', { name: 'Last used' }).getByRole('option')).toHaveText(['☐To-do list'])
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('#doc')).toHaveAttribute('aria-activedescendant', 'slash-1')
+    await expect(page.locator('#slash-1')).toHaveText('☐To-do list')
+    await page.keyboard.press('Escape')
+    // Three at most, the latest first, never Ask; in the device's own storage, nothing of it in the file.
+    for (const typed of ['quote', 'divider', 'heading 2']) { await open(); await page.keyboard.type(typed); await page.keyboard.press('Enter') }
+    expect(await page.evaluate(async () => localStorage.getItem((await import('/ui/opfs.js')).mine('app.slash')))).toBe('heading2\ndivider\nquote')
+    expect(await markdownOf(page)).not.toMatch(/slash|lately/)
+    expect(await problems(page)).toEqual([])
+  })
 })
 
 test.describe('the bubble over a selection', () => {
@@ -1961,6 +2023,51 @@ test.describe('the bubble over a selection', () => {
     await expect(italic).toBeFocused()
     await page.keyboard.press('Enter')
     expect(await markdownOf(page)).toBe('مرحبا *بالعالم*، هذا Jean يكتب.\n')
+  })
+
+  test('with the caret in a link, it shows that link: its address, which opens it, what changes it and what removes it; typing puts it away, ⌘K changes the address', async ({ page }) => {
+    await start(page, { markdown: '# Trip\n\nSee [the hotel’s **own** site](https://example.org/hotel) before Friday, then write to [Ana](mailto:ana@example.org).\n\nA plain line.\n' })
+    const bar = page.getByRole('toolbar', { name: 'Link' })
+    await caretAt(page, 'own', 1)
+    await expect(bar).toBeVisible()
+    // The whole link, its bold part too; under its line, off what is being read.
+    const address = bar.getByRole('link')
+    await expect(address).toHaveText('example.org/hotel')
+    await expect(address).toHaveAttribute('href', 'https://example.org/hotel')
+    await expect(address).toHaveAttribute('target', '_blank')
+    await expect(address).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(bar.getByRole('button')).toHaveCount(2)
+    expect((await bar.boundingBox())?.y).toBeGreaterThan((await page.locator('#doc a').first().boundingBox())?.y ?? 0)
+    // From the keyboard: Alt+F10 goes in, the arrows along its three stops, Shift+Tab back (Escape first puts away a button's tip, when one shows).
+    await page.keyboard.press('Alt+F10')
+    await expect(address).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(bar.getByRole('button', { name: 'Link', exact: true })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(bar.getByRole('button', { name: 'Remove link' })).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.locator('#doc')).toBeFocused()
+    // Typing puts it away until the caret is put somewhere again.
+    await page.keyboard.type('x')
+    await expect(bar).toBeHidden()
+    await page.keyboard.press('ArrowLeft')
+    await expect(bar).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.locator('.bubble-address')).toHaveValue('https://example.org/hotel')
+    await page.locator('.bubble-address').fill('example.org/inn')
+    await page.keyboard.press('Enter')
+    expect(await markdownOf(page)).toContain('[the hotel’s **oxwn** site](https://example.org/inn) before')
+    await expect(page.locator('#doc')).toBeFocused()
+    // An e-mail address, without its scheme; removed, its words stay.
+    await caretAt(page, 'Ana', 1)
+    await expect(address).toHaveText('ana@example.org')
+    await bar.getByRole('button', { name: 'Remove link' }).click()
+    expect(await markdownOf(page)).toContain('then write to Ana.')
+    await expect(bar).toBeHidden()
+    // No link under the caret, nothing shows.
+    await caretAt(page, 'A plain line', 3)
+    await expect(page.locator('.bubble')).toBeHidden()
+    expect(await problems(page)).toEqual([])
   })
 })
 
