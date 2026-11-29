@@ -151,6 +151,7 @@
   "tables.time": "เวลา",
   "tables.list": "รายการ",
   "tables.timeline": "ไทม์ไลน์",
+  "tables.summary": "สรุป",
   "tables.of": "{shown} จาก {count}",
   "tables.ask": "ถาม {name}",
   "tables.askFill": "ขอให้ {name} กรอกให้",

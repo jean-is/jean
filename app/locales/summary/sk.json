@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Riadky",
+  "summary.total": "Spolu",
+  "summary.sum": "{column} (súčet)",
+  "summary.average": "{column} (priemer)",
+  "summary.min": "{column} (najmenšie)",
+  "summary.max": "{column} (najväčšie)"
+}

@@ -155,6 +155,7 @@
   "tables.time": "وخت",
   "tables.list": "لېست",
   "tables.timeline": "مهال کرښه",
+  "tables.summary": "لنډیز",
   "tables.of": "{shown} له {count}",
   "tables.ask": "له {name} پوښتل",
   "tables.askFill": "له {name} وغواړئ چې ډک یې کړي",

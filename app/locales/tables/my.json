@@ -151,6 +151,7 @@
   "tables.time": "အချိန်",
   "tables.list": "စာရင်း",
   "tables.timeline": "အချိန်လိုင်း",
+  "tables.summary": "အနှစ်ချုပ်",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name} ကို မေး",
   "tables.askFill": "ဖြည့်ရန် {name} ကို မေး",

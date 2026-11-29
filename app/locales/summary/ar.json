@@ -1,0 +1,8 @@
+{
+  "summary.rows": "الصفوف",
+  "summary.total": "الإجمالي",
+  "summary.sum": "{column} (المجموع)",
+  "summary.average": "{column} (المتوسط)",
+  "summary.min": "{column} (الأصغر)",
+  "summary.max": "{column} (الأكبر)"
+}

@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rader",
+  "summary.total": "Totalt",
+  "summary.sum": "{column} (summa)",
+  "summary.average": "{column} (medelvärde)",
+  "summary.min": "{column} (minsta)",
+  "summary.max": "{column} (största)"
+}

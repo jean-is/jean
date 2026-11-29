@@ -1,0 +1,8 @@
+{
+  "summary.rows": "पंक्तियाँ",
+  "summary.total": "कुल",
+  "summary.sum": "{column} (योग)",
+  "summary.average": "{column} (औसत)",
+  "summary.min": "{column} (न्यूनतम)",
+  "summary.max": "{column} (अधिकतम)"
+}

@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Γραμμές",
+  "summary.total": "Σύνολο",
+  "summary.sum": "{column} (άθροισμα)",
+  "summary.average": "{column} (μέσος όρος)",
+  "summary.min": "{column} (ελάχιστο)",
+  "summary.max": "{column} (μέγιστο)"
+}

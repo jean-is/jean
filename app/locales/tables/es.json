@@ -159,6 +159,7 @@
   "tables.time": "Hora",
   "tables.list": "Lista",
   "tables.timeline": "Cronología",
+  "tables.summary": "Resumen",
   "tables.of": "{shown} de {count}",
   "tables.ask": "Preguntar a {name}",
   "tables.askFill": "Pedir a {name} que la rellene",

@@ -24,8 +24,8 @@ import { streamChat } from '../app/core/llm.js'
 import { createTable, folderOf } from '../app/caps/tables/table.js'
 import { fold } from '../app/caps/tables/changes.js'
 import { query } from '../app/caps/tables/query.js'
-import { tableCreate, tableView, LINE, TABLE_ROWS, TABLE_CHANGE } from '../app/caps/tables/tool.js'
-import { viewFrom } from '../app/caps/views/views.js'
+import { tableCreate, LINE, TABLE_ROWS, TABLE_CHANGE } from '../app/caps/tables/tool.js'
+import { viewFrom, tableView } from '../app/caps/views/views.js'
 
 /** @import { Table } from '../app/caps/tables/table.js' */
 /** @import { Row } from '../app/caps/tables/changes.js' */

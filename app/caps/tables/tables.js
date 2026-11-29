@@ -31,7 +31,8 @@ import { createTable, readTable, folderOf, propertyOf, checkCell, grown, reshape
 import { stringifyChanges, stamp, fold, undo, reading, marked, inverse } from './changes.js'
 import { query, ordered, valueOf, filterOf, total } from './query.js'
 import { exportTable, namesOf, rowNamed, said, digitsOf, amount, calcOf } from './export.js'
-import { tableCreate, tableView, LINE, TABLE_ROWS, TABLE_CHANGE } from './tool.js'
+import { tableCreate, LINE, TABLE_ROWS, TABLE_CHANGE } from './tool.js'
+import { tableView, viewFrom, summing } from '../views/views.js'
 
 await Promise.all([useStrings('tables'), styleSheet(new URL('tables.css', import.meta.url))])
 
@@ -515,7 +516,7 @@ const createTool = {
     refuse(ctx)
     const id = ulid(), one = await made(createTable(await placed(args, id), { id, author: 'jean', at: new Date().toISOString() }))
     if (here(ctx)) await open(one)
-    return `Made ${one.table.name}, at ${one.folder}, open beside the conversation, with no rows yet: add them with table_change. Its columns: ${columnsOf(one)}.${(await import('../views/views.js')).summing(one.table)}`
+    return `Made ${one.table.name}, at ${one.folder}, open beside the conversation, with no rows yet: add them with table_change. Its columns: ${columnsOf(one)}.${summing(one.table)}`
   },
 }
 
@@ -578,7 +579,7 @@ const viewTool = {
   // once where its task is on screen, for them to keep or not. Nothing of the collection changes.
   run: async (args, ctx) => {
     refuse(ctx)
-    const one = await named(args?.table), view = (await import('../views/views.js')).viewFrom(one.table, args), mine = yoursOf(one)
+    const one = await named(args?.table), view = viewFrom(one.table, args), mine = yoursOf(one)
     await reads.get(mine)
     // Proposed again under a name, it takes the place of the one proposed before.
     const id = Object.keys(mine.peek()).find((key) => mine.peek()[key].name === view.name) ?? `p${ulid()}`

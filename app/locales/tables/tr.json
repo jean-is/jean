@@ -155,6 +155,7 @@
   "tables.time": "Saat",
   "tables.list": "Liste",
   "tables.timeline": "Zaman çizelgesi",
+  "tables.summary": "Özet",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name} uygulamasına sor",
   "tables.askFill": "{name} uygulamasından doldurmasını iste",

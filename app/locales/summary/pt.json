@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Linhas",
+  "summary.total": "Total",
+  "summary.sum": "{column} (soma)",
+  "summary.average": "{column} (média)",
+  "summary.min": "{column} (mínimo)",
+  "summary.max": "{column} (máximo)"
+}

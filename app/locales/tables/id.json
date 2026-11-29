@@ -151,6 +151,7 @@
   "tables.time": "Waktu",
   "tables.list": "Daftar",
   "tables.timeline": "Linimasa",
+  "tables.summary": "Ringkasan",
   "tables.of": "{shown} dari {count}",
   "tables.ask": "Tanya {name}",
   "tables.askFill": "Minta {name} mengisinya",

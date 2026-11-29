@@ -1,0 +1,8 @@
+{
+  "summary.rows": "ओळी",
+  "summary.total": "एकूण",
+  "summary.sum": "{column} (बेरीज)",
+  "summary.average": "{column} (सरासरी)",
+  "summary.min": "{column} (किमान)",
+  "summary.max": "{column} (कमाल)"
+}

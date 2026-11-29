@@ -1,0 +1,8 @@
+{
+  "summary.rows": "행 수",
+  "summary.total": "합계",
+  "summary.sum": "{column} (합계)",
+  "summary.average": "{column} (평균)",
+  "summary.min": "{column} (최솟값)",
+  "summary.max": "{column} (최댓값)"
+}

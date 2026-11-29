@@ -155,6 +155,7 @@
   "tables.time": "Aika",
   "tables.list": "Luettelo",
   "tables.timeline": "Aikajana",
+  "tables.summary": "Yhteenveto",
   "tables.of": "{shown}/{count}",
   "tables.ask": "Kysy: {name}",
   "tables.askFill": "Pyydä täyttämään: {name}",

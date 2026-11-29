@@ -159,6 +159,7 @@
   "tables.time": "שעה",
   "tables.list": "רשימה",
   "tables.timeline": "ציר זמן",
+  "tables.summary": "סיכום",
   "tables.of": "{shown} מתוך {count}",
   "tables.ask": "לשאול את {name}",
   "tables.askFill": "לבקש מ־{name} למלא אותה",

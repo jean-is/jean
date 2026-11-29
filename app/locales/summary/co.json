@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Linee",
+  "summary.total": "Tutale",
+  "summary.sum": "{column} (somma)",
+  "summary.average": "{column} (media)",
+  "summary.min": "{column} (u più chjucu)",
+  "summary.max": "{column} (u più grande)"
+}

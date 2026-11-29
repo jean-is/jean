@@ -1,0 +1,8 @@
+{
+  "summary.rows": "แถว",
+  "summary.total": "รวม",
+  "summary.sum": "{column} (ผลรวม)",
+  "summary.average": "{column} (ค่าเฉลี่ย)",
+  "summary.min": "{column} (ค่าน้อยที่สุด)",
+  "summary.max": "{column} (ค่ามากที่สุด)"
+}

@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: MIT */
+/* A collection's Summary (./summary.js): its table of groups across the pane, then its chart, shorter than an answer's so that both show, padded as the other layouts are, figures at the end of
+   their cells in even digits, the whole in bold under a line; where the pane is too narrow for its columns, the table scrolls sideways in its box. */
+.summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.5rem var(--pane-inset, 0) var(--pane-inset, 0.75rem); }
+.summary-scroll { overflow-x: auto; } .summary app-chart .chart { block-size: clamp(11rem, 30vw, 15rem); }
+.summary-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.summary-table :is(th, td) { padding: 0.45rem 0.6rem; border-block-end: 1px solid var(--line); text-align: end; white-space: nowrap; }
+.summary-table :is(th:first-child) { text-align: start; white-space: normal; font-weight: 400; }
+.summary-table thead th { color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; }
+.summary-table thead th:first-child { font-weight: 600; }
+.summary-table tfoot :is(th, td) { border-block-start: 2px solid var(--line-strong); border-block-end: 0; font-weight: 600; }
+.summary-table tfoot th:first-child { font-weight: 600; }

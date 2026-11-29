@@ -155,6 +155,7 @@
   "tables.time": "Isikhathi",
   "tables.list": "Uhlu",
   "tables.timeline": "Umugqa wesikhathi",
+  "tables.summary": "Isifinyezo",
   "tables.of": "{shown} / {count}",
   "tables.ask": "Buza umsizi {name}",
   "tables.askFill": "Cela umsizi {name} akugcwalise",

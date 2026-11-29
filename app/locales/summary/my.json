@@ -1,0 +1,8 @@
+{
+  "summary.rows": "အတန်း",
+  "summary.total": "စုစုပေါင်း",
+  "summary.sum": "{column} (ပေါင်းလဒ်)",
+  "summary.average": "{column} (ပျမ်းမျှ)",
+  "summary.min": "{column} (အငယ်ဆုံး)",
+  "summary.max": "{column} (အကြီးဆုံး)"
+}

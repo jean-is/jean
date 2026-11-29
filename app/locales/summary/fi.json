@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rivit",
+  "summary.total": "Yhteensä",
+  "summary.sum": "{column} (summa)",
+  "summary.average": "{column} (keskiarvo)",
+  "summary.min": "{column} (pienin)",
+  "summary.max": "{column} (suurin)"
+}

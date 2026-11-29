@@ -155,6 +155,7 @@
   "tables.time": "समय",
   "tables.list": "सूची",
   "tables.timeline": "समयरेखा",
+  "tables.summary": "सारांश",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name} से पूछें",
   "tables.askFill": "{name} से इसे भरने को कहें",

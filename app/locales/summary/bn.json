@@ -1,0 +1,8 @@
+{
+  "summary.rows": "সারি",
+  "summary.total": "মোট",
+  "summary.sum": "{column} (যোগফল)",
+  "summary.average": "{column} (গড়)",
+  "summary.min": "{column} (সবচেয়ে কম)",
+  "summary.max": "{column} (সবচেয়ে বেশি)"
+}

@@ -4,8 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { viewFrom, summing } from '../app/caps/views/views.js'
-import { tableView } from '../app/caps/tables/tool.js'
+import { viewFrom, summing, tableView } from '../app/caps/views/views.js'
 import { reshape, keptViews, tableProblems } from '../app/caps/tables/table.js'
 import { fixture, score } from '../scripts/views.js'
 
@@ -24,6 +23,10 @@ test('viewFrom: a view from what a brain sends, its columns by name in any case 
   // A table grouped sums each group up: the numbers it shows, not those it hides; a board doesn't.
   assert.deepEqual(viewFrom(table, { name: 'By stage', group: 'Stage' }), { name: 'By stage', type: 'table', group: 'stage', calculate: { price: 'sum' } })
   assert.deepEqual(viewFrom(table, { name: 'By stage', show: 'board', group: 'Stage' }).calculate, undefined)
+  // A summary groups by the column asked for, else the first of choices, steps, people or boxes, else a date; it sums its groups up too.
+  assert.deepEqual(viewFrom(table, { name: 'Sums', show: 'summary', group: 'Who' }), { name: 'Sums', type: 'summary', group: 'who', calculate: { price: 'sum' } })
+  assert.deepEqual(viewFrom(table, { name: 'Sums', show: 'Summary' }), { name: 'Sums', type: 'summary', group: 'stage', calculate: { price: 'sum' } })
+  assert.equal(viewFrom(reshape(reshape(table, { remove: 'stage' }, '2026-11-29T10:00:00.000Z'), { remove: 'who' }, '2026-11-29T10:00:00.000Z'), { name: 'By month', show: 'summary' }).group, 'day')
   // Whoever looks, a cell empty, a box, a choice among several.
   assert.deepEqual(viewFrom(table, { name: 'Mine', filter: [{ property: 'Who', op: 'is', value: '@Me' }, { property: 'Day', op: 'is-not-empty' }] }).filter,
     { and: [{ property: 'who', op: 'is', value: { me: true } }, { property: 'day', op: 'is-not-empty' }] })
@@ -47,7 +50,8 @@ test('viewFrom refuses, in words a brain reads: no name, a column the table hasn
   refused({}, /Give the view a name/)
   refused({ name: 'A', filter: [{ property: 'Cost', op: 'is', value: 1 }] }, /no column "Cost": its columns are Place, Stage, Price, Who, Day, Photo/)
   refused({ name: 'A', filter: [{ property: 'Price', op: 'near', value: 1 }] }, /"near" isn't a way to compare: use is, is-not/)
-  refused({ name: 'A', show: 'chart' }, /"chart" isn't a way to show a table: use table, list, board, gallery, calendar, timeline\./)
+  refused({ name: 'A', show: 'chart' }, /"chart" isn't a way to show a table: use table, list, board, gallery, calendar, timeline, summary\./)
+  refused({ name: 'A', show: 'summary' }, /A summary groups rows by a column of choices, steps, people, boxes or dates: this table has none/, reshape(reshape(reshape(table, { remove: 'stage' }, '2026-11-17T10:00:00.000Z'), { remove: 'who' }, '2026-11-17T10:00:00.000Z'), { remove: 'day' }, '2026-11-17T10:00:00.000Z'))
   refused({ name: 'A', filter: [{ property: 'Stage', op: 'is', value: 'Sold' }] }, /no choice "Sold": its choices are To visit, Visited, Offer made/)
   refused({ name: 'A', filter: [{ property: 'Price', op: 'is', value: 'cheap' }] }, /holds numbers/)
   refused({ name: 'A', filter: [{ property: 'Day', op: 'before', value: 'December' }] }, /holds dates: compare it with one written as 2026-10-21/)
@@ -64,7 +68,7 @@ test('viewFrom refuses, in words a brain reads: no name, a column the table hasn
 
 test('summing: what table_create\'s result adds, views that sum a table up as tabs, by the columns its rows can be grouped by; none for a table with none', async () => {
   const set = await read('en'), { table } = fixture(set.tables.visits, 1)
-  assert.equal(summing(table), ' Once its rows are in, propose with table_view one or two views that sum it up, each grouped by one of Stage, Who, Day: the user sees each as a tab over the rows.')
+  assert.equal(summing(table), ' Once its rows are in, propose with table_view one or two summaries of it (show: summary), each grouped by one of Stage, Who, Day: the user sees each as a tab over the rows.')
   assert.equal(summing({ ...table, properties: table.properties.filter((property) => /^(text|number)$/.test(property.type)) }), '')
 })
 

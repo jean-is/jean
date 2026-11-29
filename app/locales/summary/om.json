@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Toorota",
+  "summary.total": "Waliigala",
+  "summary.sum": "{column} (ida'ama)",
+  "summary.average": "{column} (giddugaleessa)",
+  "summary.min": "{column} (kan xiqqaa)",
+  "summary.max": "{column} (kan guddaa)"
+}

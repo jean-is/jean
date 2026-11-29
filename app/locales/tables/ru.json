@@ -163,6 +163,7 @@
   "tables.time": "Время",
   "tables.list": "Список",
   "tables.timeline": "Хронология",
+  "tables.summary": "Сводка",
   "tables.of": "{shown} из {count}",
   "tables.ask": "Спросить {name}",
   "tables.askFill": "Попросить {name} заполнить",

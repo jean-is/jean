@@ -159,6 +159,7 @@
   "tables.time": "Hora",
   "tables.list": "Index",
   "tables.timeline": "Linea temporis",
+  "tables.summary": "Summarium",
   "tables.of": "{shown} ex {count}",
   "tables.ask": "Roga: {name}",
   "tables.askFill": "{name} id compleat",

@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Safu",
+  "summary.total": "Jumla kuu",
+  "summary.sum": "{column} (jumla)",
+  "summary.average": "{column} (wastani)",
+  "summary.min": "{column} (ndogo zaidi)",
+  "summary.max": "{column} (kubwa zaidi)"
+}

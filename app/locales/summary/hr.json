@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Redci",
+  "summary.total": "Ukupno",
+  "summary.sum": "{column} (zbroj)",
+  "summary.average": "{column} (prosjek)",
+  "summary.min": "{column} (najmanje)",
+  "summary.max": "{column} (najveće)"
+}

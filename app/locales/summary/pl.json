@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Wiersze",
+  "summary.total": "Razem",
+  "summary.sum": "{column} (suma)",
+  "summary.average": "{column} (średnia)",
+  "summary.min": "{column} (najmniejsza)",
+  "summary.max": "{column} (największa)"
+}

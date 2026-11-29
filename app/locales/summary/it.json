@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Righe",
+  "summary.total": "Totale",
+  "summary.sum": "{column} (somma)",
+  "summary.average": "{column} (media)",
+  "summary.min": "{column} (minimo)",
+  "summary.max": "{column} (massimo)"
+}

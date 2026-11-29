@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rows",
+  "summary.total": "Total",
+  "summary.sum": "{column} (sum)",
+  "summary.average": "{column} (average)",
+  "summary.min": "{column} (smallest)",
+  "summary.max": "{column} (largest)"
+}

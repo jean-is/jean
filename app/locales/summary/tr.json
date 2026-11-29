@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Satırlar",
+  "summary.total": "Toplam",
+  "summary.sum": "{column} (toplam)",
+  "summary.average": "{column} (ortalama)",
+  "summary.min": "{column} (en küçük)",
+  "summary.max": "{column} (en büyük)"
+}

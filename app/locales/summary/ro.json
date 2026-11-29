@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rânduri",
+  "summary.total": "Total",
+  "summary.sum": "{column} (sumă)",
+  "summary.average": "{column} (medie)",
+  "summary.min": "{column} (minim)",
+  "summary.max": "{column} (maxim)"
+}

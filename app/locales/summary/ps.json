@@ -1,0 +1,8 @@
+{
+  "summary.rows": "قطارونه",
+  "summary.total": "ټول",
+  "summary.sum": "{column} (ټولټال)",
+  "summary.average": "{column} (اوسط)",
+  "summary.min": "{column} (تر ټولو کوچنی)",
+  "summary.max": "{column} (تر ټولو لوی)"
+}

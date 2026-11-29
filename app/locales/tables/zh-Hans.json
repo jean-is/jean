@@ -151,6 +151,7 @@
   "tables.time": "时间",
   "tables.list": "列表",
   "tables.timeline": "时间线",
+  "tables.summary": "汇总",
   "tables.of": "{shown} / {count}",
   "tables.ask": "问 {name}",
   "tables.askFill": "让 {name} 填写",

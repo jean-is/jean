@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Ahịrị",
+  "summary.total": "Ngụkọta",
+  "summary.sum": "{column} (mkpokọta)",
+  "summary.average": "{column} (nkezi)",
+  "summary.min": "{column} (nke kacha nta)",
+  "summary.max": "{column} (nke kacha ukwuu)"
+}

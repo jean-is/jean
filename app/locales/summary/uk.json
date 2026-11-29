@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Рядки",
+  "summary.total": "Разом",
+  "summary.sum": "{column} (сума)",
+  "summary.average": "{column} (середнє)",
+  "summary.min": "{column} (найменше)",
+  "summary.max": "{column} (найбільше)"
+}

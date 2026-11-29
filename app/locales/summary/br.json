@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Linennoù",
+  "summary.total": "Hollad",
+  "summary.sum": "{column} (sammad)",
+  "summary.average": "{column} (keitad)",
+  "summary.min": "{column} (bihanañ)",
+  "summary.max": "{column} (brasañ)"
+}

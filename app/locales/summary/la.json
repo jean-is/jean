@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Ordines",
+  "summary.total": "Summa omnium",
+  "summary.sum": "{column} (summa)",
+  "summary.average": "{column} (media)",
+  "summary.min": "{column} (minimum)",
+  "summary.max": "{column} (maximum)"
+}

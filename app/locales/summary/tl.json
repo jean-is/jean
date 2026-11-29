@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Mga row",
+  "summary.total": "Kabuuan",
+  "summary.sum": "{column} (kabuuan)",
+  "summary.average": "{column} (promedyo)",
+  "summary.min": "{column} (pinakamaliit)",
+  "summary.max": "{column} (pinakamalaki)"
+}

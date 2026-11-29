@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Редове",
+  "summary.total": "Общо",
+  "summary.sum": "{column} (сума)",
+  "summary.average": "{column} (средно)",
+  "summary.min": "{column} (най-малко)",
+  "summary.max": "{column} (най-голямо)"
+}

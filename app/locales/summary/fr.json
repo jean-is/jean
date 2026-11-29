@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Lignes",
+  "summary.total": "Total",
+  "summary.sum": "{column} (somme)",
+  "summary.average": "{column} (moyenne)",
+  "summary.min": "{column} (minimum)",
+  "summary.max": "{column} (maximum)"
+}

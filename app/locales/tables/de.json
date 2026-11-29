@@ -155,6 +155,7 @@
   "tables.time": "Uhrzeit",
   "tables.list": "Liste",
   "tables.timeline": "Zeitleiste",
+  "tables.summary": "Übersicht",
   "tables.of": "{shown} von {count}",
   "tables.ask": "{name} fragen",
   "tables.askFill": "Von {name} ausfüllen lassen",

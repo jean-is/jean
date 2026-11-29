@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Sorok",
+  "summary.total": "Összesen",
+  "summary.sum": "{column} (összeg)",
+  "summary.average": "{column} (átlag)",
+  "summary.min": "{column} (legkisebb)",
+  "summary.max": "{column} (legnagyobb)"
+}

@@ -1,0 +1,8 @@
+{
+  "summary.rows": "ਕਤਾਰਾਂ",
+  "summary.total": "ਕੁੱਲ",
+  "summary.sum": "{column} (ਜੋੜ)",
+  "summary.average": "{column} (ਔਸਤ)",
+  "summary.min": "{column} (ਸਭ ਤੋਂ ਛੋਟਾ)",
+  "summary.max": "{column} (ਸਭ ਤੋਂ ਵੱਡਾ)"
+}

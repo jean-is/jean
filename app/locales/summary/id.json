@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Baris",
+  "summary.total": "Total",
+  "summary.sum": "{column} (jumlah)",
+  "summary.average": "{column} (rata-rata)",
+  "summary.min": "{column} (terkecil)",
+  "summary.max": "{column} (terbesar)"
+}

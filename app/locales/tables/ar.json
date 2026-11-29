@@ -171,6 +171,7 @@
   "tables.time": "الوقت",
   "tables.list": "قائمة",
   "tables.timeline": "خط زمني",
+  "tables.summary": "ملخص",
   "tables.of": "{shown} من {count}",
   "tables.ask": "اسأل {name}",
   "tables.askFill": "اطلب من {name} تعبئته",

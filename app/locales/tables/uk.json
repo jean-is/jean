@@ -163,6 +163,7 @@
   "tables.time": "Час",
   "tables.list": "Список",
   "tables.timeline": "Часова шкала",
+  "tables.summary": "Підсумок",
   "tables.of": "{shown} з {count}",
   "tables.ask": "Запитати {name}",
   "tables.askFill": "Попросити {name} заповнити",

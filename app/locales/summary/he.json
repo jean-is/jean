@@ -1,0 +1,8 @@
+{
+  "summary.rows": "שורות",
+  "summary.total": "סה״כ",
+  "summary.sum": "{column} (סכום)",
+  "summary.average": "{column} (ממוצע)",
+  "summary.min": "{column} (הקטן ביותר)",
+  "summary.max": "{column} (הגדול ביותר)"
+}

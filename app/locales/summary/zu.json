@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Imigqa",
+  "summary.total": "Isamba sisonke",
+  "summary.sum": "{column} (isamba)",
+  "summary.average": "{column} (isilinganiso)",
+  "summary.min": "{column} (okuncane kakhulu)",
+  "summary.max": "{column} (okukhulu kakhulu)"
+}

@@ -159,6 +159,7 @@
   "tables.time": "Vrijeme",
   "tables.list": "Popis",
   "tables.timeline": "Vremenska crta",
+  "tables.summary": "Sažetak",
   "tables.of": "{shown} od {count}",
   "tables.ask": "Pitaj aplikaciju {name}",
   "tables.askFill": "Zamoli aplikaciju {name} da ga ispuni",

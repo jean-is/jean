@@ -200,7 +200,7 @@ const typed = (event) => /** @type {HTMLInputElement} */ (event.target).value
 /** The view on show sorted by a column, from A to Z or from Z to A, empty cells last; pressed again, sorted no more. @param {State} state @param {Property} property @param {string} direction */
 const sort = (state, property, direction) => state.arrange?.(({ sort: [was] = [] }) => ({ sort: was?.property === property.id && (was.direction ?? 'ascending') === direction ? undefined : [{ property: property.id, direction: /** @type {'ascending'} */ (direction) }] }))
 /** The ways to show a collection, each by its glyph. */
-const LAID = /** @type {Record<string, unknown>} */ ({ table: icons.table, list: icons.list, board: icons.board, gallery: icons.image, calendar: GLYPHS.date, timeline: icon(svg`<path d="M4.5 6.5h8M9 12h10.5M6.5 17.5h8"/>`, 'flip-rtl') })
+const LAID = /** @type {Record<string, unknown>} */ ({ table: icons.table, list: icons.list, board: icons.board, gallery: icons.image, calendar: GLYPHS.date, timeline: icon(svg`<path d="M4.5 6.5h8M9 12h10.5M6.5 17.5h8"/>`, 'flip-rtl'), summary: icon(svg`<path d="M6 19.5v-6M12 19.5v-14M18 19.5v-9"/>`) })
 /** How a rule compares, as its column's kind allows. @param {Property} property @returns {Rule['op'][]} */
 const opsOf = ({ type }) => (type === 'checkbox' ? ['is'] : [...(type === 'number' || DATED.test(type) || type === 'select' || type === 'status' ? [] : /** @type {const} */ (['contains', 'does-not-contain'])),
   'is', 'is-not', ...(type === 'number' || DATED.test(type) ? /** @type {const} */ (['greater-than', 'less-than']) : []), 'is-empty', 'is-not-empty'])
@@ -296,7 +296,7 @@ function draw(one, state, go) {
   // Shown as any layout, a whiteboard's notes as a table alone; one that lacks its column (lanes, pictures, dates) says which in the rows' place and
   // adds it. Narrow, a list of the rows' cards shows in the table's place until the table is picked, and in the board's (D757).
   const narrow = state.narrow.value && !whiteboard, asks = picked ? settings.type : as.value, wanted = !whiteboard && asks !== 'table' && asks in LAID ? asks : ''
-  const lacks = /** @type {Record<string, string | false>} */ ({ board: !lanes && 'status', gallery: !covers && 'picture', calendar: !dated && 'date', timeline: !dated && 'date' })[wanted]
+  const lacks = /** @type {Record<string, string | false>} */ ({ board: !lanes && 'status', gallery: !covers && 'picture', calendar: !dated && 'date', timeline: !dated && 'date', summary: !groups.length && 'select' })[wanted]
   const shows = wanted || (narrow && !state.grid.value ? 'list' : 'table'), way = narrow && wanted === 'board' ? 'list' : shows === 'table' ? '' : shows, ways = whiteboard ? [] : Object.keys(LAID)
   // What Search or Filter keep when it is nothing, in a status there before its words; one with no rows says so too.
   const none = lacks ? t('tables.needs', { kind: t(`tables.kind.${lacks}`) }) : !one.rows.length ? t('tables.empty') : rows.length ? '' : words ? t('tables.noMatch', { words: search.value.trim() }) : kept.length ? t('tables.noneKept') : ''
@@ -874,7 +874,7 @@ const added = (one, set, state) => change(one, [{ set }], 'user').then(([id]) =>
 export const parts = { cell, decide, totalOf, edit, pictured, added, pill, face, said, option, listed, rid, ask, leaving, glyphs: GLYPHS, reads: READS }
 
 /** The layouts, a row's sheet and what shows over the rows (caps/over), each fetched as first shown, and those that have come. @type {Record<string, () => Promise<{ default: (given: any) => unknown }>>} */
-const LAYOUTS = { over: () => import('../over/over.js'), board: () => import('../board/board.js'), gallery: () => import('../gallery/gallery.js'), calendar: () => import('../calendar/calendar.js'), timeline: () => import('../timeline/timeline.js'), list: () => import('../list/list.js'), row: () => import('../row/row.js'), formula: () => import('../formula/formula.js') }
+const LAYOUTS = { over: () => import('../over/over.js'), board: () => import('../board/board.js'), gallery: () => import('../gallery/gallery.js'), calendar: () => import('../calendar/calendar.js'), timeline: () => import('../timeline/timeline.js'), list: () => import('../list/list.js'), summary: () => import('../summary/summary.js'), row: () => import('../row/row.js'), formula: () => import('../formula/formula.js') }
 const layouts = signal(/** @type {Record<string, (given: any) => unknown>} */ ({ over: (await LAYOUTS.over()).default }))
 /**
  * A layout or a row's sheet, drawn by its own folder (caps/board, gallery, calendar, timeline, list, row) with what the view gives it: the collection,

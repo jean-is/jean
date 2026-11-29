@@ -1,0 +1,8 @@
+{
+  "summary.rows": "હરોળ",
+  "summary.total": "કુલ",
+  "summary.sum": "{column} (સરવાળો)",
+  "summary.average": "{column} (સરેરાશ)",
+  "summary.min": "{column} (સૌથી નાનું)",
+  "summary.max": "{column} (સૌથી મોટું)"
+}

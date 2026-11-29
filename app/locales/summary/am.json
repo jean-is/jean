@@ -1,0 +1,8 @@
+{
+  "summary.rows": "ረድፎች",
+  "summary.total": "ጠቅላላ",
+  "summary.sum": "{column} (ድምር)",
+  "summary.average": "{column} (አማካይ)",
+  "summary.min": "{column} (ትንሹ)",
+  "summary.max": "{column} (ትልቁ)"
+}

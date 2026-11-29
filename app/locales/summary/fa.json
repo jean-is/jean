@@ -1,0 +1,8 @@
+{
+  "summary.rows": "ردیف‌ها",
+  "summary.total": "کل",
+  "summary.sum": "{column} (جمع)",
+  "summary.average": "{column} (میانگین)",
+  "summary.min": "{column} (کمترین)",
+  "summary.max": "{column} (بیشترین)"
+}

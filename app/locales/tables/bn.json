@@ -155,6 +155,7 @@
   "tables.time": "সময়",
   "tables.list": "তালিকা",
   "tables.timeline": "সময়রেখা",
+  "tables.summary": "সারসংক্ষেপ",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name}-কে জিজ্ঞেস করুন",
   "tables.askFill": "{name}-কে এটি পূরণ করতে বলুন",

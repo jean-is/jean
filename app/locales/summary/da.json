@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rækker",
+  "summary.total": "I alt",
+  "summary.sum": "{column} (sum)",
+  "summary.average": "{column} (gennemsnit)",
+  "summary.min": "{column} (mindste)",
+  "summary.max": "{column} (største)"
+}

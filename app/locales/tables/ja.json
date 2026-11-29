@@ -151,6 +151,7 @@
   "tables.time": "時刻",
   "tables.list": "リスト",
   "tables.timeline": "タイムライン",
+  "tables.summary": "集計",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name} に頼む",
   "tables.askFill": "{name} に入力を頼む",

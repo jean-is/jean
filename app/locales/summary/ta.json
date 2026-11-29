@@ -1,0 +1,8 @@
+{
+  "summary.rows": "வரிசைகள்",
+  "summary.total": "மொத்தம்",
+  "summary.sum": "{column} (கூட்டுத்தொகை)",
+  "summary.average": "{column} (சராசரி)",
+  "summary.min": "{column} (குறைந்தபட்சம்)",
+  "summary.max": "{column} (அதிகபட்சம்)"
+}

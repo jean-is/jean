@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Строки",
+  "summary.total": "Итого",
+  "summary.sum": "{column} (сумма)",
+  "summary.average": "{column} (среднее)",
+  "summary.min": "{column} (наименьшее)",
+  "summary.max": "{column} (наибольшее)"
+}

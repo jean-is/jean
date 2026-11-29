@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Rijen",
+  "summary.total": "Totaal",
+  "summary.sum": "{column} (som)",
+  "summary.average": "{column} (gemiddelde)",
+  "summary.min": "{column} (kleinste)",
+  "summary.max": "{column} (grootste)"
+}

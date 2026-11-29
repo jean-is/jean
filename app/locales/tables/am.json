@@ -155,6 +155,7 @@
   "tables.time": "ሰዓት",
   "tables.list": "ዝርዝር",
   "tables.timeline": "የጊዜ መስመር",
+  "tables.summary": "ማጠቃለያ",
   "tables.of": "{shown} / {count}",
   "tables.ask": "{name}ን ጠይቅ",
   "tables.askFill": "በ{name} አስሞላ",

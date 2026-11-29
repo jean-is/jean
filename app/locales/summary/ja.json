@@ -1,0 +1,8 @@
+{
+  "summary.rows": "行数",
+  "summary.total": "合計",
+  "summary.sum": "{column}（合計）",
+  "summary.average": "{column}（平均）",
+  "summary.min": "{column}（最小）",
+  "summary.max": "{column}（最大）"
+}

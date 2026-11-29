@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Filas",
+  "summary.total": "Total",
+  "summary.sum": "{column} (suma)",
+  "summary.average": "{column} (media)",
+  "summary.min": "{column} (mínimo)",
+  "summary.max": "{column} (máximo)"
+}

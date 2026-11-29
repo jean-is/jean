@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Řádky",
+  "summary.total": "Celkem",
+  "summary.sum": "{column} (součet)",
+  "summary.average": "{column} (průměr)",
+  "summary.min": "{column} (nejmenší)",
+  "summary.max": "{column} (největší)"
+}

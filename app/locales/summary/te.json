@@ -1,0 +1,8 @@
+{
+  "summary.rows": "వరుసలు",
+  "summary.total": "మొత్తం",
+  "summary.sum": "{column} (మొత్తం)",
+  "summary.average": "{column} (సగటు)",
+  "summary.min": "{column} (కనిష్ఠం)",
+  "summary.max": "{column} (గరిష్ఠం)"
+}

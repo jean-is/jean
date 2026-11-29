@@ -42,7 +42,7 @@ const layouts = async (page) => {
   return names.map((name) => name.trim())
 }
 /** Every layout, which Show as lists whatever the collection holds, in the languages a flow's words run in. */
-const LAYOUTS = { en: ['Table', 'List', 'Board', 'Gallery', 'Calendar', 'Timeline'], ar: ['جدول', 'قائمة', 'لوحة', 'معرض', 'تقويم', 'خط زمني'], ja: ['表', 'リスト', 'ボード', 'ギャラリー', 'カレンダー', 'タイムライン'] }
+const LAYOUTS = { en: ['Table', 'List', 'Board', 'Gallery', 'Calendar', 'Timeline', 'Summary'], ar: ['جدول', 'قائمة', 'لوحة', 'معرض', 'تقويم', 'خط زمني', 'ملخص'], ja: ['表', 'リスト', 'ボード', 'ギャラリー', 'カレンダー', 'タイムライン', '集計'] }
 /** The assistant's name, as the page says it. @param {import('@playwright/test').Page} page */
 const jean = (page) => page.evaluate(() => import('/ui/state.js').then(({ assistantName }) => assistantName()))
 

@@ -1,0 +1,8 @@
+{
+  "summary.rows": "Số hàng",
+  "summary.total": "Tổng cộng",
+  "summary.sum": "{column} (tổng)",
+  "summary.average": "{column} (trung bình)",
+  "summary.min": "{column} (nhỏ nhất)",
+  "summary.max": "{column} (lớn nhất)"
+}

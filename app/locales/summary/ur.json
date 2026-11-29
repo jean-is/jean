@@ -1,0 +1,8 @@
+{
+  "summary.rows": "قطاریں",
+  "summary.total": "کل",
+  "summary.sum": "{column} (مجموعہ)",
+  "summary.average": "{column} (اوسط)",
+  "summary.min": "{column} (کم ترین)",
+  "summary.max": "{column} (زیادہ ترین)"
+}
