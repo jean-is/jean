@@ -103,6 +103,7 @@
   "documents.moveStart": "Déplacer à gauche",
   "documents.moveEnd": "Déplacer à droite",
   "documents.insertBelow": "Insérer en dessous",
+  "documents.ask": "Demander à {name}",
   "documents.saved": "Enregistré",
   "documents.saving": "Enregistrement…",
   "documents.unsaved": "Vos dernières modifications ne sont pas enregistrées. Elles sont encore sur cette page : gardez-la ouverte."

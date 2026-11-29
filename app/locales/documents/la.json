@@ -103,6 +103,7 @@
   "documents.moveStart": "Move ad sinistram",
   "documents.moveEnd": "Move ad dextram",
   "documents.insertBelow": "Infra insere",
+  "documents.ask": "{name}: roga",
   "documents.saved": "Servatum",
   "documents.saving": "Servatur…",
   "documents.unsaved": "Mutationes tuae novissimae servatae non sunt. Adhuc in hac pagina sunt: apertam eam tene."

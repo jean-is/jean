@@ -101,6 +101,7 @@
   "documents.moveStart": "ښي خوا ته وړل",
   "documents.moveEnd": "کیڼ خوا ته وړل",
   "documents.insertBelow": "لاندې ورننویستل",
+  "documents.ask": "له {name} پوښتل",
   "documents.saved": "وساتل شو",
   "documents.saving": "ساتل کېږي…",
   "documents.unsaved": "ستاسو وروستي بدلونونه نه دي ساتل شوي. لا هم په دې پاڼه کې دي: پرانیستې یې وساتئ."

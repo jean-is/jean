@@ -99,6 +99,7 @@
   "documents.moveStart": "ย้ายไปทางซ้าย",
   "documents.moveEnd": "ย้ายไปทางขวา",
   "documents.insertBelow": "แทรกด้านล่าง",
+  "documents.ask": "ถาม {name}",
   "documents.saved": "บันทึกแล้ว",
   "documents.saving": "กำลังบันทึก…",
   "documents.unsaved": "การแก้ไขล่าสุดของคุณยังไม่ได้บันทึก และยังอยู่ในหน้านี้ โปรดเปิดหน้านี้ค้างไว้"

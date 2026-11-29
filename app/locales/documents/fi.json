@@ -101,6 +101,7 @@
   "documents.moveStart": "Siirrä vasemmalle",
   "documents.moveEnd": "Siirrä oikealle",
   "documents.insertBelow": "Lisää alle",
+  "documents.ask": "Kysy: {name}",
   "documents.saved": "Tallennettu",
   "documents.saving": "Tallennetaan…",
   "documents.unsaved": "Viimeisimpiä muutoksiasi ei ole tallennettu. Ne ovat yhä tällä sivulla: pidä se auki."

@@ -99,6 +99,7 @@
   "documents.moveStart": "Alih ke kiri",
   "documents.moveEnd": "Alih ke kanan",
   "documents.insertBelow": "Sisip di bawah",
+  "documents.ask": "Tanya {name}",
   "documents.saved": "Disimpan",
   "documents.saving": "Menyimpan…",
   "documents.unsaved": "Perubahan terakhir anda belum disimpan. Ia masih ada pada halaman ini: biarkan halaman ini terbuka."

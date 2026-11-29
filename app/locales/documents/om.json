@@ -101,6 +101,7 @@
   "documents.moveStart": "Bitaatti socholchi",
   "documents.moveEnd": "Mirgatti socholchi",
   "documents.insertBelow": "Jalatti galchi",
+  "documents.ask": "Deeggaraa {name} gaafadhu",
   "documents.saved": "Kuufameera",
   "documents.saving": "Kuufamaa jira…",
   "documents.unsaved": "Jijjiiramoonni kee dhumaa hin kuufamne. Ammas fuula kana irra jiru: banaa godhii dhiisi."

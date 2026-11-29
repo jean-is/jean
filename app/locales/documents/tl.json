@@ -101,6 +101,7 @@
   "documents.moveStart": "Ilipat pakaliwa",
   "documents.moveEnd": "Ilipat pakanan",
   "documents.insertBelow": "Magsingit sa ibaba",
+  "documents.ask": "Itanong kay {name}",
   "documents.saved": "Na-save",
   "documents.saving": "Sine-save…",
   "documents.unsaved": "Hindi pa na-save ang mga huli mong pagbabago. Nasa page na ito pa rin ang mga iyon: panatilihin itong bukas."

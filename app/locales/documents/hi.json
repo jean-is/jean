@@ -101,6 +101,7 @@
   "documents.moveStart": "बाईं ओर खिसकाएँ",
   "documents.moveEnd": "दाईं ओर खिसकाएँ",
   "documents.insertBelow": "नीचे डालें",
+  "documents.ask": "{name} से पूछें",
   "documents.saved": "सहेजा गया",
   "documents.saving": "सहेजा जा रहा है…",
   "documents.unsaved": "आपके पिछले बदलाव सहेजे नहीं गए। वे अभी इसी पेज पर हैं: इसे खुला रखें।"

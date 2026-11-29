@@ -103,6 +103,7 @@
   "documents.moveStart": "Mutați la stânga",
   "documents.moveEnd": "Mutați la dreapta",
   "documents.insertBelow": "Inserați dedesubt",
+  "documents.ask": "Întrebați {name}",
   "documents.saved": "Salvat",
   "documents.saving": "Se salvează…",
   "documents.unsaved": "Ultimele schimbări nu sunt salvate. Sunt încă pe această pagină: păstrați-o deschisă."

@@ -206,6 +206,71 @@ test.describe('the pane\'s head', () => {
   })
 })
 
+test.describe('asking from the page', () => {
+  /** Every note the brain would read with the next message, by its kind. @param {import('@playwright/test').Page} page */
+  const notes = (page) => page.evaluate(async () => (await import('/ui/caps.js')).slots('modes').flatMap((mode) => mode.notes?.([]) ?? []).map((note) => `${note.update?.data.kind}: ${note.update?.text}`))
+  const chip = (/** @type {import('@playwright/test').Page} */ page) => page.locator('app-composer .doc-chip')
+
+  test('what is selected shows in the box as what Jean will hear; Ask, in the bubble, takes the keyboard there; pressed, the chip leaves it out', async ({ page }) => {
+    await start(page)
+    await selectText(page, 'three files')
+    await expect(chip(page)).toHaveText('three files')
+    await expect(chip(page)).toHaveAttribute('aria-pressed', 'true')
+    const ask = page.getByRole('toolbar', { name: 'Format' }).getByRole('button', { name: 'Ask Jean' })
+    await ask.click()
+    await expect(page.locator('#prompt')).toBeFocused()
+    await expect(chip(page)).toHaveText('three files')
+    await expect.poll(() => told(page)).toContain('Selected in Team offsite: plan for the week:\n\n**three files**')
+    // Its place alone is no news while a passage is told.
+    expect((await notes(page)).filter((note) => note.startsWith('place:'))).toEqual([])
+    await chip(page).click()
+    await expect(chip(page)).toHaveCount(0)
+    expect(await told(page)).not.toContain('Selected in')
+    expect(await problems(page)).toEqual([])
+  })
+
+  test('with nothing selected, where the caret is is told, its heading in the box, so that "here" is a place; "/" starts with Ask, which leaves no slash behind', async ({ page }) => {
+    await start(page)
+    // Nothing of it before the person goes into the document.
+    await expect(chip(page)).toHaveCount(0)
+    await place(page, 'Share this page with the team', 'Share this page with the team'.length)
+    await expect(chip(page)).toHaveText('Before we leave')
+    await expect.poll(() => notes(page)).toContainEqual('place: In Team offsite: plan for the week, the caret is under the heading "Before we leave", in the line "Share this page with the team". "Here" means that place.')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => notes(page)).toContainEqual('place: In Team offsite: plan for the week, the caret is under the heading "Before we leave", on an empty line after the line "Share this page with the team". "Here" means that place.')
+    // Told once: a task whose last note says the same hears no more of it.
+    const said = await page.evaluate(async () => {
+      const { noteRecord } = await import('/core/events.js'), modes = (await import('/ui/caps.js')).slots('modes')
+      const first = modes.flatMap((mode) => mode.notes?.([]) ?? [])
+      return modes.flatMap((mode) => mode.notes?.(first.map((note) => noteRecord(note.update.text, note.update.data))) ?? []).length
+    })
+    expect(said).toBe(0)
+    await page.keyboard.type('/')
+    const menu = page.getByRole('listbox', { name: 'Turn into' })
+    await expect(menu.getByRole('option').first()).toHaveText('Ask Jean')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#prompt')).toBeFocused()
+    await expect(menu).toBeHidden()
+    expect(await markdownOf(page)).not.toMatch(/^\/$/m)
+    await chip(page).click()
+    await expect(chip(page)).toHaveCount(0)
+    expect((await notes(page)).filter((note) => note.startsWith('place:'))).toEqual([])
+    expect(await problems(page)).toEqual([])
+  })
+
+  test('on a phone, where the document covers the conversation, Ask makes way for the box, and the passage is told with the next message, once', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 })
+    await start(page)
+    await selectText(page, 'three files')
+    await page.locator('.bubble-ask').click()
+    await expect(page.locator('app-preview')).toHaveCount(0)
+    await expect(page.locator('#prompt')).toBeFocused()
+    expect((await notes(page)).filter((note) => note.startsWith('passage:'))).toEqual(['passage: Selected in Team offsite: plan for the week:\n\n**three files**'])
+    expect(await notes(page)).toEqual([])
+  })
+})
+
 test.describe('Markdown', () => {
   test('a file opened and saved untouched is the same file, and an edit changes only its line', async ({ page }) => {
     const text = await sample()
@@ -1222,8 +1287,8 @@ test.describe('the slash menu', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.type('/')
     await expect(menu).toBeVisible()
-    await expect(menu.getByRole('option')).toHaveCount(30)
-    await expect(menu.getByRole('option', { name: 'Text' })).toHaveAttribute('aria-selected', 'true')
+    await expect(menu.getByRole('option')).toHaveCount(31)
+    await expect(menu.getByRole('option', { name: 'Ask Jean' })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.type('hea')
     await expect(menu.getByRole('option')).toHaveCount(3)
     await page.keyboard.press('ArrowDown')
@@ -1276,7 +1341,7 @@ test.describe('the slash menu', () => {
     // nothing: the page's charts are the same ones.
     await page.evaluate(async () => { (await import('/ui/markdown.js')).declared.value = new Set(['echarts', 'abc']) })
     await page.keyboard.type('/')
-    await expect(menu.getByRole('option')).toHaveCount(31)
+    await expect(menu.getByRole('option')).toHaveCount(32)
     await expect(menu.getByRole('option', { name: 'Chart', exact: true })).toHaveCount(0)
     // (abcjs adds a style element of its own, which Jean's policy refuses, in an answer too: the score is drawn all the same.)
     await page.keyboard.type('music')
@@ -1588,16 +1653,17 @@ test.describe('the slash menu', () => {
     expect(await markdownOf(page)).toBe('---\n\nFirst.\n\n- [ ] Buy milk\n- [ ] Call Ana\n\n| Who | What |\n| --- | --- |\n|  |  |\n')
   })
 
-  test('Text first, a callout, a web bookmark titled from its page, and a table view once Tables is found, with one empty row its first field takes the keyboard in, drawn and changed in place', async ({ page }) => {
+  test('Text next after asking, a callout, a web bookmark titled from its page, and a table view once Tables is found, with one empty row its first field takes the keyboard in, drawn and changed in place', async ({ page }) => {
     // The page a bookmark is made of, which lets other sites read it.
     await page.route('https://example.test/**', (route) => route.fulfill({ contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html><head><title>Lisbon &amp; Porto</title></head></html>' }))
     const { doc } = await start(page, { markdown: 'Trip.\n' })
     const menu = page.getByRole('listbox')
     await caretAt(page, 'Trip.', 5)
     await page.keyboard.press('Enter')
-    // Text, first, leaves a line of text as it is.
+    // Text, next after asking, leaves a line of text as it is.
     await page.keyboard.type('/')
-    await expect(menu.getByRole('option').first()).toHaveText(/Text/)
+    await expect(menu.getByRole('option').nth(1)).toHaveText(/Text/)
+    await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(menu).toBeHidden()
     // A callout: a quote that starts with an emoji, drawn as an answer draws a note once the caret leaves it.
@@ -2064,7 +2130,7 @@ test.describe('blocks', () => {
     await page.keyboard.press('Backspace')
     await (await gripOf(page, page.locator('#doc > p').nth(0))).click()
     const add = menu.getByRole('group', { name: 'Add below' })
-    expect(await names(menu.locator('[role="group"][aria-label] [role="menuitem"]'))).toEqual(offered.filter((name) => name !== 'Text'))
+    expect(await names(menu.locator('[role="group"][aria-label] [role="menuitem"]'))).toEqual(offered.filter((name) => !['Ask Jean', 'Text'].includes(name)))
     await expect(menu.locator('.block-menu-head')).toHaveText(['Turn into', 'Add below'])
     // Below a paragraph, a divider, the caret on the line after it; ⌘Z takes it all back at once.
     await add.getByRole('menuitem', { name: 'Divider' }).click()

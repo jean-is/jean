@@ -222,6 +222,8 @@ export type SystemNoteData = { others?: true } & (
   | { kind: 'cells', was?: string, uri?: string }
   /** the document on show beside the conversation as it is now, with what the user selected in it (D485) */
   | { kind: 'document', uri: string }
+  /** where the caret is in a document on show, under which heading and in which line, so that "here" is a place */
+  | { kind: 'place', uri: string }
   /** the table on show beside the conversation, its columns and how many rows it has (D491) */
   | { kind: 'table', uri: string }
   /** the whiteboard on show beside the conversation, how many sections and notes it has, and the notes the user selected, by id (D747) */

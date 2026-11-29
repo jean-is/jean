@@ -101,6 +101,7 @@
   "documents.moveStart": "Hamisha kushoto",
   "documents.moveEnd": "Hamisha kulia",
   "documents.insertBelow": "Ingiza chini",
+  "documents.ask": "Muulize {name}",
   "documents.saved": "Imehifadhiwa",
   "documents.saving": "Inahifadhi…",
   "documents.unsaved": "Mabadiliko yako ya mwisho hayajahifadhiwa. Bado yapo kwenye ukurasa huu: uache wazi."

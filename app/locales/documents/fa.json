@@ -101,6 +101,7 @@
   "documents.moveStart": "جابه‌جایی به راست",
   "documents.moveEnd": "جابه‌جایی به چپ",
   "documents.insertBelow": "درج در پایین",
+  "documents.ask": "پرسیدن از {name}",
   "documents.saved": "ذخیره شد",
   "documents.saving": "در حال ذخیره…",
   "documents.unsaved": "آخرین تغییرات شما ذخیره نشده است. هنوز در همین صفحه هستند: آن را باز نگه دارید."

@@ -101,6 +101,7 @@
   "documents.moveStart": "Flyt til venstre",
   "documents.moveEnd": "Flyt til højre",
   "documents.insertBelow": "Indsæt nedenunder",
+  "documents.ask": "Spørg {name}",
   "documents.saved": "Gemt",
   "documents.saving": "Gemmer…",
   "documents.unsaved": "Dine seneste ændringer er ikke gemt. De er stadig på denne side: lad den være åben."

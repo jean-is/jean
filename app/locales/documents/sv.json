@@ -101,6 +101,7 @@
   "documents.moveStart": "Flytta åt vänster",
   "documents.moveEnd": "Flytta åt höger",
   "documents.insertBelow": "Infoga nedanför",
+  "documents.ask": "Fråga {name}",
   "documents.saved": "Sparat",
   "documents.saving": "Sparar…",
   "documents.unsaved": "Dina senaste ändringar är inte sparade. De finns kvar på den här sidan: låt den vara öppen."

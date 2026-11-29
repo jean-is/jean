@@ -105,6 +105,7 @@
   "documents.moveStart": "Переместить влево",
   "documents.moveEnd": "Переместить вправо",
   "documents.insertBelow": "Вставить ниже",
+  "documents.ask": "Спросить {name}",
   "documents.saved": "Сохранено",
   "documents.saving": "Сохранение…",
   "documents.unsaved": "Последние правки не сохранены. Они ещё на этой странице: не закрывайте её."

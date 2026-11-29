@@ -109,6 +109,7 @@
   "documents.moveStart": "نقل إلى اليمين",
   "documents.moveEnd": "نقل إلى اليسار",
   "documents.insertBelow": "إدراج أسفل",
+  "documents.ask": "اسأل {name}",
   "documents.saved": "تم الحفظ",
   "documents.saving": "جارٍ الحفظ…",
   "documents.unsaved": "لم تُحفظ تغييراتك الأخيرة. ما زالت في هذه الصفحة: أبقِها مفتوحة."

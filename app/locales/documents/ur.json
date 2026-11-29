@@ -101,6 +101,7 @@
   "documents.moveStart": "دائیں جانب منتقل کریں",
   "documents.moveEnd": "بائیں جانب منتقل کریں",
   "documents.insertBelow": "نیچے داخل کریں",
+  "documents.ask": "{name} سے پوچھیں",
   "documents.saved": "محفوظ ہو گیا",
   "documents.saving": "محفوظ ہو رہا ہے…",
   "documents.unsaved": "آپ کی آخری تبدیلیاں محفوظ نہیں ہوئیں۔ وہ ابھی اسی صفحے پر ہیں: اسے کھلا رکھیں۔"

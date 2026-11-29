@@ -105,6 +105,7 @@
   "documents.moveStart": "Перемістити ліворуч",
   "documents.moveEnd": "Перемістити праворуч",
   "documents.insertBelow": "Вставити нижче",
+  "documents.ask": "Запитати {name}",
   "documents.saved": "Збережено",
   "documents.saving": "Збереження…",
   "documents.unsaved": "Останні правки не збережено. Вони ще на цій сторінці: не закривайте її."

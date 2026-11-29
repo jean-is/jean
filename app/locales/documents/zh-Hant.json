@@ -99,6 +99,7 @@
   "documents.moveStart": "左移",
   "documents.moveEnd": "右移",
   "documents.insertBelow": "在下方插入",
+  "documents.ask": "問 {name}",
   "documents.saved": "已保存",
   "documents.saving": "正在保存…",
   "documents.unsaved": "最近的修改尚未保存。它們仍在此頁面上：請保持頁面開啟。"

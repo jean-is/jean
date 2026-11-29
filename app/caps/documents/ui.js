@@ -31,6 +31,9 @@ export function el(tag, attrs = {}, ...children) {
   return node
 }
 
+/** Asking the assistant, wherever a document offers it: the bubble Jean draws for a task. */
+export const SPEECH = 'M6 5.5h12a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5h-7l-3.5 2.5V16H6a2.5 2.5 0 0 1-2.5-2.5V8A2.5 2.5 0 0 1 6 5.5Z'
+
 /** A glyph: one path drawn in the text's colour. @param {string} d @param {number} [width] its stroke's */
 export function icon(d, width = 2) {
   const [svg, path] = ['svg', 'path'].map((tag) => document.createElementNS('http://www.w3.org/2000/svg', tag))

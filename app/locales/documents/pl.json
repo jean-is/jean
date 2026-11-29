@@ -105,6 +105,7 @@
   "documents.moveStart": "Przenieś w lewo",
   "documents.moveEnd": "Przenieś w prawo",
   "documents.insertBelow": "Wstaw poniżej",
+  "documents.ask": "Zapytaj: {name}",
   "documents.saved": "Zapisano",
   "documents.saving": "Zapisywanie…",
   "documents.unsaved": "Twoje ostatnie zmiany nie są zapisane. Nadal są na tej stronie: zostaw ją otwartą."

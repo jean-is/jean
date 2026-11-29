@@ -11,7 +11,7 @@
 // line, wherever it is named, the name its file was made under only until it has one; its pane's head says it once the title is scrolled past,
 // and how it is saved.
 import { effect, signal } from '@preact/signals-core'
-import { html } from 'lit-html'
+import { html, nothing } from 'lit-html'
 import { register, slots } from '../../ui/caps.js'
 import { app, conversationOf } from '../../ui/state.js'
 import { icons } from '../../ui/menu-icons.js'
@@ -27,7 +27,7 @@ import { kitSlot } from '../slides/kit-slot.js'
 /** @import { Editor, Kept } from './types.js' */
 
 await Promise.all([useStrings('documents'), ...['prosemirror/prosemirror', 'prosemirror/tables', 'prosemirror/gapcursor'].map((name) => styleSheet(new URL(`../../vendor/${name}.css`, import.meta.url))),
-  styleSheet(new URL('editor.css', import.meta.url))])
+  styleSheet(new URL('editor.css', import.meta.url)), styleSheet(new URL('../interactive/interactive.css', import.meta.url))])
 
 /** How many of the project's documents the brain's <documents> names. */
 const LISTED = 20
@@ -41,9 +41,15 @@ export let shown = null
 
 /** A document's name: its title, else the one the brain made it under. @param {{ data: Record<string, unknown>, body: string }} read */
 const nameOf = ({ data, body }) => String(/^# +(.*\S)/.exec(body)?.[1] ?? data.name ?? t('documents.untitled'))
-/** What each open document's pane says in its head: its title as it is typed, whether it is scrolled past, how its last write went. */
-const heads = signal(/** @type {Record<string, { title?: string, past?: boolean, saved?: string }>} */ ({}))
-/** @param {string} path @param {{ title?: string, past?: boolean, saved?: string } | null} what none once it closes */
+/**
+ * What each open document says of itself outside its page: in its pane's head, its title as it is typed, whether it is scrolled past, how its last write went;
+ * in the box, where the person is in it, the words they selected or else the heading the caret is under (`place`, as the brain is told).
+ * @typedef {{ title?: string, past?: boolean, saved?: string, picked?: string, here?: string, place?: string }} Said
+ */
+const heads = signal(/** @type {Record<string, Said>} */ ({}))
+/** A passage or a place asked about from a document that then made way for the box, where it covers the conversation: told with that task's next message, as a file's is (D690). @type {{ text: string, uri: string, task?: string } | null} */
+let pointed = null
+/** @param {string} path @param {Said | null} what none once it closes */
 const says = (path, what) => { const { [path]: was, ...rest } = heads.peek(); heads.value = what ? { ...rest, [path]: { ...was, ...what } } : rest }
 /** Where Jean's changes left to decide wait (D505). @param {string} path */
 const waiting = (path) => path.replace(/^documents\//, 'documents/.suggested/').replace(/\.md$/, '.json')
@@ -81,6 +87,7 @@ export async function editor(file, holds) {
       return fit && `../${(await addFile(app.fs, { projectDir: project, ...fit, pages: [''], by: app.deviceId })).uri}`
     },
     tell: (context) => { one.context = context }, say: (what) => says(path, what),
+    asking: () => { if (document.documentElement.dataset.dock === 'over') (pointed = { text: one.context || heads.peek()[path]?.place || '', uri: path, task: app.current.peek()?.path }), import('../../ui/preview.js').then(({ unshow }) => unshow(path)) },
     held,
     hold: (left) => (left ? app.fs.write(side, JSON.stringify({ format: 1, author: 'jean', changed: new Date().toISOString(), ...left }))
       : app.fs.exists(side).then((there) => (there ? app.fs.remove(side) : undefined))),
@@ -169,11 +176,18 @@ const remove = ({ path }) => Promise.all([path, waiting(path)].map((one) => app.
  * what the person selected in it or did with Jean's suggestions, and its text.
  * @param {import('../../core/types.js').Envelope[]} records
  */
-const notes = (records) => [...open.values()].flatMap((one) => {
-  const text = `The document ${one.name} (${one.path}) is open beside the conversation. It reads:\n\n${one.body}${one.context ? `\n\n${one.context}` : ''}`
-  const last = records.findLast(({ update }) => update?.sessionUpdate === '_system_note' && update.data.kind === 'document' && update.data.uri === one.path)
-  return last?.update?.sessionUpdate === '_system_note' && last.update.text === text ? [] : [noteRecord(text, { kind: 'document', uri: one.path })]
-})
+const notes = (records) => {
+  /** What the task's last note of a kind said of a document. @param {'document' | 'place'} kind @param {string} uri */
+  const said = (kind, uri, last = records.findLast(({ update }) => update?.sessionUpdate === '_system_note' && update.data.kind === kind && update.data.uri === uri)) => (last?.update?.sessionUpdate === '_system_note' ? last.update.text : '')
+  const kept = pointed?.text && pointed.task === app.current.peek()?.path ? [noteRecord(pointed.text, { kind: 'passage', uri: pointed.uri })] : []
+  pointed = null
+  return [...kept, ...[...open.values()].flatMap((one) => {
+    const text = `The document ${one.name} (${one.path}) is open beside the conversation. It reads:\n\n${one.body}${one.context ? `\n\n${one.context}` : ''}`, place = one.context ? '' : heads.peek()[one.path]?.place
+    return [...(said('document', one.path) === text ? [] : [noteRecord(text, { kind: 'document', uri: one.path })]), ...(place && said('place', one.path) !== place ? [noteRecord(place, { kind: 'place', uri: one.path })] : [])]
+  })]
+}
+/** In the box, what a document on show will tell Jean of where the person is in it: the words they selected, else the heading the caret is under; pressed, it is told no more until they move. */
+const chips = () => Object.entries(heads.value).map(([path, { picked, here }]) => (picked || here ? html`<button type="button" class="mode-chip doc-chip" aria-pressed="true" @click=${() => open.get(path)?.editor.hush()}>${picked ? icons.file : icons.pin}<span dir="auto">${picked || here}</span>${icons.close}</button>` : nothing))
 
 /** @type {import('../../core/loop.js').Tool} */
 const documentTool = {
@@ -236,7 +250,7 @@ register({
       ...(all.length > LISTED ? [`- and ${all.length - LISTED} older ones`] : [])].join('\n') } : {}
   },
   // Its pane's head: its title as it is typed, the pane's name too, shown once it is scrolled past; then whether it is saved, in a status there before its words, none in a private window, which keeps nothing.
-  slots: { modes: { at: 9, draw: () => null, notes }, head: { at: 3, draw: () => null, title: (/** @type {{ uri: string }} */ file) => heads.value[file.uri]?.title, named: (/** @type {{ uri: string }} */ file, /** @type {unknown} */ _renamed, one = heads.value[file.uri]) => one && html`<span dir="auto" class=${one.past ? '' : 'visually-hidden'}>${one.title}</span>`,
+  slots: { modes: { at: 9, draw: chips, notes }, head: { at: 3, draw: () => null, title: (/** @type {{ uri: string }} */ file) => heads.value[file.uri]?.title, named: (/** @type {{ uri: string }} */ file, /** @type {unknown} */ _renamed, one = heads.value[file.uri]) => one && html`<span dir="auto" class=${one.past ? '' : 'visually-hidden'}>${one.title}</span>`,
     said: (/** @type {{ uri: string }} */ file, one = heads.value[file.uri]) => one && html`<span class="pane-said" role="status">${/^sav/.test(one.saved ?? '') && !app.ephemeral.value ? t(`documents.${one.saved}`) : ''}</span>` }, look: kitSlot, out: { at: 1, draw: () => null, of: (/** @type {{ uri: string }} */ { uri }) => /^documents\//.test(uri), load: async () => { const { documentWays } = await import('../made/ways.js'); return { ways: (/** @type {{ uri: string, name: string, title: string }} */ file, /** @type {Element} */ pane) => ((one) => (one ? documentWays(file, one, pane) : null))(open.get(file.uri)) } } }, creations: { id: 'documents', at: 1, draw: () => icons.file, kept, mention: 'document', preview: (/** @type {{ text: string }} */ item) => prose(item.text),
     make: blank, pin: amend, rename: (/** @type {Kept} */ item, /** @type {string} */ name) => amend(item, undefined, name), copy, remove }, main: page },
 })

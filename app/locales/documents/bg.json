@@ -101,6 +101,7 @@
   "documents.moveStart": "Премести наляво",
   "documents.moveEnd": "Премести надясно",
   "documents.insertBelow": "Вмъкни отдолу",
+  "documents.ask": "Питане на {name}",
   "documents.saved": "Запазено",
   "documents.saving": "Запазване…",
   "documents.unsaved": "Последните ви промени не са запазени. Те все още са на тази страница: оставете я отворена."

@@ -103,6 +103,7 @@
   "documents.moveStart": "Mover a la izquierda",
   "documents.moveEnd": "Mover a la derecha",
   "documents.insertBelow": "Insertar debajo",
+  "documents.ask": "Preguntar a {name}",
   "documents.saved": "Guardado",
   "documents.saving": "Guardando…",
   "documents.unsaved": "Tus últimos cambios no se han guardado. Siguen en esta página: mantenla abierta."

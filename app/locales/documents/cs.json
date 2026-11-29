@@ -105,6 +105,7 @@
   "documents.moveStart": "Přesunout doleva",
   "documents.moveEnd": "Přesunout doprava",
   "documents.insertBelow": "Vložit pod",
+  "documents.ask": "Zeptat se aplikace {name}",
   "documents.saved": "Uloženo",
   "documents.saving": "Ukládání…",
   "documents.unsaved": "Vaše poslední změny nejsou uložené. Jsou stále na této stránce: nechte ji otevřenou."

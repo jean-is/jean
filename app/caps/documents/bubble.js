@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // The bubble over a selection in a document (D485), as in Notion: bold, italic, strikethrough and a link for the text
-// selected. It shows once the selection is made (the mouse let go, Shift+arrows, a phone's handles),
+// selected, then Ask, which takes the keyboard to the box, where what is selected shows as what Jean will hear. It shows once the selection is made (the mouse let go, Shift+arrows, a phone's handles),
 // above it, or below it on a touch screen, where the system's own menu sits above. From the keyboard,
 // Alt+F10 (the editors' convention) or Tab reaches it, next after the document in the order of focus, the arrows move along it in the
 // direction the page reads, and Escape or Shift+Tab gives the document its focus and selection back; Escape in the document hides it.
 // ⌘K opens its link box. It is a toolbar whose buttons say whether they are on: on when
 // all the selected text has the mark, which a press then takes off; otherwise a press puts it on all.
 import { Plugin, PluginKey, TextSelection } from '#prosemirror'
-import { el, icon, float, pop } from './ui.js'
+import { el, icon, float, pop, SPEECH } from './ui.js'
 
 /** @typedef {import('prosemirror-state').EditorState} EditorState */
 /** @typedef {import('prosemirror-view').EditorView} EditorView */
@@ -36,10 +36,10 @@ function coverage(state, type) {
 }
 
 /**
- * @param {{ formats: Format[], link: MarkType, href: (typed: string) => string | null, label: (key: string) => string, mac: boolean, tabbable: (state: EditorState) => boolean, wrong: (said: string) => void }} options
- * `href` makes a typed address a link's (null when it can't be one), and `wrong` says when it can't; `tabbable` says where Tab may go to the bubble rather than indent.
+ * @param {{ formats: Format[], link: MarkType, href: (typed: string) => string | null, label: (key: string) => string, mac: boolean, tabbable: (state: EditorState) => boolean, wrong: (said: string) => void, ask: () => void }} options
+ * `href` makes a typed address a link's (null when it can't be one), and `wrong` says when it can't; `tabbable` says where Tab may go to the bubble rather than indent; `ask` asks the assistant about what is selected.
  */
-export function bubble({ formats, link, href, label, mac, tabbable, wrong }) {
+export function bubble({ formats, link, href, label, mac, tabbable, wrong, ask }) {
   /** What the view gives the keys: whether the bubble shows, and how to go into it. */
   const ui = { shown: false, enter: () => {}, linkBox: () => {} }
 
@@ -81,7 +81,8 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong }) {
         return { format, button }
       })
       const linkButton = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-tool bubble-link', 'aria-keyshortcuts': `${mac ? 'Meta' : 'Control'}+K` }, icon('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2')))
-      const buttons = [...tools.map(({ button }) => button), linkButton]
+      const asking = Object.assign(/** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-tool bubble-ask' }, icon(SPEECH))), { onclick: ask })
+      const buttons = [...tools.map(({ button }) => button), linkButton, asking]
       const address = /** @type {HTMLInputElement} */ (el('input', { type: 'url', class: 'bubble-address', dir: 'ltr', autocomplete: 'off', spellcheck: 'false' }))
       const apply = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-apply' }, el('span', { 'aria-hidden': 'true' }, '↵')))
       const unlink = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: 'bubble-unlink' }, el('span', { 'aria-hidden': 'true' }, '⌫')))
@@ -147,10 +148,8 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong }) {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
         if (step !== undefined) focusAt(roving + (getComputedStyle(bar).direction === 'rtl' ? -step : step))
         else if (event.key === 'Home' || event.key === 'End') focusAt(event.key === 'Home' ? 0 : buttons.length - 1)
-        else if (event.key === 'Escape') {
-          if (linking()) closeBox(true)
-          else editor.focus()
-        } else {
+        else if (event.key === 'Escape') linking() ? closeBox(true) : editor.focus()
+        else {
           const mod = mac ? event.metaKey : event.ctrlKey
           const format = mod && tools.find(({ format: f }) => f.keys.toLowerCase() === `${event.shiftKey ? 'shift+' : ''}${event.key.toLowerCase()}`)
           if (!format) return
@@ -172,19 +171,13 @@ export function bubble({ formats, link, href, label, mac, tabbable, wrong }) {
         const focused = editor.hasFocus() || bar.contains(document.activeElement)
         const show = selectedText(state) && !pointer && focused && !bubbleKey.getState(state)?.dismissed
         ui.shown = show
-        if (!show) {
-          if (!bar.hidden) {
-            pop(bar, editor.dom, false)
-            closeBox(false)
-          }
-          return
-        }
+        if (!show) return void (bar.hidden || (pop(bar, editor.dom, false), closeBox(false)))
         bar.setAttribute('aria-label', label('format'))
         for (const { format, button } of tools) {
           button.setAttribute('aria-label', label(format.key))
           button.setAttribute('aria-pressed', String(coverage(state, format.type) === 'all'))
         }
-        linkButton.setAttribute('aria-label', label('link'))
+        linkButton.setAttribute('aria-label', label('link')), asking.setAttribute('aria-label', label('ask'))
         linkButton.setAttribute('aria-pressed', String(coverage(state, link) !== 'none'))
         address.title = address.placeholder = label('linkAddress')
         apply.setAttribute('aria-label', label('applyLink'))

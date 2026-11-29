@@ -99,6 +99,7 @@
   "documents.moveStart": "左へ移動",
   "documents.moveEnd": "右へ移動",
   "documents.insertBelow": "下に挿入",
+  "documents.ask": "{name} に頼む",
   "documents.saved": "保存しました",
   "documents.saving": "保存しています…",
   "documents.unsaved": "直前の変更が保存されていません。変更はこのページに残っています。ページを開いたままにしてください。"

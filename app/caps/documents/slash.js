@@ -13,7 +13,7 @@ import { el, float, free } from './ui.js'
 /** @typedef {import('prosemirror-state').EditorState} EditorState */
 /** @typedef {import('prosemirror-state').Command} Command */
 /** @typedef {import('prosemirror-view').EditorView} EditorView */
-/** One thing a line can become, `name` or its key's words. @typedef {{ key: string, name?: string, typed?: boolean, glyph: string, words: string, run: Command }} Item */
+/** One thing a line can become, `name` or its key's words, its glyph a sign or drawn. @typedef {{ key: string, name?: string, typed?: boolean, glyph: string | Node, words: string, run: Command }} Item */
 /** @typedef {{ open: boolean, from: number, query: string, index: number }} State */
 
 export const slashKey = /** @type {PluginKey<State>} */ (new PluginKey('slash'))
@@ -105,11 +105,7 @@ export function slashMenu({ items, label, announce, key = slashKey, trigger = TR
       /** @param {EditorView} view */
       const draw = (view) => {
         const value = key.getState(view.state)
-        if (!value?.open) {
-          menu.hidden = true
-          said = ''
-          return
-        }
+        if (!value?.open) return void ((menu.hidden = true), (said = ''))
         const list = offered(view.state)
         menu.setAttribute('aria-label', name())
         menu.replaceChildren(...list.map((item, i) => {

@@ -20,7 +20,7 @@ import { encode } from '../../ui/seal.js'
 import { unlock, loaded } from '../../ui/caps.js'
 import { declared, PAGES } from '../../ui/markdown.js'
 import { schema, parse, parseDoc, titled, serialize, sliceMarkdown, safeHref, words, brought, withContents, pasted } from './markdown.js'
-import { el, RTL, free, langOf } from './ui.js'
+import { el, RTL, free, langOf, icon, SPEECH } from './ui.js'
 import { STARTS } from '../interactive/starts.js'
 import { fromTree, bare } from './clipboard.js'
 import { suggestions, suggest, accept, reject, pending, proposal, suggestionKey } from './suggest.js'
@@ -294,7 +294,7 @@ const TURNS = ITEMS.filter((item) => !('kind' in item) && !/^(table|divider|toc|
 const FORMATS = [
   { key: 'bold', glyph: 'B', type: M.strong, keys: 'B' },
   { key: 'italic', glyph: 'I', type: M.em, keys: 'I' },
-  { key: 'strike', glyph: 'S', type: M.del, keys: 'Shift+X' },
+  { key: 'strike', glyph: 'S', type: M.del, keys: 'Shift+X' }, { key: 'codeBlock', glyph: '‹›', type: M.code, keys: 'E' },
 ]
 /**
  * A typed address as a link's: https:// added when it has no scheme, mailto: for an e-mail
@@ -368,12 +368,12 @@ function belowTitle(view, event, slice, moved) {
 
 // ── An editor ─────────────────────────────────────────────────────────────────────────────────────────
 /**
- * A document's editor in `box`: `write` for each change, `keep` for a picture pasted, `tell` for what the brain hears with the next message, `say` for what its pane's head says (how a write went, the title scrolled past), Jean's
+ * A document's editor in `box`: `write` for each change, `keep` for a picture pasted, `tell` for what the brain hears with the next message, `say` for what its pane's head and the box say (how a write went, the title scrolled past, where the person is in it), `asking` as they ask from it, Jean's
  * changes left to decide `held` as it opens and given to `hold`, and `pictures`, the addresses it draws the user's pasted ones from, given back with each write.
- * @param {HTMLElement} box @param {{ name: string, path?: string, markdown: string, pictures?: string, write: (markdown: string, pictures: string) => Promise<void>, keep: Keep, tell: (context: string) => void, say?: (what: { saved?: string, past?: boolean }) => void,
+ * @param {HTMLElement} box @param {{ name: string, path?: string, markdown: string, pictures?: string, write: (markdown: string, pictures: string) => Promise<void>, keep: Keep, tell: (context: string) => void, say?: (what: { saved?: string, past?: boolean, picked?: string, here?: string, place?: string }) => void, asking?: () => void,
  *   held?: { markdown: string, notes?: string[], said?: string[] } | null, hold?: (left: { markdown: string, notes: string[], said: string[] } | null) => void }} file
  */
-export function create(box, { name: given, path, markdown: text, pictures, write, keep, tell, say, held, hold }) {
+export function create(box, { name: given, path, markdown: text, pictures, write, keep, tell, say, asking, held, hold }) {
   brought.clear()
   for (const src of pictures?.split(' ') ?? []) if (src) brought.add(src)
   unlock('layouts')
@@ -455,11 +455,12 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   const said = mentions({ label: t, announce, path, name })
   const plugins = [
     // First, so that its Enter, Tab and arrows come before the keymaps' while it is open.
-    slashMenu({ items: () => [...widgets(), ...collections()], label: t, announce }),
+    // Its first row asks the assistant, who hears where the line is.
+    slashMenu({ items: () => [{ key: 'ask', glyph: icon(SPEECH, 1.5), words: 'ask ai write', run: (/** @type {EditorState} */ _state, /** @type {unknown} */ go) => (go && setTimeout(ask), true) }, ...widgets(), ...collections()], label: t, announce }),
     slashMenu({ items: creations, label: t, announce, key: refKey, trigger: /[[［]{2}([^\]］\n]{0,32})$/, id: 'refs', name: () => translate('creations.title') }),
     said.plugin, keymap({ Enter: said.change }), grid({ label: t }),
     bookmarks({ href: linkHref, label: t, announce }),
-    bubble({ formats: FORMATS, link: M.link, href: linkHref, label: t, mac: MAC, tabbable: (state) => !itemDepth(state.selection) && !isInTable(state), wrong: (said) => notify(said, { alert: true }) }),
+    bubble({ formats: FORMATS, link: M.link, href: linkHref, label: t, mac: MAC, tabbable: (state) => !itemDepth(state.selection) && !isInTable(state), wrong: (said) => notify(said, { alert: true }), ask: () => ask() }),
     blocks({ label: t, announce, mac: MAC, kinds: TURNS, adds: () => widgets().filter((item) => !TURNS.includes(item)) }),
     inPlace,
     contents,
@@ -574,13 +575,18 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   // The page going away says what was typed last.
   addEventListener('pagehide', flush)
 
+  // Where the person is in it, which the brain hears with the next message and the box shows meanwhile: what is selected, else where the caret is, under which heading and in which line.
   let selected = false
   function select() {
-    const { from, to, empty } = view.state.selection
-    if (empty && !selected) return
+    const { from, to, empty, $from } = view.state.selection, { doc } = view.state, at = $from.index(0), line = $from.depth ? $from.parent.textContent.trim() : ''
+    if (!empty || selected) tell(empty ? '' : `Selected in ${name()}:\n\n${sliceMarkdown(doc, from, to)}`)
     selected = !empty
-    tell(empty ? '' : `Selected in ${name()}:\n\n${sliceMarkdown(view.state.doc, from, to)}`)
+    let heading = ''
+    for (let i = Math.min(at, doc.childCount - 1); i >= 0 && !heading; i--) if (/^(heading|title)$/.test(doc.child(i).type.name)) heading = doc.child(i).textContent.trim()
+    say?.(empty ? { picked: '', here: heading || name(), place: `In ${name()}, the caret is ${heading ? `under the heading "${heading}", ` : ''}${line ? 'in' : 'on an empty line after'} the line "${(line || doc.textBetween(Math.max(0, from - 400), $from.depth ? $from.before(1) : from, '\n').trim().split('\n').pop() || '').slice(0, 160)}". "Here" means that place.` } : { picked: doc.textBetween(from, to, ' ').trim(), here: '', place: '' })
   }
+  /** Asked from the document, by the bubble or "/": the box takes the keyboard, and says what Jean will hear of where the person is. */
+  const ask = () => { clearTimeout(timers.select), select(), asking?.(), document.getElementById('prompt')?.focus() }
 
   /** What is left to decide, kept beside the document. */
   function keepLeft() {
@@ -692,6 +698,8 @@ export function create(box, { name: given, path, markdown: text, pictures, write
       if (start !== null) view.dispatch(view.state.tr.replace(start, a + over, next.doc.slice(start, b + over)).setMeta('addToHistory', false))
       return true
     },
+    /** Where the person is in it, told no more until they move. */
+    hush() { if (selected) tell(''); selected = false; say?.({ picked: '', here: '', place: '' }) },
     /** Its title renamed. @param {string} name */
     retitle(name) {
       view.dispatch(view.state.tr.insertText(name, 1, (view.state.doc.firstChild?.nodeSize ?? 2) - 1))

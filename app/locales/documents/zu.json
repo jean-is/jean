@@ -101,6 +101,7 @@
   "documents.moveStart": "Hambisa kwesobunxele",
   "documents.moveEnd": "Hambisa kwesokudla",
   "documents.insertBelow": "Faka ngezansi",
+  "documents.ask": "Buza umsizi {name}",
   "documents.saved": "Kugciniwe",
   "documents.saving": "Kuyagcinwa…",
   "documents.unsaved": "Izinshintsho zakho zakamuva azigciniwe. Zisekhona kuleli khasi: ligcine livuliwe."

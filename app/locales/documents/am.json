@@ -101,6 +101,7 @@
   "documents.moveStart": "ወደ ግራ አንቀሳቅስ",
   "documents.moveEnd": "ወደ ቀኝ አንቀሳቅስ",
   "documents.insertBelow": "ከታች አስገባ",
+  "documents.ask": "{name}ን ጠይቅ",
   "documents.saved": "ተቀምጧል",
   "documents.saving": "በማስቀመጥ ላይ…",
   "documents.unsaved": "የመጨረሻ ለውጦችዎ አልተቀመጡም። አሁንም በዚህ ገጽ ላይ አሉ፦ ገጹን ክፍት አድርገው ይተዉት።"
