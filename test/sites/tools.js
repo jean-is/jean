@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The tools a brain is given in npm run sites (Sites' phase 0): `site` and `site_change`, as Sites would declare them,
 // each keeping the site in the run's folder, dressed in its look as Sites does (D739: three dealt, no project's here, the
-// brain's colours worn), and returning its check, and `skill`, which reads Jean's own skills as own-skills does, "Make a
+// brain's colours worn), with its direction (D778), and returning its check, and `skill`, which reads Jean's own skills as own-skills does, "Make a
 // site" (app/caps/skills/directory/site/) among them.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -16,11 +16,14 @@ export { LINES } from '../../app/caps/sites/tool.js'
 /** @import { Tool } from '../../app/core/loop.js' */
 /** @typedef {import('./check.js').Report} Report */
 /** @typedef {import('../../app/caps/sites/look.js').Look} Look */
-/** @typedef {{ name: 'site' | 'site_change', place: string, report: Report, files: Map<string, Uint8Array>, looks: Look[], look: Look }} Call  each call, in order, its site's files and looks */
-/** @typedef {{ name: string, files: Map<string, Uint8Array>, kept?: { id: string, voice: string, own?: import('../../app/caps/sites/look.js').Own } }} Kept */
+/** @typedef {{ name: 'site' | 'site_change', place: string, report: Report, files: Map<string, Uint8Array>, looks: Look[], look: Look, direction?: string, second?: 'given' | 'kept' | 'undone' }} Call  each call, in order, its site's files, looks and direction (D778), and its second look (D779): given with this call, or the change after it kept or undone */
+/** @typedef {{ name: string, files: Map<string, Uint8Array>, kept?: { id: string, voice: string, own?: import('../../app/caps/sites/look.js').Own }, direction?: string }} Kept */
 
 const DIRECTORY = new URL('../../app/caps/skills/directory/', import.meta.url)
-const { palettes } = JSON.parse(await readFile(new URL('../../app/caps/designs/layouts.json', import.meta.url), 'utf8'))
+const DESIGNS = new URL('../../app/caps/designs/', import.meta.url)
+const { palettes } = JSON.parse(await readFile(new URL('layouts.json', DESIGNS), 'utf8')), faces = await readFile(new URL('designs.css', DESIGNS), 'utf8')
+/** The files of a look's face, with their licence, as Sites gives them to a site (D780). @param {Look} look */
+export const fontsOf = async (look) => new Map(await Promise.all((look.faces?.length ? [...look.faces.map((face) => face.file), 'OFL.txt'] : []).map(async (file) => /** @type {[string, Uint8Array]} */ ([file, new Uint8Array(await readFile(new URL(`fonts/${file}`, DESIGNS)))]))))
 
 /** A slug of a name, in any script. @param {string} name */
 const slug = (name) => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'site'
@@ -33,6 +36,8 @@ const slug = (name) => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N
 export function siteTools({ dir, browser, shared, calls }) {
   /** @type {Map<string, Kept>} */
   const sites = new Map()
+  /** Those looked at once more (D779), each with what it was then, until the change that follows is checked; null after it, as Sites keeps them. @type {Map<string, Kept | null>} */
+  const looked = new Map()
   const encode = (/** @type {string} */ text) => new TextEncoder().encode(text)
 
   /** A file of the call, its bytes from its text or from a shared file. @param {any} file */
@@ -47,8 +52,8 @@ export function siteTools({ dir, browser, shared, calls }) {
 
   /** Writes a site out in its look, checks it and keeps the call. @param {'site' | 'site_change'} name @param {string} place @param {any} [given] the brain's look */
   const kept = async (name, place, given) => {
-    const was = /** @type {Kept} */ (sites.get(place)), worn = dealt({ files: was.files, seed: place, palettes, kept: was.kept, given }), { looks, look } = worn
-    const dressed = wear(was.files, look), said = saidOf(dressed), one = { ...was, files: dressed.files, kept: worn.kept }
+    const was = /** @type {Kept} */ (sites.get(place)), worn = dealt({ files: was.files, seed: place, palettes, kept: was.kept, given, faces }), { looks, look } = worn
+    const dressed = wear(was.files, look, await fontsOf(look)), said = saidOf(dressed), one = { ...was, files: dressed.files, kept: worn.kept }
     sites.set(place, one)
     const folder = join(dir, place)
     await rm(folder, { recursive: true, force: true })
@@ -61,10 +66,22 @@ export function siteTools({ dir, browser, shared, calls }) {
       await mkdir(dirname(join(dir, 'calls', String(calls.length + 1), path)), { recursive: true })
       await writeFile(join(dir, 'calls', String(calls.length + 1), path), bytes)
     }
-    const report = await check(one.files, browser)
+    const report = await check(one.files, browser), back = looked.get(place)
     report.problems = [...new Set([...report.problems, ...said.problems])]
-    calls.push({ name, place, report, files: one.files, looks, look })
-    return [told(report, { name: one.name, place }), said.line].filter(Boolean).join(' ')
+    // A second look, once, after its first check with nothing to fix; the change it brings stays only if nothing is left to fix, as in Sites.
+    if (back) looked.set(place, null)
+    if (back && report.problems.length) {
+      sites.set(place, back)
+      for (const gone of [folder, join(dir, 'calls', String(calls.length + 1))]) await rm(gone, { recursive: true, force: true })
+      for (const [path, bytes] of back.files) { await mkdir(dirname(join(folder, path)), { recursive: true }); await writeFile(join(folder, path), bytes) }
+      for (const [path, bytes] of back.files) { await mkdir(dirname(join(dir, 'calls', String(calls.length + 1), path)), { recursive: true }); await writeFile(join(dir, 'calls', String(calls.length + 1), path), bytes) }
+      calls.push({ name, place, report: await check(back.files, browser), files: back.files, looks, look, ...(back.direction && { direction: back.direction }), second: 'undone' })
+      return `That change left ${report.problems.length} to fix (${report.problems[0]}), so it is undone: the site is as it was, with nothing to fix. Hand it over.`
+    }
+    const again = !looked.has(place) && !report.problems.length && !!report.reading?.length
+    if (again) looked.set(place, one)
+    calls.push({ name, place, report, files: one.files, looks, look, ...(one.direction && { direction: one.direction }), ...(again ? { second: 'given' } : back ? { second: 'kept' } : {}) })
+    return [told(report, { name: one.name, place }, again), said.line].filter(Boolean).join(' ')
   }
 
   /** @type {Tool} */
@@ -77,7 +94,7 @@ export function siteTools({ dir, browser, shared, calls }) {
       const made = new Map(files.map(bytesOf))
       const name = String(args?.name ?? '').trim() || 'Site'
       const place = typeof args?.site === 'string' && sites.has(args.site) ? args.site : `sites/${sites.size + 1}-${slug(name)}`
-      sites.set(place, { ...sites.get(place), name, files: made })
+      sites.set(place, { ...sites.get(place), name, files: made, ...(/** @type {any} */ (SITE.parameters).properties.direction.enum.includes(args?.direction) && { direction: String(args.direction) }) })
       return kept('site', place, args?.look)
     },
   }

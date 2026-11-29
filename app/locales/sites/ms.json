@@ -81,5 +81,12 @@
   "sites.newCode": "Buat kod pemulihan baharu",
   "sites.confirmNewCode": "Buat kod pemulihan baharu? Kod lama, dan mana-mana peranti yang telah anda buang, tidak boleh mengubah laman web ini lagi. Peranti anda yang lain akan menerima kod baharu.",
   "sites.newCodeMade": "Kod pemulihan lama tidak lagi berfungsi untuk laman web ini.",
-  "sites.newCodeFailed": "Kod pemulihan baharu tidak dapat dibuat. Semak sambungan anda dan cuba lagi."
+  "sites.newCodeFailed": "Kod pemulihan baharu tidak dapat dibuat. Semak sambungan anda dan cuba lagi.",
+  "sites.refine": "Perhalusi",
+  "sites.refine.bolder": "Jadikan lebih berani.",
+  "sites.refine.quieter": "Jadikan lebih tenang.",
+  "sites.refine.simpler": "Jadikan lebih ringkas.",
+  "sites.refine.room": "Beri lebih banyak ruang.",
+  "sites.refine.warmer": "Jadikan lebih mesra.",
+  "sites.refine.direction": "Cuba arah lain."
 }

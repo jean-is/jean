@@ -17,7 +17,9 @@ import { t, locale } from '../../core/i18n.js'
 import { icon, icons } from '../../ui/menu-icons.js'
 import { sitePage, SITE } from '../folders/site.js'
 import { reach } from './file.js'
-import { WIDTHS } from './check.js'
+import { WIDTHS, SEEN } from './check.js'
+import { send } from '../../ui/send.js'
+import { noteRecord } from '../../core/events.js'
 import { LOOK, cssOf } from './look.js'
 
 /** @typedef {import('./look.js').Look} Look */
@@ -28,7 +30,7 @@ import { LOOK, cssOf } from './look.js'
  * Ask Jean; the frame's name, when it isn't a site's; and a prototype's: the shape it was made for, the width it opens at, what leads its bar
  * and ends it, and what its own look is called; and whether the brain still writes it. @typedef {{ path: string, name: string, files: Map<string, Uint8Array>, label?: string, open?: boolean, looks?: Look[], look?: Look, pick?: (look: Look) => unknown,
  *   mine?: Map<string, Uint8Array>, decide?: (yes: boolean) => unknown, retype?: (page: string, changes: { old: string, new: string }[]) => Promise<Map<string, Uint8Array> | null>,
- *   ask?: (asked: { site: Shown, page: string, pointed: Pointed | null }) => unknown, shape?: 'phone' | 'computer', lead?: (view: HTMLElement, last?: boolean) => unknown, own?: string }} Shown
+ *   ask?: (asked: { site: Shown, page: string, pointed: Pointed | null }) => unknown, shape?: 'phone' | 'computer', lead?: (view: HTMLElement, last?: boolean) => unknown, own?: string, direction?: string }} Shown
  */
 
 const FRAME = new URL('../../preview.html', import.meta.url).href
@@ -85,22 +87,28 @@ customElements.define('app-site-page', class extends HTMLElement {
   }
 })
 
+/** What Refine offers (D781), a group a list: how the site as it is may feel otherwise, then another direction for it. */
+const REFINE = [['bolder', 'quieter', 'simpler', 'room', 'warmer'], ['direction']]
+
 /**
  * What a page shows once loaded, posted to Jean: its width and what overflows, what shows below its foot, pictures that don't show,
  * its script's errors, and words whose contrast is below WCAG AA (large words 3:1, others 4.5:1), colours read through a canvas so
- * that any CSS colour compares, over the backgrounds behind them; a background picture leaves words unjudged.
+ * that any CSS colour compares, over the backgrounds behind them; a background picture leaves words unjudged. Its motion is ended
+ * first, each animation and transition taken to its end (one without an end, to its start), so that words on their way in are read
+ * where they come to rest. Then what a designer would polish there, and how its parts read (./check.js's SEEN, D779).
  */
 const PROBE = /* html */ `<script>{const faults=[],fault=(w)=>{w=String(w);if(!faults.includes(w))faults.push(w)}
 addEventListener('error',(e)=>{if(e instanceof ErrorEvent)fault(e.message)},true);addEventListener('unhandledrejection',(e)=>fault('Unhandled: '+(e.reason?.message??e.reason)))
 const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgba=(v)=>{c.clearRect(0,0,1,1);c.fillStyle='#000';c.fillStyle=v;c.fillRect(0,0,1,1);return[...c.getImageData(0,0,1,1).data].map((n,i)=>i<3?n:n/255)}
 const over=(f,b)=>[0,1,2].map((i)=>f[i]*f[3]+b[i]*(1-f[3])).concat(1),lum=(v)=>v.slice(0,3).map((n)=>(n/=255)<=0.03928?n/12.92:((n+0.055)/1.055)**2.4).reduce((s,n,i)=>s+n*[0.2126,0.7152,0.0722][i],0)
 const back=(e)=>{const layers=[];for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=='none')return null;const v=rgba(s.backgroundColor);if(v[3]>0)layers.push(v);if(v[3]>=1)break}return layers.reverse().reduce((b,l)=>over(l,b),[255,255,255,1])}
-addEventListener('load',()=>setTimeout(()=>{const d=document.documentElement,w=innerWidth,seen={faults,wide:d.scrollWidth,broken:[],low:[]}
+addEventListener('load',()=>setTimeout(()=>{for(const a of document.getAnimations()){try{a.finish()}catch{a.cancel()}}const d=document.documentElement,w=innerWidth,seen={faults,wide:d.scrollWidth,broken:[],low:[]}
 if(seen.wide>w+1){const out=[...document.body.querySelectorAll('*')].filter((e)=>{const b=e.getBoundingClientRect();return b.width>0&&(b.right>w+1||b.left<-1)}),leaf=out.find((e)=>!out.some((o)=>o!==e&&e.contains(o)))??out[0];if(leaf)seen.widest='<'+leaf.tagName.toLowerCase()+(typeof leaf.className==='string'&&leaf.className.trim()?' class="'+leaf.className.trim().split(/\\s+/).slice(0,2).join(' ')+'"':'')+'> '+Math.round(leaf.getBoundingClientRect().width)+' px wide'}
 for(const i of document.images)if(i.complete&&!i.naturalWidth)seen.broken.push(i.alt||i.getAttribute('src')?.slice(0,40))
 const f=document.querySelector('body > footer')??[...document.querySelectorAll('footer')].pop();seen.below=f?Math.round(Math.max(d.scrollHeight,innerHeight)-(f.getBoundingClientRect().bottom+scrollY)):0
 for(const e of document.body.querySelectorAll('*')){if(seen.low.length>4)break;if(![...e.childNodes].some((n)=>n.nodeType===3&&n.textContent.trim()))continue;const s=getComputedStyle(e),b=back(e);if(!b||!e.getBoundingClientRect().width||s.visibility==='hidden'||+s.opacity===0)continue
 const L=[lum(over(rgba(s.color),b)),lum(b)].sort((x,y)=>y-x),ratio=(L[0]+0.05)/(L[1]+0.05),size=parseFloat(s.fontSize),need=size>=24||(size>=18.66&&+s.fontWeight>=700)?3:4.5;if(ratio<need)seen.low.push({words:e.textContent.trim().replace(/\\s+/g,' ').slice(0,40),ratio:Math.round(ratio*100)/100,need})}
+try{Object.assign(seen,${SEEN})}catch{}
 parent.postMessage({checked:seen},'*')},300))}</script>`
 
 /** One page seen out of sight at a width: what its probe says, or null when it doesn't answer. @param {string} page @param {number} width @param {AbortSignal} [signal] */
@@ -124,11 +132,12 @@ function seen(page, width, signal) {
 /**
  * What each page shows at each width, said as the check says it, and by night, the contrast of words that read by day; nothing when
  * pages may run no script, which the probe needs. @param {Map<string, Uint8Array>} files @param {string[]} pages @param {AbortSignal} [signal]
- * @param {Map<string, Uint8Array>} [night] its files with its look's night as its day (./look.js) @returns {Promise<string[]>}
+ * @param {Map<string, Uint8Array>} [night] its files with its look's night as its day (./look.js)
+ * @param {{ polish: string[], reading: string[] }} [more] filled with what to polish, each said once, with its width when only one shows it, and how the first page reads (D779) @returns {Promise<string[]>}
  */
-export async function shown(files, pages, signal, night) {
+export async function shown(files, pages, signal, night, more) {
   if (!rights.peek().allows.scripts) return []
-  const problems = /** @type {string[]} */ ([])
+  const problems = /** @type {string[]} */ ([]), craft = /** @type {Map<string, number[]>} */ (new Map())
   for (const width of WIDTHS) {
     for (const path of pages.slice(0, 16)) {
       const one = await seen(await pageOf(files, path), width, signal)
@@ -138,11 +147,14 @@ export async function shown(files, pages, signal, night) {
       for (const picture of new Set(one.broken)) problems.push(`${path}: the picture “${picture}” doesn't show`)
       for (const fault of one.faults) problems.push(`${path}: its script failed: ${fault}`)
       if (width === Math.max(...WIDTHS)) for (const low of one.low) problems.push(`${path}: “${low.words}” has a contrast of ${low.ratio}:1, not ${low.need}:1`)
+      for (const line of one.polish ?? []) craft.set(`${path}: ${line}`, [...craft.get(`${path}: ${line}`) ?? [], width])
+      if (more && path === 'index.html' && one.reading?.length) more.reading = one.reading
     }
   }
   for (const path of night ? pages.slice(0, 16) : []) for (const low of (await seen(await pageOf(/** @type {Map<string, Uint8Array>} */ (night), path), Math.max(...WIDTHS), signal))?.low ?? []) {
     if (!problems.some((one) => one.startsWith(`${path}: “${low.words}”`))) problems.push(`${path}: by night, “${low.words}” has a contrast of ${low.ratio}:1, not ${low.need}:1`)
   }
+  more?.polish.push(...[...craft].map(([line, widths]) => (widths.length < WIDTHS.length ? `${line} (at ${widths[0]} px)` : line)))
   return [...new Set(problems)]
 }
 
@@ -190,10 +202,16 @@ customElements.define('app-site', class extends HTMLElement {
   /** What Jean's script in the frame does now: no retyping while the brain's version waits. */
   get #does() { return this.#hand === 'edit' && this.#site?.mine ? '' : this.#hand }
 
-  /** A look worn: the page on show again in it, its frame reloaded and the radios left as they are, then kept. @param {Look} look */
+  /** A look worn: the page on show again in it, its frame reloaded and the radios left as they are, then kept, and shown once more with its face. @param {Look} look */
   wear(look) {
     const site = this.#site
-    if (site) (this.#site = { ...site, look, files: new Map(site.files).set(LOOK, new TextEncoder().encode(cssOf(look))) }), this.querySelector('.site-view iframe')?.setAttribute('src', FRAME), site.pick?.(look), this.bar()
+    const show = (/** @type {Map<string, Uint8Array>} */ files) => { if (this.#site?.path === site?.path && this.#site?.look === look) (this.#site = { ...this.#site, files }), this.querySelector('.site-view iframe')?.setAttribute('src', FRAME) }
+    if (!site) return
+    // At once in its colours and shape; then again once its face's files are written with it (D780).
+    this.#site = { ...site, look }
+    show(new Map(site.files).set(LOOK, new TextEncoder().encode(cssOf(look))))
+    Promise.resolve(site.pick?.(look)).then((files) => files instanceof Map && show(files))
+    this.bar()
   }
 
   /** Retyping, pointing or neither, the frame told and the bar drawn again; leaving pointing forgets the part. @param {string} hand */
@@ -235,13 +253,17 @@ customElements.define('app-site', class extends HTMLElement {
     if (!site || !at) return
     const name = assistantName(), pointed = this.pointed, decide = (/** @type {boolean} */ yes) => { refocus = site.path; site.decide?.(yes) }
     const pick = (/** @type {string} */ width) => { this.#width = width; this.dataset.width = width }
+    // Refine (D781): a ready request in the person's words, with what the brain reads before it changes the site.
+    const refine = (/** @type {string} */ how) => send(t(`sites.refine.${how}`), { notes: [noteRecord(`The user asks this of the site ${site.name} (${site.path}) from its Refine menu (${how}). Read the skill site/refine first, if it isn't above, then make that one change.`, { kind: 'site', uri: site.path })] }).catch(console.warn)
     const toggle = (/** @type {string} */ hand, /** @type {unknown} */ glyph) => html`<button type="button" class="icon-button subtle" data-hand=${hand} aria-label=${t(`sites.${hand}`)} aria-pressed=${String(this.#hand === hand)} @click=${() => this.use(this.#hand === hand ? '' : hand)}>${glyph}</button>`
     const again = (/** @type {() => void} */ change) => () => { change(); this.querySelector('.site-view iframe')?.setAttribute('src', FRAME); this.bar() }, before = again(() => { this.#before = !this.#before })
     render(html`${site.lead?.(this) ?? nothing}<span class="segmented site-widths" role="radiogroup" aria-label=${t('sites.width')}>${['phone', 'tablet', 'computer'].map((width) => html`<label for=${`${this.#id}-${width}`} title=${t(`sites.${width}`)}><input id=${`${this.#id}-${width}`}
       type="radio" name=${this.#id} title=${t(`sites.${width}`)} .checked=${width === this.#width} @change=${() => pick(width)}><span>${/** @type {any} */ (icons)[width]}</span></label>`)}</span>
       <span class="icon-group site-hand">${site.looks ? html`<button type="button" class="icon-button subtle" popovertarget=${`${this.#id}-looks`} aria-label=${t('sites.looks')}><i class="site-swatch" aria-hidden="true" ${colours(site.look ?? site.looks[0])}></i></button><div id=${`${this.#id}-looks`} class="menu site-fold" popover>${this.#looks(site)}</div>` : nothing}
         ${site.look && site.look.day.paper !== site.look.night.paper ? html`<button type="button" class="icon-button subtle" aria-label=${t('theme.dark')} aria-pressed=${String(this.#dark)} @click=${again(() => { this.#night = !this.#dark })}>${NIGHT}</button>` : nothing}
-        ${rights.peek().allows.scripts ? html`${site.mine ? nothing : toggle('edit', icons.compose)}${toggle('point', POINT)}` : nothing}</span>${site.mine ? nothing : site.lead?.(this, true) ?? nothing}
+        ${rights.peek().allows.scripts ? html`${site.mine ? nothing : toggle('edit', icons.compose)}${toggle('point', POINT)}` : nothing}</span>
+      ${site.mine || this.closest('app-prototype') ? nothing : html`<button type="button" class="button subtle" popovertarget=${`${this.#id}-refine`}>${t('sites.refine')}</button><div id=${`${this.#id}-refine`} class="menu site-fold" popover>
+        ${REFINE.map((group) => html`<ul>${group.map((how) => html`<li><button type="button" popovertarget=${`${this.#id}-refine`} popovertargetaction="hide" @click=${() => refine(how)}>${t(`sites.refine.${how}`)}</button></li>`)}</ul>`)}</div>`}${site.mine ? nothing : site.lead?.(this, true) ?? nothing}
       ${site.mine ? html`<p class="site-jean"><span>${t('sites.jean', { name })}</span><button type="button" class="button subtle" aria-pressed=${String(this.#before)} @click=${before}>${t('sites.before')}</button>
         <button type="button" class="button" @click=${() => decide(false)}>${t('sites.reject')}</button><button type="button" class="button primary" @click=${() => decide(true)}>${t('sites.accept')}</button></p>` : nothing}
       <div class="site-said"><p role="status">${this.#does === 'edit' ? t('sites.editing') : this.#does !== 'point' ? '' : !pointed ? t('sites.pointing', { name }) : pointed.words ? html`<q dir="auto">${pointed.words.length > 80 ? `${pointed.words.slice(0, 80)}…` : pointed.words}</q>` : t('sites.part')}</p>

@@ -6,7 +6,7 @@
 // inside a page (a host runs a site's own files only), forms the host can receive, each field named and the page's own words for a
 // reply that went and one that didn't (D751), no field for a password or a card, and the
 // [placeholders] left to fill in. What only a page shows (a sideways scroll, a picture that won't load, a script's error,
-// contrast) is ./frame.js's. Pure: node tests run it, and npm run sites measures brains with it.
+// contrast) is ./frame.js's. Apart from what is wrong, what a designer would polish (D779): from the files here, and in the page by SEEN. Pure: node tests run it, and npm run sites measures brains with it.
 import { parse, elements } from './html.js'
 import { reach } from './file.js'
 import { dir as directionOf } from '../../core/i18n.js'
@@ -21,10 +21,33 @@ import { dir as directionOf } from '../../core/i18n.js'
  * @property {string[]} languages  their languages, the first page's first
  * @property {number} weight       what the first page loads, in bytes
  * @property {string[]} outline    each page in a line: its title, headings and forms
+ * @property {string[]} polish     what a designer would polish (D779), said apart from what is wrong
+ * @property {string[]} [reading]  how each part of the first page reads on a computer, where a page was shown
  */
 
 /** The widths each page is seen at, a phone's and a computer's. */
 export const WIDTHS = [320, 1280]
+/**
+ * In a page, at its width, as source for the frame's probe (./frame.js) and for npm run sites: what a designer would polish there
+ * (D779), each said once, and at a computer's width how each of its parts reads. A placeholder as its largest words, words under 12
+ * pixels, a headline's last line a word alone, one thing alone on a row made for several, a part filling less than half the width
+ * beside nothing, on a phone a control too small for a finger, a button or a link of the menu wrapping over two lines, and a button or a
+ * form off-centre under a centred heading.
+ */
+export const SEEN = String.raw`(()=>{const w=innerWidth,wide=w>=900,polish=[],say=(m)=>{if(polish.length<8&&!polish.includes(m))polish.push(m)}
+const box=(e)=>e.getBoundingClientRect(),shows=(e)=>box(e).width>1&&box(e).height>1&&getComputedStyle(e).visibility!=='hidden',words=(e)=>e.textContent.trim().replace(/\s+/g,' ').slice(0,40),size=(e)=>parseFloat(getComputedStyle(e).fontSize)
+const main=document.querySelector('main')??document.body,texts=[...main.querySelectorAll('*')].filter((e)=>shows(e)&&[...e.childNodes].some((n)=>n.nodeType===3&&n.textContent.trim())),most=(l)=>l.reduce((a,e)=>(!a||size(e)>size(a)?e:a),null)
+const largest=most(texts),small=texts.find((e)=>size(e)<12)
+if(largest&&words(largest).replace(/\[[^\]]*\]/g,'').trim().length<words(largest).length/2)say('its largest words, “'+words(largest)+'”, are left to fill in: lead with something the request gave, and keep what is left to fill in small')
+if(small)say('“'+words(small)+'” is set at '+size(small)+' px: nothing under 12')
+for(const h of main.querySelectorAll('h1, h2')){const r=document.createRange(),rows=new Map();r.selectNodeContents(h);for(const b of r.getClientRects())if(b.width>1)rows.set(Math.round(b.top),(rows.get(Math.round(b.top))??0)+b.width);const l=[...rows.values()];if(l.length>1&&l.at(-1)<Math.max(...l)*0.3)say('the last line of “'+words(h)+'” is a word alone: shorten it, or let it balance')}
+for(const g of main.querySelectorAll('*')){const s=getComputedStyle(g),kids=[...g.children].filter(shows),cols=s.gridTemplateColumns.split(' ').length,last=kids.at(-1);if(s.display==='grid'&&cols>1&&kids.length>2&&kids.filter((k)=>Math.abs(box(k).top-box(last).top)<2).length===1&&box(last).width<box(g).width*0.7)say('“'+words(last)+'” sits alone on a row made for '+cols+': let it span the row, or make the group even')}
+const parts=[...main.children].filter((e)=>box(e).height>40),inner=(p)=>[...p.querySelectorAll('h1, h2, h3, p, li, img, svg, form, table, dl, a, button')].filter(shows),span=(p)=>{const i=inner(p);return i.length?[Math.min(...i.map((e)=>box(e).left)),Math.max(...i.map((e)=>box(e).right))]:[0,w]}
+if(wide)for(const p of parts){const[a,b]=span(p);if(b-a<w*0.5&&Math.abs((a+b)/2-w/2)>w*0.06)say('“'+words(inner(p)[0])+'”: its part fills less than half the width, beside nothing: give it something beside, or set it in one centred column')}
+if(!wide)for(const c of main.querySelectorAll('.button, button, select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden])'))if(shows(c)&&box(c).height<40){say('“'+(words(c)||c.name||c.type)+'” is '+Math.round(box(c).height)+' px tall on a phone: 44 at least, for a finger');break}
+for(const c of document.querySelectorAll('.button, button, nav a')){const lines=new Set([...c.getClientRects()].map((r)=>Math.round(r.top)));if(shows(c)&&(lines.size>1||box(c).height>parseFloat(getComputedStyle(c).lineHeight||0)*2+parseFloat(getComputedStyle(c).paddingBlockStart)+parseFloat(getComputedStyle(c).paddingBlockEnd))){say('“'+words(c)+'” wraps over two lines: shorter words, or room for them on one');break}}
+for(const h of main.querySelectorAll('h1, h2'))if(getComputedStyle(h).textAlign==='center')for(const c of h.parentElement.querySelectorAll('.button, button, form')){const m=(e)=>(box(e).left+box(e).right)/2;if(shows(c)&&Math.abs(m(c)-m(h))>w*0.04){say('“'+(words(c)||'a form')+'” sits off-centre under the centred “'+words(h)+'”: centre what follows a centred heading');break}}
+return{polish,reading:wide?parts.slice(0,8).map((p,i)=>{const big=most(texts.filter((e)=>p.contains(e))),[a,b]=span(p),h=p.querySelector('h1, h2, h3');return(i?'“'+words(h??p)+'”':'First screen')+': '+Math.round(box(p).height)+' px tall, its words and pictures across '+Math.round((b-a)/w*100)+'% of the width'+(big?', its largest words “'+words(big)+'” at '+Math.round(size(big))+' px':'')}):[]}})()`
 const TITLE = 60, DESCRIPTION = { min: 50, max: 160 }
 const LANGUAGE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i
 
@@ -78,7 +101,7 @@ const physical = (css) => /(margin|padding|border)-(left|right)\b|(?<![-\w])(lef
  * @returns {Report}
  */
 export function checkFiles(files) {
-  const problems = /** @type {string[]} */ ([])
+  const problems = /** @type {string[]} */ ([]), polish = /** @type {string[]} */ ([])
   /** @type {Map<string, Set<string>>} */
   const fill = new Map()
   const pages = [...files.keys()].filter((path) => extension(path) === 'html').sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)))
@@ -212,6 +235,7 @@ export function checkFiles(files) {
     }
     const versions = new Set(named('link').filter((link) => (link.attrs.rel ?? '').toLowerCase() === 'alternate' && link.attrs.hreflang).map((link) => (link.attrs.hreflang ?? '').toLowerCase()))
     for (const words of wordsOf(root)) for (const [placeholder] of words.matchAll(/\[[^\][\n]{2,60}\]/g)) fill.set(placeholder, new Set([...fill.get(placeholder) ?? [], path]))
+    if (/\p{Emoji_Presentation}/u.test(wordsOf(root).join(' '))) polish.push(`${path}: an emoji stands where words belong, or a drawing in the look's colours`)
     const forms = named('form').map((form) => `a form of ${elements(form).filter((element) => ['input', 'select', 'textarea'].includes(element.name) && !['hidden', 'submit'].includes(element.attrs.type ?? '')).length} fields`)
     outline.push(`${path}: “${title}”; ${[...headings.filter((heading) => /^h[1-3]$/.test(heading.name)).map((heading) => `${heading.name} “${textOf(heading).trim().slice(0, 60)}”`), ...forms].join(', ')}`)
     read.set(path, { lang: lang.toLowerCase(), links: /** @type {string[]} */ (links), title, description, versions, loads })
@@ -264,20 +288,31 @@ export function checkFiles(files) {
     if (/url\(\s*['"]?(https?:)?\/\/|@import\s+(url\()?\s*['"]?(https?:)?\/\//i.test(css)) problems.push(`${path}: it loads something from another site`)
     const found = rtl && physical(css)
     if (found) problems.push(`${path}: ${found} is a physical property, backwards in right-to-left pages; use its logical one (inline, block, start, end)`)
+    // What a designer would polish in its own sheets (D779): motion, which is base.css's to give, a focus outline taken away, a height taken from the screen.
+    if (/^(look|base)\.css$/.test(path)) continue
+    if (/@keyframes|\b(transition|animation)(-[a-z-]+)?\s*:/i.test(css)) polish.push(`${path}: motion is base.css's to give: take out its transition, animation and @keyframes`)
+    if (/outline\s*:\s*(none|0)\b/i.test(css) && !/:focus-visible/.test(css)) polish.push(`${path}: it takes the focus outline away: keep base.css's, or draw another under :focus-visible`)
+    if (/\d(d|s|l)?vh\b/.test(css.replace(/body\s*\{[^}]*\}/g, ''))) polish.push(`${path}: a height is taken from the screen (vh): a part is as tall as what it holds and the room around it`)
   }
 
   const weight = ['index.html', ...read.get('index.html')?.loads ?? []].reduce((sum, path) => sum + (files.get(reach(files, path) ?? '')?.length ?? 0), 0)
-  return { problems: [...new Set(problems)], fill: [...fill].map(([placeholder, where]) => `${placeholder} (${[...where].join(', ')})`), pages, languages, weight, outline }
+  return { problems: [...new Set(problems)], fill: [...fill].map(([placeholder, where]) => `${placeholder} (${[...where].join(', ')})`), pages, languages, weight, outline, polish }
 }
 
-/** The report as the brain reads it. @param {{ problems: string[], fill: string[], pages: string[], languages: string[] }} report @param {{ name: string, place: string }} site */
-export function told(report, { name, place }) {
-  const shown = report.problems.slice(0, 30)
+/**
+ * The report as the brain reads it; with `look`, once nothing is left to fix, its second look (D779): how the first page reads and what to
+ * polish, for one more change. @param {{ problems: string[], fill: string[], pages: string[], languages: string[], polish?: string[], reading?: string[] }} report
+ * @param {{ name: string, place: string }} site @param {boolean} [look]
+ */
+export function told(report, { name, place }, look) {
+  const shown = report.problems.slice(0, 30), polish = (report.polish ?? []).slice(0, 10)
   return [
     `Site "${name}" is at ${place}: ${report.pages.length} ${report.pages.length === 1 ? 'page' : 'pages'}${report.languages.length ? ` in ${report.languages.join(', ')}` : ''}.`,
     report.problems.length ? `Checked at ${WIDTHS.join(' and ')} pixels, for screen readers and search engines: ${report.problems.length} to fix.` : `Checked at ${WIDTHS.join(' and ')} pixels, for screen readers and search engines: nothing to fix.`,
     ...shown.map((problem) => `- ${problem}`),
     ...(report.problems.length > shown.length ? [`- and ${report.problems.length - shown.length} more`] : []),
     ...(report.fill.length ? [`Left to fill in: ${report.fill.join('; ')}.`] : []),
+    ...(look && !report.problems.length ? ['Now look at it once more, as a designer would, before handing it over. index.html, as a computer shows it:', ...(report.reading ?? []).map((line) => `- ${line}`),
+      ...(polish.length ? ['To polish:', ...polish.map((line) => `- ${line}`)] : []), 'Read `site/polish`, then make one more change with site_change if the site gains by it, and only one: a change that leaves something to fix is undone.'] : []),
   ].join('\n')
 }

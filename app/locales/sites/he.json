@@ -85,5 +85,12 @@
   "sites.newCode": "יצירת קוד שחזור חדש",
   "sites.confirmNewCode": "ליצור קוד שחזור חדש? הקוד הישן, וכל מכשיר שהוסר, לא יוכלו עוד לשנות את האתר הזה. המכשירים האחרים שלך יקבלו את הקוד החדש.",
   "sites.newCodeMade": "קוד השחזור הישן כבר לא עובד באתר הזה.",
-  "sites.newCodeFailed": "לא נוצר קוד שחזור חדש. כדאי לבדוק את החיבור ולנסות שוב."
+  "sites.newCodeFailed": "לא נוצר קוד שחזור חדש. כדאי לבדוק את החיבור ולנסות שוב.",
+  "sites.refine": "ליטוש",
+  "sites.refine.bolder": "הפוך אותו לנועז יותר.",
+  "sites.refine.quieter": "הפוך אותו לשקט יותר.",
+  "sites.refine.simpler": "הפוך אותו לפשוט יותר.",
+  "sites.refine.room": "תן לו יותר מרווח.",
+  "sites.refine.warmer": "הפוך אותו לחמים יותר.",
+  "sites.refine.direction": "נסה כיוון אחר."
 }

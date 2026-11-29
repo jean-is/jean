@@ -8,14 +8,14 @@
 // in the task goes into it by its name, its card among the creations running its first page with it, and @ names it from another task (D730). Its three looks (D739), picked by keyboard, its
 // pages following, the pick kept, a colour written put as a property and words that fade by night said. Its words retyped in place
 // and its parts pointed at, by keys as by clicks, and the brain's later change waiting as its version (D741). Its widths, looks, words
-// and pointing in Arabic and Japanese.
+// and pointing in Arabic and Japanese. Its floor, base.css, written and linked beside look.css, and its second look once nothing is left to fix (D779).
 import { readFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { test, expect, start, connectFakeBrain, ask, answered, openApp, nameOf, paint, openTasks, SHARE_URL } from './helpers.js'
 
 test.setTimeout(120_000)
 
-const STYLE = 'body { margin: 0; min-block-size: 100dvh; display: flex; flex-direction: column; font: 1.0625rem/1.6 var(--font); color: var(--ink); background: var(--paper); }\nmain { flex: 1; padding-inline: 1rem; }\n.pale { color: var(--tint); }'
+const STYLE = 'body { margin: 0; min-block-size: 100dvh; display: flex; flex-direction: column; font: 1.0625rem/1.6 var(--font); color: var(--ink); background: var(--paper); }\nmain { flex: 1; padding-inline: 1rem; }\n.pale { color: var(--tint); }\n.pale { animation: come 0.1s 1.5s backwards; }\n@keyframes come { from { opacity: 0; } }'
 /** A page as the skill asks for one. @param {string} title @param {string} here @param {string} body */
 const page = (title, here, body) => /* html */ `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${title}: bike repairs and servicing while you wait, with spare parts for every kind of bike.">
@@ -27,7 +27,7 @@ const sitePage = page
 const SITE = { name: 'Atelier Nord', files: [
   { path: 'index.html', text: page('Atelier Nord · Bike repairs', 'home', '<h1>Your bike, fixed while you wait</h1><p>Bring it in before noon.</p>') },
   { path: 'prices.html', text: page('Prices · Atelier Nord', 'prices', '<h1>Prices</h1><p class="pale">Prices change in spring.</p>') },
-  { path: 'style.css', text: STYLE }], look: { accent: '#9a3b14', paper: '#fffdf9', ink: '#1f1d1b' } }
+  { path: 'style.css', text: STYLE }], direction: 'counter', look: { accent: '#9a3b14', paper: '#fffdf9', ink: '#1f1d1b' } }
 
 /** The brain's version of the site beside the task accepted, as the site from now on (D741). @param {import('@playwright/test').Page} page */
 async function accept(page) {
@@ -51,15 +51,16 @@ test('a site made with its skill is checked from its files and as its pages show
   const answer = await make(page)
   await expect(answer).toContainText('Made. Site "Atelier Nord" is at sites/')
   await expect(answer).toContainText('2 pages in en.')
-  // What only a page shows: the pale line, its contrast read in its frame out of sight; and what is left to fill in.
-  // The tint on the page's paper, #fffdf9, not on white.
-  await expect(answer).toContainText('prices.html: “Prices change in spring.” has a contrast of 1.12:1, not 4.5:1')
+  // What only a page shows: the pale line, its contrast read in its frame out of sight, where it comes to rest once its motion has
+  // ended (it is still to come in when the probe looks); and what is left to fill in.
+  // The tint on the page's paper, #fffdf9, not on white: its style's, corporate when the brain names none (D780).
+  await expect(answer).toContainText('prices.html: “Prices change in spring.” has a contrast of 1.06:1, not 4.5:1')
   await expect(answer).toContainText('Left to fill in: [your address]')
   await expect(page.locator('.site-test')).toHaveCount(0)
   const place = /sites\/[^:]+/.exec(await answer.innerText())?.[0] ?? ''
   // Its record keeps the check whole, the fake brain saying only its start.
   expect(await page.evaluate(async (place) => { const { app } = await import('/ui/state.js'); return JSON.parse((await app.fs.read(`${app.projectDir}/${place}/site.json`)) ?? '{}').check }, place))
-    .toMatchObject({ problems: ['prices.html: “Prices change in spring.” has a contrast of 1.12:1, not 4.5:1'], fill: ['[your address] (index.html, prices.html)'] })
+    .toMatchObject({ problems: ['prices.html: “Prices change in spring.” has a contrast of 1.06:1, not 4.5:1'], fill: ['[your address] (index.html, prices.html)'] })
 
   // Beside the task, at a computer's width, then a phone's; its link to its other page shown there.
   const pane = page.locator('app-preview:has(app-site)'), site = page.frameLocator('app-preview app-site iframe')
@@ -111,6 +112,61 @@ test('a site made with its skill is checked from its files and as its pages show
   expect(await page.evaluate(async () => /** @type {any} */ ((await import('/caps/share/share.js')).sharing.value?.item))).toMatchObject({ files: [{ name: 'Atelier Nord.html', mimeType: 'text/html' }] })
 })
 
+test('a site with nothing to fix is looked at once more: how its first page reads and what to polish said once, the change that follows kept when it leaves nothing to fix and undone when it doesn’t (D779)', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await ask(page, 'Call skill with {"name":"site"}')
+  await answered(page, 1)
+  const clean = (/** @type {string} */ name) => ({ ...SITE, name, files: [{ path: 'index.html', text: sitePage(`${name} · Bike repairs`, 'home', '<h1>[your workshop’s name]</h1><p>Bring it in before noon.</p>') },
+    { path: 'prices.html', text: sitePage(`Prices · ${name}`, 'prices', '<h1>Prices</h1><p>Prices change in spring.</p>') }, { path: 'style.css', text: 'main { padding-inline: 1rem; }' }] })
+  const record = (/** @type {string} */ place) => page.evaluate(async (place) => { const { app } = await import('/ui/state.js'); return JSON.parse((await app.fs.read(`${app.projectDir}/${place}/site.json`)) ?? '{}') }, place)
+  const said = async () => page.evaluate(async () => JSON.stringify((await import('/ui/state.js')).app.current.value?.records ?? []))
+
+  // Nothing to fix: the report comes with the page read as it shows and what to polish, and the brain's one change is kept.
+  await ask(page, `Call site with ${JSON.stringify(clean('Atelier Polish'))}`)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('It says: Changed.', { timeout: 60_000 })
+  await answered(page, 2)
+  const first = await said(), place = /is at (sites\/[^:\s"\\]+):/.exec(first)?.[1] ?? ''
+  expect(first).toContain('nothing to fix.')
+  expect(first).toContain('Now look at it once more, as a designer would, before handing it over. index.html, as a computer shows it:\\n- First screen: ')
+  expect(first).toContain('To polish:\\n- index.html: its largest words, “[your workshop’s name]”, are left to fill in')
+  // Once: the change that follows is told its check, and no third look.
+  const changes = JSON.parse(first).filter((/** @type {any} */ { update }) => update?.sessionUpdate === 'tool_call' && update.name === 'site_change').map((/** @type {any} */ one) => JSON.stringify(one))
+  expect(changes.length).toBeGreaterThan(0)
+  for (const change of changes) expect(change).not.toContain('once more')
+  expect(changes.join('')).toContain('Changed. Site')
+  // Its floor, its look and its face's files, with their licence, are the site's own (D780), and the change's file with them.
+  expect((await record(place)).files.sort()).toEqual(['base.css', 'fonts/OFL.txt', 'fonts/calm-latin.woff2', 'index.html', 'look.css', 'prices.html', 'robots.txt', 'style.css'])
+
+  // A change that leaves something to fix is undone: the site is as it was, with nothing to fix.
+  await ask(page, `Call site with ${JSON.stringify(clean('Atelier Undo'))}`)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('so it is undone: the site is as it was, with nothing to fix. Hand it over.', { timeout: 60_000 })
+  await answered(page, 3)
+  const undone = /is at (sites\/[^:\s"\\]*undo[^:\s"\\]*):/.exec(await said())?.[1] ?? ''
+  expect(await record(undone)).toMatchObject({ check: { problems: [] } })
+  expect((await record(undone)).files.sort()).toEqual(['base.css', 'fonts/OFL.txt', 'fonts/calm-latin.woff2', 'index.html', 'look.css', 'prices.html', 'style.css'])
+  expect(await page.evaluate(async (place) => { const { app } = await import('/ui/state.js'); return app.fs.read(`${app.projectDir}/${place}/index.html`) }, undone)).toContain('<h1>[your workshop’s name]</h1>')
+})
+
+test('Refine, in its bar, sends a ready request in the person’s words, with what the brain reads first; none while Jean’s version waits (D781)', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  const place = /sites\/[^:]+/.exec(await (await make(page)).innerText())?.[0] ?? ''
+  const site = page.locator('app-preview app-site'), menu = site.locator('[popover]:has-text("Make it bolder.")')
+  await site.getByRole('button', { name: 'Refine' }).click()
+  await expect(menu).toBeVisible()
+  // Two lists: how it may feel otherwise, then another direction for it.
+  await expect(menu.locator('ul')).toHaveCount(2)
+  await expect(menu.locator('li')).toHaveText(['Make it bolder.', 'Make it quieter.', 'Make it simpler.', 'Give it more room.', 'Make it warmer.', 'Try another direction.'])
+  await menu.getByRole('button', { name: 'Make it quieter.' }).click()
+  await expect(menu).toBeHidden()
+  await expect(page.locator('.msg-user').last()).toContainText('Make it quieter.')
+  await answered(page, 3)
+  const records = await page.evaluate(async () => JSON.stringify((await import('/ui/state.js')).app.current.value?.records ?? []))
+  expect(records).toContain(`The user asks this of the site Atelier Nord (${place}) from its Refine menu (quieter). Read the skill site/refine first, if it isn't above, then make that one change.`)
+  expect(records).toContain(`The site Atelier Nord (${place}) is open beside the conversation, on index.html. Its direction is counter: a change keeps it.`)
+})
+
 test('a picture Jean made in the task goes into its site by the name it was made under, its lists as JSON text read as lists (D730)', { tag: '@chromium' }, async ({ page }) => {
   await start(page)
   await connectFakeBrain(page)
@@ -160,7 +216,7 @@ test('from another task, @ names a site by its place, opening it beside the task
   await answered(page)
   const records = await page.evaluate(async () => JSON.stringify((await import('/ui/state.js')).app.current.value?.records ?? []))
   expect(records).toContain(`\\"@Atelier Nord\\" is the site \\"Atelier Nord\\", ${place}.`)
-  expect(records).toContain(`The site Atelier Nord (${place}) is open beside the conversation, on index.html. Change it with site_change.`)
+  expect(records).toContain(`The site Atelier Nord (${place}) is open beside the conversation, on index.html. Its direction is counter: a change keeps it. Change it with site_change.`)
 })
 
 test('a site is dealt three looks, its own first: one picked by keyboard dresses its pages and is kept; a colour written is put as a property, and words that fade by night are said (D739)', async ({ page }) => {
@@ -203,7 +259,7 @@ test('a site is dealt three looks, its own first: one picked by keyboard dresses
   expect(await pane.locator('app-site').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
   await page.setViewportSize({ width: 1280, height: 720 })
   // Colours the brain is given wear at once.
-  await ask(page, `Call site_change with ${JSON.stringify({ site: place, look: { accent: '#c2410c', type: 'friendly' } })}`)
+  await ask(page, `Call site_change with ${JSON.stringify({ site: place, look: { accent: '#c2410c', type: 'soft' } })}`)
   await expect(page.locator('.msg-jean .prose')).toHaveCount(4, { timeout: 60_000 })
   await answered(page, 4)
   await accept(page)
@@ -369,7 +425,8 @@ for (const [lang, heading, more] of [['ar', 'خبز كل صباح', ' وكل م�
     await page.keyboard.press('Enter')
     await expect(pane.locator('.site-said q')).toHaveText(`${heading}${more}`)
     await page.setViewportSize({ width: 320, height: 720 })
-    for (const button of await pane.locator('.site-bar button').all()) await expect(button).toBeInViewport()
+    for (const button of await pane.locator('.site-bar button:visible').all()) await expect(button).toBeInViewport()
+    await expect(pane.locator('.site-bar').getByRole('button', { name: words['sites.refine'], exact: true })).toBeInViewport()
     expect(await pane.locator('app-site').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     await pane.getByRole('button', { name: named('sites.askJean') }).click()
     await expect(page.locator('#prompt')).toBeFocused()
@@ -427,7 +484,7 @@ test('a site goes online at a name of its own, asked first, its recovery code sh
   const code = dialog.locator('.site-code')
   await expect(code).toHaveText(/^([0-9A-F]{4}-){7}[0-9A-F]{4}$/)
   const recovery = await code.textContent()
-  expect(sent.map((url) => url.slice(url.lastIndexOf('/') + 1)).sort()).toEqual(['index.html', 'look.css', 'prices.html', 'style.css'])
+  expect(sent.map((url) => url.slice(url.lastIndexOf('/') + 1)).sort()).toEqual(['OFL.txt', 'base.css', 'calm-latin.woff2', 'index.html', 'look.css', 'prices.html', 'style.css'])
   // Online first, its address over the code, which waits apart until the person says it is kept.
   await expect(dialog.locator('.site-state')).toHaveText('The site is online.')
   await expect(dialog.getByTitle('Address')).toHaveValue(address)
@@ -552,7 +609,7 @@ test('a visitor’s reply to a published site’s form is sealed in their browse
   await dialog.getByLabel('I’ve kept it somewhere safe').check()
   await dialog.getByRole('button', { name: 'Done' }).click()
   const record = await page.evaluate(async (place) => { const { app } = await import('/ui/state.js'); return JSON.parse((await app.fs.read(`${app.projectDir}/${place}/site.json`)) ?? '{}') }, place)
-  expect(Object.keys(record.published.files).sort()).toEqual(['_form.js', 'index.html', 'look.css', 'prices.html', 'style.css'])
+  expect(Object.keys(record.published.files).sort()).toEqual(['_form.js', 'base.css', 'fonts/OFL.txt', 'fonts/calm-latin.woff2', 'index.html', 'look.css', 'prices.html', 'style.css'])
   expect(Object.keys(record.published.replies).sort()).toEqual(['key', 'sealed'])
   await dialog.locator('.dialog-head').getByRole('button', { name: 'Close' }).click()
 

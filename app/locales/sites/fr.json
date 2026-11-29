@@ -85,5 +85,12 @@
   "sites.newCode": "Créer un nouveau code de récupération",
   "sites.confirmNewCode": "Créer un nouveau code de récupération ? L’ancien code, et tout appareil que vous avez retiré, ne pourront plus modifier ce site. Vos autres appareils recevront le nouveau code.",
   "sites.newCodeMade": "L’ancien code de récupération ne fonctionne plus pour ce site.",
-  "sites.newCodeFailed": "Aucun nouveau code de récupération n’a été créé. Vérifiez votre connexion et réessayez."
+  "sites.newCodeFailed": "Aucun nouveau code de récupération n’a été créé. Vérifiez votre connexion et réessayez.",
+  "sites.refine": "Affiner",
+  "sites.refine.bolder": "Rends-le plus audacieux.",
+  "sites.refine.quieter": "Rends-le plus discret.",
+  "sites.refine.simpler": "Rends-le plus simple.",
+  "sites.refine.room": "Donne-lui plus d’air.",
+  "sites.refine.warmer": "Rends-le plus chaleureux.",
+  "sites.refine.direction": "Essaie une autre direction."
 }

@@ -85,5 +85,12 @@
   "sites.newCode": "Criar um novo código de recuperação",
   "sites.confirmNewCode": "Criar um novo código de recuperação? O código antigo, e qualquer dispositivo que tenhas removido, deixam de poder alterar este site. Os teus outros dispositivos recebem o novo código.",
   "sites.newCodeMade": "O código de recuperação antigo já não funciona para este site.",
-  "sites.newCodeFailed": "Não foi criado nenhum código de recuperação novo. Verifica se tens internet e tenta de novo."
+  "sites.newCodeFailed": "Não foi criado nenhum código de recuperação novo. Verifica se tens internet e tenta de novo.",
+  "sites.refine": "Afinar",
+  "sites.refine.bolder": "Torna-o mais arrojado.",
+  "sites.refine.quieter": "Torna-o mais discreto.",
+  "sites.refine.simpler": "Torna-o mais simples.",
+  "sites.refine.room": "Dá-lhe mais espaço.",
+  "sites.refine.warmer": "Torna-o mais acolhedor.",
+  "sites.refine.direction": "Experimenta outra direção."
 }

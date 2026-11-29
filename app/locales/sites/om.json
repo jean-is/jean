@@ -83,5 +83,12 @@
   "sites.newCode": "Koodii deebisuu haaraa uumi",
   "sites.confirmNewCode": "Koodii deebisuu haaraa uumii? Koodiin moofaan, fi meeshaan ati baafte kamiyyuu, amma booda marsariitii kana jijjiiruu hin danda'u. Meeshaaleen kee biroo koodii haaraa argatu.",
   "sites.newCodeMade": "Koodiin deebisuu moofaan marsariitii kanaaf hin hojjetu.",
-  "sites.newCodeFailed": "Koodiin deebisuu haaraa hin uumamne. Interneetii kee ilaaliitii irra deebi'i yaali."
+  "sites.newCodeFailed": "Koodiin deebisuu haaraa hin uumamne. Interneetii kee ilaaliitii irra deebi'i yaali.",
+  "sites.refine": "Fooyyessi",
+  "sites.refine.bolder": "Caalaatti ija jabeessa godhi.",
+  "sites.refine.quieter": "Caalaatti tasgabbaa'aa godhi.",
+  "sites.refine.simpler": "Caalaatti salphaa godhi.",
+  "sites.refine.room": "Bakka dabalataa kenniif.",
+  "sites.refine.warmer": "Caalaatti ho'aa godhi.",
+  "sites.refine.direction": "Kallattii biraa yaali."
 }

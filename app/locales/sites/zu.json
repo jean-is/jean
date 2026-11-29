@@ -83,5 +83,12 @@
   "sites.newCode": "Yenza ikhodi entsha yokubuyisa",
   "sites.confirmNewCode": "Yenza ikhodi entsha yokubuyisa? Ikhodi endala, nanoma iyiphi idivayisi oyikhiphile, ngeke esakwazi ukushintsha le sayithi. Amanye amadivayisi akho athola ikhodi entsha.",
   "sites.newCodeMade": "Ikhodi endala yokubuyisa ayisasebenzi kule sayithi.",
-  "sites.newCodeFailed": "Ayikho ikhodi entsha yokubuyisa eyenziwe. Hlola uxhumano lwakho bese uzama futhi."
+  "sites.newCodeFailed": "Ayikho ikhodi entsha yokubuyisa eyenziwe. Hlola uxhumano lwakho bese uzama futhi.",
+  "sites.refine": "Cwenga",
+  "sites.refine.bolder": "Yenze ibe nesibindi kakhudlwana.",
+  "sites.refine.quieter": "Yenze izole kakhudlwana.",
+  "sites.refine.simpler": "Yenze ibe lula kakhudlwana.",
+  "sites.refine.room": "Yinike isikhala esengeziwe.",
+  "sites.refine.warmer": "Yenze ifudumale kakhudlwana.",
+  "sites.refine.direction": "Zama enye indlela."
 }

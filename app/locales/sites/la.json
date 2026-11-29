@@ -85,5 +85,12 @@
   "sites.newCode": "Fac novum codicem restitutionis",
   "sites.confirmNewCode": "Novum codicem restitutionis facere? Codex vetus, et quodvis instrumentum quod removisti, hunc situm iam mutare non poterit. Cetera instrumenta tua novum codicem accipient.",
   "sites.newCodeMade": "Vetus codex restitutionis huic situi iam non valet.",
-  "sites.newCodeFailed": "Nullus novus codex restitutionis factus est. Conexionem tuam inspice et iterum tempta."
+  "sites.newCodeFailed": "Nullus novus codex restitutionis factus est. Conexionem tuam inspice et iterum tempta.",
+  "sites.refine": "Expoli",
+  "sites.refine.bolder": "Fac eum audaciorem.",
+  "sites.refine.quieter": "Fac eum quietiorem.",
+  "sites.refine.simpler": "Fac eum simpliciorem.",
+  "sites.refine.room": "Da ei plus spatii.",
+  "sites.refine.warmer": "Fac eum calidiorem.",
+  "sites.refine.direction": "Aliam viam tempta."
 }

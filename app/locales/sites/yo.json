@@ -81,5 +81,12 @@
   "sites.newCode": "Ṣe kóòdù ìmúpadàbọ̀sípò tuntun",
   "sites.confirmNewCode": "Ṣé kí ẹ ṣe kóòdù ìmúpadàbọ̀sípò tuntun? Kóòdù àtijọ́, àti ẹ̀rọ èyíkéyìí tí ẹ ti yọ kúrò, kò ní lè yí ojú òpó yìí padà mọ́. Àwọn ẹ̀rọ yín mìíràn yóò gba kóòdù tuntun náà.",
   "sites.newCodeMade": "Kóòdù ìmúpadàbọ̀sípò àtijọ́ kò ṣiṣẹ́ fún ojú òpó yìí mọ́.",
-  "sites.newCodeFailed": "A kò lè ṣe kóòdù ìmúpadàbọ̀sípò tuntun. Ẹ ṣàyẹ̀wò ìsopọ̀ yín kí ẹ sì tún gbìyànjú."
+  "sites.newCodeFailed": "A kò lè ṣe kóòdù ìmúpadàbọ̀sípò tuntun. Ẹ ṣàyẹ̀wò ìsopọ̀ yín kí ẹ sì tún gbìyànjú.",
+  "sites.refine": "Tún un ṣe",
+  "sites.refine.bolder": "Jẹ́ kó túbọ̀ lágbára.",
+  "sites.refine.quieter": "Jẹ́ kó túbọ̀ dákẹ́.",
+  "sites.refine.simpler": "Jẹ́ kó túbọ̀ rọrùn.",
+  "sites.refine.room": "Fún un ní àyè púpọ̀ sí i.",
+  "sites.refine.warmer": "Jẹ́ kó túbọ̀ lọ́wọ́rọ́.",
+  "sites.refine.direction": "Gbìyànjú ọ̀nà mìíràn."
 }

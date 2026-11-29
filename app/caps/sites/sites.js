@@ -2,7 +2,7 @@
 // Sites (D720): websites of a few pages the brain makes with its skill "Make a site". Each is a folder of the project,
 // `sites/<ulid>-<slug>` (./file.js), made or replaced whole by `site` and changed by exact passages with `site_change`; each call
 // checks it, from its files (./check.js) and as its pages show at a phone's and a computer's width (./frame.js), and tells the
-// brain what to fix before it is shown. A site opens beside the task at a phone's, a tablet's or a computer's width, its links leading
+// brain what to fix before it is shown. Each has one direction, which the brain gives `site` and its record keeps (D778). A site opens beside the task at a phone's, a tablet's or a computer's width, its links leading
 // to its other pages, and leaves as a zip of its files, or goes online at a name of its own where the share host publishes
 // sites (./publish.js). A page on its own (a file, an app, a game, a deck) goes online the same way, as a site of one page made from it
 // (publishPage). Among the creations once the project holds one; until then its row in Create's menu. Found by its skill, which brings it
@@ -38,19 +38,19 @@ await Promise.all([useStrings('sites'), styleSheet(new URL('sites.css', import.m
 const describe = (files) => /<meta\s+name=["']description["']\s+content=["']([^"']*)/i.exec(new TextDecoder().decode(files.get('index.html') ?? new Uint8Array()))?.[1] ?? ''
 
 /**
- * A site checked, from its files and as its pages show, by day and by night alike, whichever the device prefers. @param {One} one
+ * A site checked, from its files and as its pages show, by day and by night alike, whichever the device prefers, with what to polish and how its first page reads (D779). @param {One} one
  * @param {import('./look.js').Look | null} look @param {string[]} said @param {AbortSignal} [signal]
  */
 async function check(one, look, said, signal) {
-  const report = checkFiles(one.files), as = (/** @type {'day' | 'night'} */ when) => look && new Map(one.files).set(LOOK, new TextEncoder().encode(cssOf({ ...look, day: look[when], night: look[when] })))
-  report.problems = [...new Set([...report.problems, ...said, ...await shown(as('day') || one.files, report.pages, signal, as('night') || undefined)])]
-  return report
+  const report = checkFiles(one.files), more = { polish: /** @type {string[]} */ ([]), reading: /** @type {string[]} */ ([]) }, as = (/** @type {'day' | 'night'} */ when) => look && new Map(one.files).set(LOOK, new TextEncoder().encode(cssOf({ ...look, day: look[when], night: look[when] })))
+  report.problems = [...new Set([...report.problems, ...said, ...await shown(as('day') || one.files, report.pages, signal, as('night') || undefined, more)])]
+  return Object.assign(report, { polish: [...report.polish, ...more.polish], reading: more.reading })
 }
 
 const kind = folderKind({ id: 'sites', folder: 'sites', record: 'site.json', noun: 'site', says: ['sites.zip', 'sites.ask', 'sites.example'], element: 'app-site:not(app-prototype *)', skill: 'site', at: 2.8,
   /** A browser's window. */
   glyph: icon(svg`<path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 9h18M6 7h.01M8.5 7h.01M7 13h6M7 16h4"/>`),
-  specs: { make: SITE, change: CHANGE }, text: describe, check, told: (report, at) => told(/** @type {any} */ (report), at),
+  specs: { make: SITE, change: CHANGE }, more: (args) => (/** @type {any} */ (SITE.parameters).properties.direction.enum.includes(args?.direction) ? { direction: String(args.direction) } : {}), text: describe, check, told: (report, at, look) => told(/** @type {any} */ (report), at, look),
   view: (site) => html`<app-site class="beside" .site=${site}></app-site>` })
 export const { load, metaOf, bytesOf, editor } = kind
 

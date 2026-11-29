@@ -81,5 +81,12 @@
   "sites.newCode": "Tạo mã khôi phục mới",
   "sites.confirmNewCode": "Tạo mã khôi phục mới? Mã cũ, và mọi thiết bị bạn đã gỡ bỏ, sẽ không thể thay đổi trang web này nữa. Các thiết bị khác của bạn sẽ nhận được mã mới.",
   "sites.newCodeMade": "Mã khôi phục cũ không còn dùng được cho trang web này.",
-  "sites.newCodeFailed": "Không tạo được mã khôi phục mới. Hãy kiểm tra kết nối rồi thử lại."
+  "sites.newCodeFailed": "Không tạo được mã khôi phục mới. Hãy kiểm tra kết nối rồi thử lại.",
+  "sites.refine": "Tinh chỉnh",
+  "sites.refine.bolder": "Làm cho nó đậm hơn.",
+  "sites.refine.quieter": "Làm cho nó nhẹ nhàng hơn.",
+  "sites.refine.simpler": "Làm cho nó đơn giản hơn.",
+  "sites.refine.room": "Cho nó thoáng hơn.",
+  "sites.refine.warmer": "Làm cho nó ấm áp hơn.",
+  "sites.refine.direction": "Thử một hướng khác."
 }

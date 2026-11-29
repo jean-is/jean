@@ -81,5 +81,12 @@
   "sites.newCode": "새 복구 코드 만들기",
   "sites.confirmNewCode": "새 복구 코드를 만들까요? 이전 코드와 제거한 기기로는 더 이상 이 사이트를 바꿀 수 없어요. 다른 기기에는 새 코드가 전달돼요.",
   "sites.newCodeMade": "이전 복구 코드는 이제 이 사이트에서 쓸 수 없어요.",
-  "sites.newCodeFailed": "새 복구 코드를 만들지 못했어요. 연결을 확인하고 다시 시도하세요."
+  "sites.newCodeFailed": "새 복구 코드를 만들지 못했어요. 연결을 확인하고 다시 시도하세요.",
+  "sites.refine": "다듬기",
+  "sites.refine.bolder": "더 과감하게 해 줘.",
+  "sites.refine.quieter": "더 차분하게 해 줘.",
+  "sites.refine.simpler": "더 단순하게 해 줘.",
+  "sites.refine.room": "여백을 더 줘.",
+  "sites.refine.warmer": "더 따뜻하게 해 줘.",
+  "sites.refine.direction": "다른 방향으로 해 봐."
 }

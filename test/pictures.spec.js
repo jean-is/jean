@@ -6,7 +6,7 @@
 // and say a trained model made them (D279), in Content Credentials too (D324). What it made is among the creations (D542).
 import { readFile } from 'node:fs/promises'
 import { credentialsOf } from '../app/caps/receipt/c2pa.js'
-import { test, expect, start, connectFakeBrain, ask, turnOn, openSettings, closeSettings, openTasks, paint } from './helpers.js'
+import { test, expect, start, connectFakeBrain, ask, turnOn, openSettings, closeSettings, openTasks, paint, png } from './helpers.js'
 
 /**
  * SD-Turbo's worker, where the check runs, giving each picture in turn its levels of nudity (neutral, low, medium,
@@ -226,10 +226,21 @@ for (const [lang, save, labelled] of [['en', 'Save the picture', 'Save the pictu
   test(`a picture in the answer, in ${lang}, saved as it is or labelled as made with AI (D324)`, async ({ page }) => {
     await start(page, lang)
     await connectFakeBrain(page)
-    await page.evaluate(async () => (await import('/ui/caps.js')).unlock('pictures'))
+    // With somewhere to share it, its Share joins its buttons.
+    await page.evaluate(async () => {
+      const { app, updateSettings } = await import('/ui/state.js')
+      await updateSettings({ urls: { ...app.settings.value.urls, share: 'https://share.test/' } })
+      const { unlock } = await import('/ui/caps.js')
+      await unlock('share')
+      await unlock('pictures')
+    })
     await ask(page, 'Draw a lighthouse at dusk')
     await expect(page.locator('app-picture img')).toHaveJSProperty('naturalWidth', 96)
     await expect(page.locator('app-picture a[download]')).toHaveAttribute('aria-label', save)
+    // Its buttons side by side on it, none over another, whatever their number.
+    await expect(page.locator('app-picture .icon-button')).toHaveCount(3)
+    const buttons = await page.locator('app-picture .icon-button').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))
+    for (const [i, a] of buttons.entries()) for (const b of buttons.slice(i + 1)) expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true)
     // Labelled: the same picture, its corner labelled, a PNG under its name, its marks made again.
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('app-picture').getByRole('button', { name: labelled }).click()])
     expect(download.suggestedFilename()).toBe('draw-a-lighthouse-at-dusk.png')
@@ -613,7 +624,8 @@ test('a picture in an answer opens beside the task, from a click or the keyboard
   await connectFakeBrain(page)
   await paint(page, 'harbour', 'A harbour at dawn')
   await paint(page, 'harbour', 'The same harbour at night')
-  await page.locator('app-picture .opens').first().click()
+  // Its lower corner: the fake picture, 96 pixels wide, has its buttons over its middle.
+  await page.locator('app-picture .opens').first().click({ position: { x: 8, y: 54 } })
   const pane = page.locator('app-preview')
   await expect(pane.locator('.pane-head h2')).toHaveText('Harbour')
   await expect(pane.locator('.view-picture')).toBeVisible()
@@ -627,6 +639,54 @@ test('a picture in an answer opens beside the task, from a click or the keyboard
   await page.locator('app-picture .opens').last().focus()
   await page.keyboard.press('Enter')
   await expect(pane.locator('select.versions')).toHaveValue('1')
+})
+
+/** Each pixel of a picture of the project's, as RGBA. @param {import('@playwright/test').Page} page @param {string} uri */
+const pixels = (page, uri) => page.evaluate(async (at) => {
+  const { app } = await import('/ui/state.js'), image = await createImageBitmap(new Blob([/** @type {BlobPart} */ (await app.fs.readBytes(`${app.projectDir}/${at}`))]))
+  const context = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(image.width, image.height).getContext('2d'))
+  context.drawImage(image, 0, 0)
+  return { width: image.width, data: [...context.getImageData(0, 0, image.width, image.height).data] }
+}, uri)
+
+test('a picture cut to where it goes, by no maker: its exact pixels, a new version of it, still saying which trained model made it', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await paint(page, 'harbour', 'A harbour at dawn')
+  await ask(page, 'Call picture with {"from":["harbour.png"],"size":"story"}')
+  const cut = page.locator('app-picture img').nth(1)
+  await expect(cut).toHaveJSProperty('naturalWidth', 1080)
+  await expect(cut).toHaveJSProperty('naturalHeight', 1920)
+  await expect(page.locator('app-picture a[download]').nth(1)).toHaveAttribute('download', 'harbour.png')
+  const text = await page.evaluate(async () => {
+    const { app } = await import('/ui/state.js')
+    return new TextDecoder('latin1').decode(await app.fs.readBytes(`${app.projectDir}/${document.querySelectorAll('app-picture')[1]?.getAttribute('uri')}`))
+  })
+  expect(text).toContain('Iptc4xmpExt:AISystemUsed="fake-image-1"')
+})
+
+test('only the part pointed at is redrawn: the maker is sent that part, and every pixel outside the box stays as it was (D715)', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  // The maker redraws whatever it is sent all blue, and says how large what it was sent is.
+  /** @type {number[]} */
+  const sent = []
+  await page.route('**/v1/images/edits', async (route) => {
+    sent.push(route.request().postDataBuffer()?.length ?? 0)
+    await route.fulfill({ json: { data: [{ b64_json: png(64, 64, () => [0, 0, 255, 255]).toString('base64') }] } })
+  })
+  const before = await paint(page, 'harbour', 'A harbour at dawn')
+  await ask(page, 'Call picture with {"from":["harbour.png"],"area":[50,0,50,50],"description":"Paint it blue"}')
+  const changed = page.locator('app-picture img').nth(1)
+  await expect(changed).toHaveJSProperty('naturalWidth', 96)
+  expect(sent).toHaveLength(1)
+  const [was, now] = [await pixels(page, before), await pixels(page, String(await page.locator('app-picture').nth(1).getAttribute('uri')))]
+  // Outside the box, the right half's top half, nothing moved; in its middle, the maker's blue.
+  const outside = was.data.filter((value, i) => { const x = (i >> 2) % 96, y = Math.floor((i >> 2) / 96); return (x < 48 || y >= 32) && value !== now.data[i] })
+  expect(outside).toEqual([])
+  const middle = (16 * 96 + 72) * 4
+  expect(now.data.slice(middle, middle + 3)).toEqual([0, 0, 255])
+  await expect(page.locator('app-picture a[download]').nth(1)).toHaveAttribute('download', 'harbour.png')
 })
 
 test('a picture is renamed, each of its versions, pinned, asked for again like it in the box, and deleted from the Creations page', async ({ page, browserName }) => {

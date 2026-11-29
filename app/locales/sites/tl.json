@@ -83,5 +83,12 @@
   "sites.newCode": "Gumawa ng bagong recovery code",
   "sites.confirmNewCode": "Gumawa ng bagong recovery code? Hindi na mababago ng lumang code, o ng anumang device na inalis mo, ang site na ito. Matatanggap ng iba mong device ang bagong code.",
   "sites.newCodeMade": "Hindi na gumagana ang lumang recovery code para sa site na ito.",
-  "sites.newCodeFailed": "Walang nagawang bagong recovery code. Tingnan ang koneksyon mo at subukang muli."
+  "sites.newCodeFailed": "Walang nagawang bagong recovery code. Tingnan ang koneksyon mo at subukang muli.",
+  "sites.refine": "Pinuhin",
+  "sites.refine.bolder": "Gawin itong mas matapang.",
+  "sites.refine.quieter": "Gawin itong mas tahimik.",
+  "sites.refine.simpler": "Gawin itong mas simple.",
+  "sites.refine.room": "Bigyan ito ng mas maraming espasyo.",
+  "sites.refine.warmer": "Gawin itong mas mainit.",
+  "sites.refine.direction": "Subukan ang ibang direksyon."
 }

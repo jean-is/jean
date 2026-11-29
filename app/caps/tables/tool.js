@@ -59,19 +59,28 @@ export const tableCreate = (lang = 'en', { whiteboard = false } = {}) => ({
 
 export const TABLE_CREATE = tableCreate()
 
+/** A table, by its place. */
+const TABLE = { type: 'string', description: 'Its place, as table_create gave it' }
+
 /** What a brain calls to read a table's rows, and to add or change some: beside table_create, so that the measures of brains give them as Jean does. @type {import('../../core/types.js').ToolSpec} */
 export const TABLE_ROWS = {
   name: 'table_rows',
   description: 'Read the rows of a table the user keeps, each with its id, which table_change needs. A filter keeps some: { property, op, value }, op being is, is-not, contains, is-empty, greater-than or less-than.',
-  parameters: { type: 'object', required: ['table'], properties: { table: { type: 'string', description: 'Its place, as table_create gave it' }, filter: { type: 'object' } } },
+  parameters: { type: 'object', required: ['table'], properties: { table: TABLE, filter: { type: 'object' } } },
 }
 /** @type {import('../../core/types.js').ToolSpec} */
 export const TABLE_CHANGE = {
   name: 'table_change',
   description: 'Add or change rows of a table the user keeps: set each cell by its column\'s name; a row without its id is a new one; delete: true removes a row. The user sees each change, to accept or reject.',
   parameters: { type: 'object', required: ['table', 'rows'], properties: {
-    table: { type: 'string', description: 'Its place, as table_create gave it' },
+    table: TABLE,
     rows: { type: 'array', items: { type: 'object', properties: { row: { type: 'string' }, set: { type: 'object' }, delete: { type: 'boolean' } } } },
     why: { type: 'string', description: 'What it comes from, in a few words, e.g. "the email of 23 October"' },
   } },
 }
+
+/** What a brain calls to add a column to a table or change one (caps/columns). @type {import('../../core/types.js').ToolSpec} */
+export const TABLE_COLUMNS = { name: 'table_columns', description: 'Add columns to a table the user keeps, or change one by its name: rename it, give it another type, its cells converted, or other options. The user can undo it.',
+  parameters: { type: 'object', required: ['table', 'columns'], properties: { table: TABLE,
+    columns: { type: 'array', items: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, rename: { type: 'string' }, type: { type: 'string', enum: [...MADE, 'picture'] }, options: { type: 'array', items: { type: 'string' } }, collection: { type: 'string' } } } } } } }
+

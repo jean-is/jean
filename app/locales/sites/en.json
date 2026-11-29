@@ -83,5 +83,12 @@
   "sites.newCode": "Make a new recovery code",
   "sites.confirmNewCode": "Make a new recovery code? The old code, and any device you removed, can no longer change this site. Your other devices get the new code.",
   "sites.newCodeMade": "The old recovery code no longer works for this site.",
-  "sites.newCodeFailed": "No new recovery code was made. Check your connection and try again."
+  "sites.newCodeFailed": "No new recovery code was made. Check your connection and try again.",
+  "sites.refine": "Refine",
+  "sites.refine.bolder": "Make it bolder.",
+  "sites.refine.quieter": "Make it quieter.",
+  "sites.refine.simpler": "Make it simpler.",
+  "sites.refine.room": "Give it more room.",
+  "sites.refine.warmer": "Make it warmer.",
+  "sites.refine.direction": "Try another direction."
 }

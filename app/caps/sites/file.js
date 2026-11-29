@@ -12,7 +12,7 @@ import { SCRIPT } from './replies.js'
  * key's public half, the private one sealed under its secret, the collection each form's go to, and the last one collected; `look`, the look it wears (./look.js), and the brain's or the user's colours;
  * `shape`, what a prototype is made for, a phone or a computer (D742).
  * @typedef {{ format: number, name: string, author: string, created: string, changed: string, pinned?: boolean, source: string, page?: string, files: string[], text?: string, check?: { problems: string[], fill: string[], flow?: import("../prototypes/check.js").Flow, at: string },
- *   look?: { id: string, voice: string, own?: import('./look.js').Own }, shape?: 'phone' | 'computer',
+ *   look?: { id: string, voice: string, own?: import('./look.js').Own }, shape?: 'phone' | 'computer', direction?: string,
  *   published?: { host: string, name: string, address: string, expires: string, at: string, files: Record<string, string>, replies?: { key: string, sealed: string, collections?: Record<string, string>, through?: string } } }} SiteRecord
  */
 
@@ -20,7 +20,7 @@ export const PLACE = /^sites\/[^/.][^/]*$/
 export const RECORD = 'site.json'
 /** What a site holds, by extension: what a host serves it as. */
 export const TYPES = /** @type {Record<string, string>} */ ({ html: 'text/html', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', webmanifest: 'application/manifest+json' })
+  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', webmanifest: 'application/manifest+json', woff2: 'font/woff2' })
 
 /** A file's path in a site, as given, or why it can't be one. @param {unknown} path */
 export function pathIn(path) {

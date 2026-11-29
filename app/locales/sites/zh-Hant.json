@@ -81,5 +81,12 @@
   "sites.newCode": "產生新的復原碼",
   "sites.confirmNewCode": "產生新的復原碼？舊的復原碼和你移除的裝置將無法再變更這個網站。你的其他裝置會收到新的復原碼。",
   "sites.newCodeMade": "舊的復原碼已無法再用於這個網站。",
-  "sites.newCodeFailed": "無法產生新的復原碼。請檢查網路連線後再試一次。"
+  "sites.newCodeFailed": "無法產生新的復原碼。請檢查網路連線後再試一次。",
+  "sites.refine": "潤飾",
+  "sites.refine.bolder": "讓它更大膽一些。",
+  "sites.refine.quieter": "讓它更安靜一些。",
+  "sites.refine.simpler": "讓它更簡潔一些。",
+  "sites.refine.room": "多留一些空白。",
+  "sites.refine.warmer": "讓它更溫暖一些。",
+  "sites.refine.direction": "試試另一個方向。"
 }

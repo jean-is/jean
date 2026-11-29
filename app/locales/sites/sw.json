@@ -83,5 +83,12 @@
   "sites.newCode": "Tengeneza msimbo mpya wa urejeshaji",
   "sites.confirmNewCode": "Utengeneze msimbo mpya wa urejeshaji? Msimbo wa zamani hautaweza tena kubadilisha tovuti hii, wala kifaa chochote ulichoondoa. Vifaa vyako vingine vitapata msimbo mpya.",
   "sites.newCodeMade": "Msimbo wa zamani wa urejeshaji haufanyi kazi tena kwa tovuti hii.",
-  "sites.newCodeFailed": "Msimbo mpya wa urejeshaji haukuweza kutengenezwa. Angalia muunganisho wako na ujaribu tena."
+  "sites.newCodeFailed": "Msimbo mpya wa urejeshaji haukuweza kutengenezwa. Angalia muunganisho wako na ujaribu tena.",
+  "sites.refine": "Boresha",
+  "sites.refine.bolder": "Ifanye iwe ya kijasiri zaidi.",
+  "sites.refine.quieter": "Ifanye iwe tulivu zaidi.",
+  "sites.refine.simpler": "Ifanye iwe rahisi zaidi.",
+  "sites.refine.room": "Ipe nafasi zaidi.",
+  "sites.refine.warmer": "Ifanye iwe ya joto zaidi.",
+  "sites.refine.direction": "Jaribu mwelekeo mwingine."
 }

@@ -83,5 +83,12 @@
   "sites.newCode": "Nieuwe herstelcode maken",
   "sites.confirmNewCode": "Nieuwe herstelcode maken? De oude code en apparaten die je hebt weggehaald, kunnen deze website dan niet meer wijzigen. Je andere apparaten krijgen de nieuwe code.",
   "sites.newCodeMade": "De oude herstelcode werkt niet meer voor deze website.",
-  "sites.newCodeFailed": "Er is geen nieuwe herstelcode gemaakt. Controleer je verbinding en probeer het opnieuw."
+  "sites.newCodeFailed": "Er is geen nieuwe herstelcode gemaakt. Controleer je verbinding en probeer het opnieuw.",
+  "sites.refine": "Verfijnen",
+  "sites.refine.bolder": "Maak hem krachtiger.",
+  "sites.refine.quieter": "Maak hem rustiger.",
+  "sites.refine.simpler": "Maak hem eenvoudiger.",
+  "sites.refine.room": "Geef hem meer ruimte.",
+  "sites.refine.warmer": "Maak hem warmer.",
+  "sites.refine.direction": "Probeer een andere richting."
 }

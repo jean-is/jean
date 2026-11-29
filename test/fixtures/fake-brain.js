@@ -828,6 +828,9 @@ createServer(async (req, res) => {
   if (summing) answer = 'Summary: the user wants the work carried on, step by step.'
   else if (calling && last.role === 'user') call = declared.has(calling[1]) ? { name: calling[1], args: JSON.parse(calling[2]) } : { name: 'find_tools', args: { query: calling[1].replace(/_/g, ' ') } }
   else if (calling && toolName === 'find_tools') call = { name: calling[1], args: JSON.parse(calling[2]) }
+  // A site's second look (D779), for a site named Polish or Undo: one more change, which leaves nothing to fix, or for Undo half a page, which is undone.
+  else if (calling && toolName === 'site' && /Now look at it once more/.test(last.content) && /^(?:Made|Replaced)\. Site "[^"]*(?:Polish|Undo)"/.test(last.content)) call = { name: 'site_change', args: { site: /is at (sites\/[^:\s]+):/.exec(last.content)?.[1], files: [/Undo/.test(last.content) ? { path: 'index.html', text: '<p>Half a page</p>' } : { path: 'robots.txt', text: 'User-agent: *' }] } }
+  else if (calling?.[1] === 'site' && toolName === 'site_change') answer = `It says: ${last.content.slice(0, 300)}`
   else if (calling && toolName === calling[1]) answer = found.length ? `It brought:\n\n${found.map((one) => `- **${one.title}**: ${one.more} [${one.n}]`).join('\n')}` : `It says: ${last.content.slice(0, 300)}`
   else if (stepwise) ({ call = null, answer = '' } = planned(messages, lang))
   else if (counting && counted < 20) call = { name: 'find_tools', args: { query: `number ${counted + 1}` } }
@@ -1018,6 +1021,10 @@ createServer(async (req, res) => {
   else if (toolName === 'table_create' && /^Made Contacts/.test(last.content)) call = { name: 'table_change', args: { table: /at (collections\/\S+), /.exec(last.content)?.[1], rows: [{ set: { Name: 'Ana', Company: 'globex' } }] } }
   else if (toolName === 'table_create' && /^Made /.test(last.content)) call = { name: 'table_change', args: { table: /at (collections\/\S+), /.exec(last.content)?.[1], rows: APPLIED } }
   else if (/invited me to an interview/i.test(question) && last.role === 'user' && declared.has('table_rows')) call = { name: 'table_rows', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1] } }
+  // A picture of the task put in a collection's cell by its name (caps/files/given.js), after reading which row; one no file of the task has, refused in words.
+  else if (/photo on Villa Aurore/i.test(question) && last.role === 'user' && declared.has('table_rows')) call = { name: 'table_rows', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1] } }
+  else if (toolName === 'table_rows' && /photo on Villa Aurore/i.test(question)) call = { name: 'table_change', args: { table: /\((collections\/[^)]+)\)/.exec(last.content)?.[1], rows: [{ row: /"row":"(\w+)","Home":"Villa Aurore"/.exec(last.content)?.[1], set: { Photo: 'villa.png' } }] } }
+  else if (/sea\.png on a new home/i.test(question) && last.role === 'user' && declared.has('table_change')) call = { name: 'table_change', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1], rows: [{ set: { Home: 'Chalet', Photo: 'sea.png' } }] } }
   // A brain that can't change a collection reads it all the same, and says what its rows hold.
   else if (toolName === 'table_rows' && !declared.has('table_change')) answer = `The collection holds:\n\n${last.content.split('\n').slice(1).map((line) => `- ${line}`).join('\n')}`
   else if (toolName === 'table_rows') call = { name: 'table_change', args: { table: /\((collections\/[^)]+)\)/.exec(last.content)?.[1], rows: [{ row: /"row":"(\w+)","Company":"Atelier Lune"/.exec(last.content)?.[1], set: { Status: 'Interview' } }], why: 'the email of 23 October' } }
@@ -1026,6 +1033,9 @@ createServer(async (req, res) => {
   else if (/only the open visits/i.test(question) && last.role === 'user' && declared.has('table_view')) call = { name: 'table_view', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1], name: 'Open, dearest first', filter: [{ property: 'Stage', op: 'is', value: 'open' }], sort: { property: 'Price', direction: 'descending' }, hide: ['Who'] } }
   else if (/visits as a gallery/i.test(question) && last.role === 'user' && declared.has('table_view')) call = { name: 'table_view', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1], name: 'Gallery', show: 'gallery' } }
   else if (toolName === 'table_view') answer = /^Proposed /.test(last.content) ? 'Done: the view is over the collection, yours to keep.' : `That didn’t work: ${last.content}`
+  // Columns changed (table_columns): a photo column added, one made steps, one renamed, as a head's menu does.
+  else if (/add a photo column/i.test(question) && last.role === 'user' && declared.has('table_columns')) call = { name: 'table_columns', args: { table: /(collections\/[0-9A-Z]{26}-[\w-]+)/.exec(serialized)?.[1], columns: [{ name: 'Photo', type: 'picture' }, { name: 'stage', type: 'status', options: ['Open', 'Done'] }, { name: 'Who', rename: 'Agent' }] } }
+  else if (toolName === 'table_columns') answer = /^The columns /.test(last.content) ? 'Done: the collection has its photo column.' : `That didn’t work: ${last.content}`
   else if (/word document/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Bakery plan.docx', content: PLAN } }
   else if (/web page/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Bakery.html', content: PAGE } }
   else if (/svg logo/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Logo.svg', content: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#f6e7cf"/><circle cx="60" cy="60" r="38" fill="#c8691c"/></svg>' } }

@@ -87,5 +87,12 @@
   "sites.newCode": "Vytvoriť nový kód na obnovenie",
   "sites.confirmNewCode": "Vytvoriť nový kód na obnovenie? Starý kód ani zariadenia, ktoré ste odstránili, už nebudú môcť tento web meniť. Vaše ďalšie zariadenia dostanú nový kód.",
   "sites.newCodeMade": "Starý kód na obnovenie už pre tento web nefunguje.",
-  "sites.newCodeFailed": "Nový kód na obnovenie sa nepodarilo vytvoriť. Skontrolujte pripojenie a skúste to znova."
+  "sites.newCodeFailed": "Nový kód na obnovenie sa nepodarilo vytvoriť. Skontrolujte pripojenie a skúste to znova.",
+  "sites.refine": "Doladiť",
+  "sites.refine.bolder": "Urob ho výraznejší.",
+  "sites.refine.quieter": "Urob ho pokojnejší.",
+  "sites.refine.simpler": "Urob ho jednoduchší.",
+  "sites.refine.room": "Daj mu viac priestoru.",
+  "sites.refine.warmer": "Urob ho teplejší.",
+  "sites.refine.direction": "Skús iný smer."
 }

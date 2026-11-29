@@ -2021,6 +2021,24 @@ test('a picture is added to its cell from the cell’s menu, kept in the collect
   expect(copied.text).toContain('Photo: villa.png; Papers: lease.txt')
 })
 
+test('a picture the task holds goes into a picture cell by its name, as Jean’s change: kept in the collection’s folder by its content, shown in the cell; a name no file of the task has is refused in words', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  await planBrain(page)
+  const folder = await homes(page), photo = page.locator('.table-grid tbody tr').first().locator('td').nth(1)
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: 'villa.png', mimeType: 'image/png', buffer: PNG })
+  await expect(page.locator('.attachment[data-status="ready"]')).toHaveCount(1)
+  await ask(page, 'Put this photo on Villa Aurore')
+  await answered(page)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('Done: the table is beside the conversation.')
+  expect(await filesIn(page, folder)).toEqual([expect.stringMatching(/^[0-9a-f]{64}\.png$/)])
+  await expect(photo.getByRole('button', { name: 'Picture' })).toHaveAttribute('title', 'villa.png')
+  expect(await page.evaluate(() => import('/caps/tables/tables.js').then(({ shown }) => shown.value?.rows[0].cells.photo))).toEqual([{ name: 'villa.png', file: expect.stringMatching(/^files\/[0-9a-f]{64}\.png$/), type: 'image/png' }])
+  await ask(page, 'Put sea.png on a new home')
+  await answered(page, 2)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('Photo: no file of this task is named sea.png.')
+  await expect(page.locator('.table-grid tbody tr')).toHaveCount(2)
+})
+
 test('a file that comes from someone a collection is worked on with is kept only where a cell’s file goes, and only if its content is what its name says', { tag: '@chromium' }, async ({ page }) => {
   await start(page)
   const folder = await homes(page)
@@ -2580,6 +2598,24 @@ test('asked to show only some rows, the brain proposes a view: on show at once, 
   await expect.poll(async () => (await viewsOf(page)).yours).toBe(null)
   await button.click()
   await expect(menu.locator('ul:not(:first-of-type)').getByRole('button')).toHaveText(['All rows', 'Open, dearest first', 'Keep as a view'])
+})
+
+test('asked for a column, the brain adds it, makes another steps and renames a third, as a head’s menu does, each cell kept; a photo column then lets the visits show as a gallery', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  await planBrain(page)
+  await viewing(page)
+  await expect(page.locator('.table-grid tbody tr')).toHaveCount(4)
+  await ask(page, 'Add a photo column to the visits, make the stage steps and call Who Agent')
+  await answered(page)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('Done: the collection has its photo column.')
+  await expect(page.locator('.table-grid .table-head')).toHaveText(['Place', 'Stage', 'Price', 'Agent', 'Photo'])
+  const properties = await page.evaluate(() => import('/caps/tables/tables.js').then(({ shown }) => shown.value?.table.properties))
+  expect(properties?.map(({ id, name, type }) => [id, name, type])).toEqual([['place', 'Place', 'text'], ['stage', 'Stage', 'status'], ['price', 'Price', 'number'], ['who', 'Agent', 'person'], ['photo', 'Photo', 'picture']])
+  expect(properties?.[1].options).toEqual([{ name: 'Open', group: 'todo' }, { name: 'Done', group: 'done' }])
+  await expect(page.locator('.table-grid tbody tr').first().getByTitle('Agent')).toHaveValue('Léa')
+  await ask(page, 'Show the visits as a gallery')
+  await answered(page, 2)
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('Done: the view is over the collection')
 })
 
 for (const [lang, suggested, no] of /** @type {const} */ ([['ar', 'اقتراح: مفتوحة', 'لا، شكرًا'], ['ja', '提案：未完了', 'いいえ、結構です']])) {
