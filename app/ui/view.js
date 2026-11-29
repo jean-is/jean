@@ -78,8 +78,8 @@ export async function viewOf(file, holds, page) {
   // .xls that is text, as many exports are, unless it is a web page or XML.
   const csv = page.allows.scripts && (/^(csv|tsv)$/.test(ext) || (ext === 'xls' && /^\s*[^<\s]/.test(plain))) ? await (await import('../caps/made/formats.js')).makeFile(name.replace(/\.(csv|tsv|xls)$/i, '.xlsx'), plain).catch(() => null) : null
   if (csv || (office && page.allows.scripts)) return frame(await (await import('../caps/files/office.js')).officePage(csv ? 'xlsx' : ext, csv?.bytes ?? bytes, name, csv ? undefined : file.cells, file.at?.words), name, pagePolicy(page.allows, page.sites, true), page.allow)
-  // Everything else shows from its text: an Office file's words, any other file as it is, unless it isn't text.
-  const text = deck || (file.text ? await file.text() : office ? ((await extractPages(name, bytes)) ?? []).join('\n\n') : plain)
+  // Everything else shows from its text: an Office file's words, as an older Word file's, Rich Text's and OpenDocument's, any other file as it is, unless it isn't text.
+  const text = deck || (file.text ? await file.text() : office || /^(doc|odt|rtf)$/.test(ext) ? ((await extractPages(name, bytes).catch(() => null)) ?? []).join('\n\n') : plain)
   if (!text && !office && isBinary(bytes)) return unshown()
   const kind = deck ? 'deck' : Object.hasOwn(KINDS, ext) ? KINDS[ext] : ''
   // Drawn as an answer is, by its own widget(), and again as what that needs comes or goes: a skill, a block's widget, a

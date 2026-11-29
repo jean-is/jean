@@ -297,6 +297,46 @@ test.describe('asking from the page', () => {
     await expect(starts).toBeHidden()
     expect(await problems(page)).toEqual([])
   })
+
+  test('a document starts from Rich Text, an old Word file or a PDF as from Markdown: under its own title, the one typed, or its file\'s name; a file that can\'t be read says so', async ({ page }) => {
+    await start(page, { markdown: '' })
+    const starts = page.locator('#doc + .doc-starts'), doc = page.locator('#doc')
+    const from = async (/** @type {string | { name: string, mimeType: string, buffer: Buffer }} */ file) => {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), starts.getByRole('button', { name: 'Start from a file' }).click()])
+      await chooser.setFiles(typeof file === 'string' ? new URL(`fixtures/${file}`, import.meta.url).pathname : file)
+    }
+    const emptied = async () => {
+      await page.evaluate(() => { const { view } = /** @type {any} */ (globalThis).editor; view.dispatch(view.state.tr.delete(view.state.doc.firstChild.nodeSize, view.state.doc.content.size)) })
+      await expect(starts).toBeVisible()
+    }
+    // Rich Text with no title, and none typed: its file's name is one; a letter written as its byte, a list's item under its sign.
+    await from({ name: 'Meal plan.rtf', mimeType: 'application/rtf', buffer: Buffer.from("{\\rtf1\\ansi\\ansicpg1252 Monday: soupe \\'e0 l\\'92oignon\\par{\\listtext\\'95\\tab}Tuesday: rice\\par}") })
+    await expect.poll(() => markdownOf(page)).toBe('# Meal plan\n\nMonday: soupe à l’oignon\n\n- Tuesday: rice\n')
+    await expect(starts).toBeHidden()
+    // Word 97–2003, under the title there is: its paragraphs, its bullets a list, its table a table.
+    await emptied()
+    await from('older.doc')
+    await expect(doc.locator('table tr')).toHaveCount(3)
+    await expect(doc.locator('> h1')).toHaveText('Meal plan')
+    await expect(doc.locator('> p').first()).toHaveText('Plan for the week')
+    await expect(doc.locator('li')).toHaveText(['Apples', '日本語のテキスト'])
+    await expect(doc.locator('table tr').last().locator('td')).toHaveText(['Tuesday', 'Rice | curry'])
+    // A PDF, read by pdf.js under Jean's own policy: its title in place of the one typed, its lines joined into paragraphs, what its pages repeat left out.
+    await emptied()
+    await from('documents-xs.pdf')
+    await expect(doc.locator('> h1').first()).toHaveText('Kestrava Logistics — compendium Staff directory')
+    await expect(doc.locator('> p', { hasText: 'It enters into force on 30 September 2021' })).toHaveText('It enters into force on 30 September 2021 for an initial period of 24 months. It renews automatically for successive periods of twelve months unless terminated. Termination requires prior written notice of 90 days.')
+    await expect(doc.locator('> p', { hasText: /^(Kestrava Logistics compendium|\d+ \/ 14)$/ })).toHaveCount(0)
+    // One that isn't what its name says, and a scan, which has no text: said, the document as it was.
+    await emptied()
+    await from({ name: 'broken.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('not a Word file') })
+    await expect(page.locator('.toast', { hasText: 'Couldn’t read broken.docx' })).toBeVisible()
+    await from('scan.pdf')
+    await expect(page.locator('.toast', { hasText: 'No text found (a scan?)' })).toBeVisible()
+    await expect(starts).toBeVisible()
+    await expect(doc.locator('> h1').first()).toHaveText('Kestrava Logistics — compendium Staff directory')
+    expect(await problems(page)).toEqual([])
+  })
 })
 
 test.describe('Markdown', () => {

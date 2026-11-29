@@ -12,28 +12,28 @@ const SHEET_ROWS = 200
 const TEXT = /\.(txt|md|markdown|csv|tsv|json|xml|html?|log|ya?ml|ini|srt|vtt|sd-jwt)$/i
 
 /** @param {string} name */
-export const extractable = (name) => /\.(docx|pptx|xlsx|numbers)$/i.test(name) || TEXT.test(name)
+export const extractable = (name) => /\.(docx?|odt|rtf|pptx|xlsx|numbers)$/i.test(name) || TEXT.test(name)
 
 /**
  * @param {string} name file name, used for its extension
  * @param {Uint8Array} bytes
+ * @param {boolean} [whole] for a document started from the file: a Word document's paragraphs each in one piece, not cut where a page ended when it was
+ *   last laid out, and its lists' items under their signs
  * @returns {Promise<string[] | null>} pages, or null when the format isn't handled here
  */
-export async function extractPages(name, bytes) {
-  const ext = name.toLowerCase().split('.').pop()
+export async function extractPages(name, bytes, whole) {
+  // A .doc may be Rich Text, as older programs save one under Word's name, or a Word document of today's kind, renamed.
+  const end = name.toLowerCase().split('.').pop() ?? '', ext = end !== 'doc' ? end : bytes[0] === 0x7b ? 'rtf' : bytes[0] === 0x50 ? 'docx' : end
   // An .xls that is text, as many exports are, reads as its text; one of Excel's own isn't read.
   if (TEXT.test(name) || (ext === 'xls' && !isBinary(bytes))) return paginate(decodeText(bytes).split('\n'))
-  if (ext !== 'docx' && ext !== 'pptx' && ext !== 'xlsx' && ext !== 'numbers') return null
+  if (ext === 'rtf' || ext === 'doc') return paginate(await import('./texts.js').then(({ rtf, doc }) => (ext === 'rtf' ? rtf(new TextDecoder('windows-1252').decode(bytes)) : doc(bytes))))
+  if (!/^(docx|odt|pptx|xlsx|numbers)$/.test(ext)) return null
   if (ext === 'numbers') return tablePages(await (await import('./numbers.js')).numbersTables(readZip(bytes)))
   const entries = new Map(readZip(bytes).map((entry) => [entry.name, entry]))
-  /** @param {string} path */
-  const xml = async (path) => {
-    const entry = entries.get(path)
-    return entry ? decoder.decode(await entry.read()) : null
-  }
-  if (ext === 'docx') return docx((await xml('word/document.xml')) ?? '')
-  if (ext === 'pptx') return pptx(xml, [...entries.keys()])
-  return xlsx(xml)
+  const xml = async (/** @type {string} */ path) => entries.get(path)?.read().then((part) => decoder.decode(part)) ?? null
+  if (ext === 'odt') return paginate((await import('./texts.js')).odt((await xml('content.xml')) ?? '', (await xml('styles.xml')) ?? ''))
+  if (ext === 'docx') return docx(((await xml('word/document.xml')) ?? '').replace(whole ? /<w:lastRenderedPageBreak\/>/g : /$^/, ''), whole ? numbered((await xml('word/numbering.xml')) ?? '') : undefined)
+  return ext === 'pptx' ? pptx(xml, [...entries.keys()]) : xlsx(xml)
 }
 
 const decoder = new TextDecoder()
@@ -46,12 +46,9 @@ export const isBinary = (bytes) => !wide(bytes) && bytes.subarray(0, 8000).inclu
 
 /** UTF-16 when it says so, UTF-8 when valid, else Windows-1252 (what older Windows apps save). @param {Uint8Array} bytes */
 export function decodeText(bytes) {
-  if (wide(bytes)) return new TextDecoder(wide(bytes)).decode(bytes).replace(/\r\n?/g, '\n')
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\r\n?/g, '\n')
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes).replace(/\r\n?/g, '\n')
-  }
+  const read = (/** @type {string} */ as, fatal = false) => new TextDecoder(as, { fatal }).decode(bytes).replace(/\r\n?/g, '\n')
+  if (wide(bytes)) return read(wide(bytes))
+  try { return read('utf-8', true) } catch { return read('windows-1252') }
 }
 
 /**
@@ -59,14 +56,10 @@ export function decodeText(bytes) {
  * @param {string[]} lines
  */
 export function paginate(lines) {
-  /** @type {string[]} */
-  const pages = []
+  const pages = /** @type {string[]} */ ([])
   let page = ''
   for (const line of lines) {
-    if (page && page.length + line.length > PAGE_CHARS) {
-      pages.push(page.trimEnd())
-      page = ''
-    }
+    if (page && page.length + line.length > PAGE_CHARS) pages.push(page.trimEnd()), page = ''
     page += line + '\n'
   }
   if (page.trim() || !pages.length) pages.push(page.trimEnd())
@@ -82,11 +75,8 @@ export function paginate(lines) {
 const TOKEN = /<[?!][^>]*>|<(\/?)([\w:.-]+)([^>]*?)(\/?)>|([^<]+)/g
 
 /** @param {string} source @returns {Generator<XmlToken>} */
-function* tokens(source) {
-  for (const match of source.matchAll(TOKEN)) {
-    if (match[5] !== undefined) yield { text: decodeEntities(match[5]) }
-    else if (match[2]) yield { close: match[1] === '/', name: match[2], attrs: match[3], selfClosing: match[4] === '/' }
-  }
+export function* tokens(source) {
+  for (const match of source.matchAll(TOKEN)) if (match[5] !== undefined || match[2]) yield match[5] !== undefined ? { text: decodeEntities(match[5]) } : { close: match[1] === '/', name: match[2], attrs: match[3], selfClosing: match[4] === '/' }
 }
 
 /** @param {string} attrs @param {string} name */
@@ -98,74 +88,55 @@ export function attr(attrs, name) {
 const ENTITIES = /** @type {Record<string, string>} */ ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })
 
 /** XML's entities, named and numbered, as text. @param {string} text */
-export function decodeEntities(text) {
-  return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, body) => {
-    if (body[0] !== '#') return ENTITIES[body] ?? entity
-    const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1))
-    return Number.isFinite(code) ? String.fromCodePoint(code) : entity
-  })
-}
+export const decodeEntities = (text) => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, body) => {
+  if (body[0] !== '#') return ENTITIES[body] ?? entity
+  const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1))
+  return Number.isFinite(code) ? String.fromCodePoint(code) : entity
+})
 
 // ─── Word ────────────────────────────────────────────────────────────────────
 
+/** A document's lists (word/numbering.xml): for each, whether each of its levels counts (1, a, i…) or is a bullet's. @param {string} source */
+export function numbered(source) {
+  const kinds = new Map([...source.matchAll(/<w:abstractNum\b[^>]*?w:abstractNumId="(\d+)"[\s\S]*?<\/w:abstractNum>/g)].map((match) => [match[1], [...match[0].matchAll(/<w:numFmt w:val="(\w+)"/g)].map((format) => format[1] !== 'bullet')]))
+  return new Map([...source.matchAll(/<w:num\b[^>]*?w:numId="(\d+)"[^>]*>\s*<w:abstractNumId w:val="(\d+)"/g)].map((match) => [match[1], kinds.get(match[2]) ?? []]))
+}
+
 /**
- * Paragraphs become lines (headings get `#`), tables become `| a | b |` rows, and
- * Word's last rendered page breaks become pages when there are any.
- * @param {string} source word/document.xml
+ * Paragraphs become lines (headings get `#`), tables become `| a | b |` rows, and Word's last rendered page breaks become pages
+ * when there are any. With `lists`, a list's items get `-` or `1.`, four spaces a level.
+ * @param {string} source word/document.xml @param {Map<string, boolean[]>} [lists] from numbered(); one it doesn't name is a bullet's
  */
-export function docx(source) {
+export function docx(source, lists) {
   /** @type {string[][]} */
   const pages = [[]]
-  let para = ''
-  let heading = 0
-  let inText = false
-  let depth = 0 // table nesting
-  /** @type {string[]} */
-  let row = []
-  let cell = ''
-  const newPage = () => {
-    if (pages.at(-1)?.some((line) => line.trim())) pages.push([])
-  }
+  // depth: how many tables this is in.
+  let para = '', heading = 0, item = '', inText = false, depth = 0, cell = '', row = /** @type {string[]} */ ([])
+  const newPage = () => void (pages.at(-1)?.some((line) => line.trim()) && pages.push([]))
   for (const token of tokens(source)) {
-    if ('text' in token) {
-      if (inText) para += token.text
-      continue
-    }
-    const { name, close, attrs, selfClosing } = token
+    if ('text' in token) { if (inText) para += token.text; continue }
+    const { name, close, attrs, selfClosing } = token, here = /** @type {string[]} */ (pages.at(-1))
     if (name === 'w:t') inText = !close && !selfClosing
     else if (name === 'w:tab' && !close) para += '\t'
-    else if (name === 'w:br' && !close) {
-      if (attr(attrs, 'w:type') === 'page') newPage()
-      else para += '\n'
-    } else if (name === 'w:lastRenderedPageBreak' && depth === 0) {
-      if (para.trim()) /** @type {string[]} */ (pages.at(-1)).push(para)
-      para = ''
-      newPage()
-    } else if (name === 'w:pStyle') {
-      const level = /^(?:heading|titre|berschrift)\s*(\d)$/i.exec(attr(attrs, 'w:val') ?? '')
-      heading = level ? Number(level[1]) : /^title$/i.test(attr(attrs, 'w:val') ?? '') ? 1 : heading
-    } else if (name === 'w:p' && !close && !selfClosing) {
-      para = ''
-      heading = 0
-    } else if (name === 'w:p' && close) {
-      if (depth) cell += (cell ? ' ' : '') + para.trim()
-      else /** @type {string[]} */ (pages.at(-1)).push(heading && para.trim() ? `${'#'.repeat(Math.min(heading, 6))} ${para}` : para)
-      para = ''
-    } else if (name === 'w:tbl') depth += close ? -1 : 1
+    else if (name === 'w:br' && !close) attr(attrs, 'w:type') === 'page' ? newPage() : (para += '\n')
+    else if (name === 'w:lastRenderedPageBreak' && depth === 0) para.trim() && here.push(para), para = '', newPage()
+    else if (name === 'w:pStyle') heading = Number(/^(?:heading|titre|berschrift)\s*(\d)$/i.exec(attr(attrs, 'w:val') ?? '')?.[1] ?? (/^title$/i.test(attr(attrs, 'w:val') ?? '') ? 1 : heading))
+    else if (name === 'w:ilvl' && lists) item = '    '.repeat(Number(attr(attrs, 'w:val') ?? 0))
+    // A list's number is 0 where a paragraph leaves the list its style puts it in.
+    else if (name === 'w:numId' && lists) item = attr(attrs, 'w:val') === '0' ? '' : item + (lists.get(attr(attrs, 'w:val') ?? '')?.[item.length / 4] ? '1. ' : '- ')
+    else if (name === 'w:p' && !close && !selfClosing) para = item = '', heading = 0
+    else if (name === 'w:p' && close) depth ? (cell += (cell ? ' ' : '') + para.trim()) : here.push(!para.trim() ? para : heading ? `${'#'.repeat(Math.min(heading, 6))} ${para}` : item + para), para = ''
+    else if (name === 'w:tbl') depth += close ? -1 : 1
     else if (name === 'w:tr' && !close) row = []
-    else if (name === 'w:tc' && close) {
-      row.push(cell.replace(/\|/g, '\\|'))
-      cell = ''
-    } else if (name === 'w:tr' && close && depth === 1) /** @type {string[]} */ (pages.at(-1)).push(`| ${row.join(' | ')} |`)
+    else if (name === 'w:tc' && close) row.push(cell.replace(/\|/g, '\\|')), cell = ''
+    else if (name === 'w:tr' && close && depth === 1) here.push(`| ${row.join(' | ')} |`)
   }
   const found = pages.map((lines) => collapse(lines)).filter(Boolean)
   return found.length > 1 ? found : paginate(collapse(pages.flat()).split('\n'))
 }
 
 /** Lines to text, with runs of blank lines squeezed to one. @param {string[]} lines */
-function collapse(lines) {
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
-}
+const collapse = (lines) => lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
 // ─── PowerPoint ──────────────────────────────────────────────────────────────
 
@@ -175,68 +146,41 @@ function collapse(lines) {
  */
 async function pptx(xml, names) {
   const order = await slideOrder(xml)
-  const slides = order.length ? order : names
-    .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
-    .sort((a, b) => Number(/\d+/.exec(a)) - Number(/\d+/.exec(b)))
-  /** @type {string[]} */
-  const pages = []
-  for (const path of slides) {
-    const source = await xml(path)
-    if (source !== null) pages.push(slideText(source))
-  }
+  const slides = order.length ? order : names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a, b) => Number(/\d+/.exec(a)) - Number(/\d+/.exec(b)))
+  const pages = (await Promise.all(slides.map(xml))).flatMap((source) => (source === null ? [] : [slideText(source)]))
   return pages.length ? pages : ['']
 }
 
 /** @param {(path: string) => Promise<string | null>} xml */
 async function slideOrder(xml) {
-  const presentation = await xml('ppt/presentation.xml')
-  const targets = relationships((await xml('ppt/_rels/presentation.xml.rels')) ?? '')
-  if (!presentation) return []
-  return [...presentation.matchAll(/<p:sldId\b([^>]*)>/g)]
-    .map((match) => targets.get(attr(match[1], 'r:id') ?? ''))
-    .filter((target) => target !== undefined)
-    .map((target) => resolveTarget('ppt', /** @type {string} */ (target)))
+  const presentation = (await xml('ppt/presentation.xml')) ?? '', targets = relationships((await xml('ppt/_rels/presentation.xml.rels')) ?? '')
+  return [...presentation.matchAll(/<p:sldId\b([^>]*)>/g)].flatMap((match) => targets.get(attr(match[1], 'r:id') ?? '') ?? []).map((target) => resolveTarget('ppt', target))
 }
 
 /** @param {string} source */
 export function slideText(source) {
-  /** @type {string[]} */
-  const lines = []
-  let line = ''
-  let inText = false
+  const lines = /** @type {string[]} */ ([])
+  let line = '', inText = false
   for (const token of tokens(source)) {
-    if ('text' in token) {
-      if (inText) line += token.text
-    } else if (token.name === 'a:t') inText = !token.close && !token.selfClosing
+    if ('text' in token) line += inText ? token.text : ''
+    else if (token.name === 'a:t') inText = !token.close && !token.selfClosing
     else if (token.name === 'a:br') line += '\n'
-    else if (token.name === 'a:p' && token.close) {
-      lines.push(line)
-      line = ''
-    }
+    else if (token.name === 'a:p' && token.close) lines.push(line), line = ''
   }
   return collapse(lines)
 }
 
 /** Id → Target from a .rels file. @param {string} source */
-export function relationships(source) {
-  /** @type {Map<string, string>} */
-  const map = new Map()
-  for (const match of source.matchAll(/<Relationship\b([^>]*)>/g)) {
-    const id = attr(match[1], 'Id')
-    const target = attr(match[1], 'Target')
-    if (id && target) map.set(id, target)
-  }
-  return map
-}
+export const relationships = (source) => new Map([...source.matchAll(/<Relationship\b([^>]*)>/g)].flatMap((match) => {
+  const id = attr(match[1], 'Id'), target = attr(match[1], 'Target')
+  return id && target ? [/** @type {[string, string]} */ ([id, target])] : []
+}))
 
 /** @param {string} base folder of the part that owns the .rels @param {string} target */
 export function resolveTarget(base, target) {
   if (target.startsWith('/')) return target.slice(1)
   const parts = base.split('/')
-  for (const segment of target.split('/')) {
-    if (segment === '..') parts.pop()
-    else if (segment !== '.') parts.push(segment)
-  }
+  for (const segment of target.split('/')) segment === '..' ? parts.pop() : segment !== '.' && parts.push(segment)
   return parts.join('/')
 }
 
@@ -276,8 +220,8 @@ export function pageText(items, body = bodySize(items)) {
     const ratio = Math.max(0, ...line.map((item) => (item.str?.trim() ? Math.round((item.height ?? 0) * 10) : 0))) / body
     const joins = /-$/.test(out) && STRONG.test(text[0] ?? '') || CJK.test(out[out.length - 1] ?? '') && CJK.test(text[0] ?? '')
     const level = ratio >= 1.4 ? '# ' : ratio >= 1.15 ? '## ' : ratio > 1.03 ? '### ' : ''
-    // A heading wrapped over two lines is one.
-    out += level && level === mark ? ` ${text}` : (i && !joins ? '\n' : '') + level + text
+    // A heading wrapped over two lines is one; a heading and the text under it are two, whatever letters they meet at.
+    out += level && level === mark ? ` ${text}` : (i && !(joins && level === mark) ? '\n' : '') + level + text
     mark = text.trim() ? level : mark
   }
   return out.trim()
@@ -290,15 +234,11 @@ export function pageText(items, body = bodySize(items)) {
  * @param {(path: string) => Promise<string | null>} xml
  */
 async function xlsx(xml) {
-  const workbook = (await xml('xl/workbook.xml')) ?? ''
-  const targets = relationships((await xml('xl/_rels/workbook.xml.rels')) ?? '')
-  const shared = sharedStrings((await xml('xl/sharedStrings.xml')) ?? '')
-  const dates = dateStyles((await xml('xl/styles.xml')) ?? '')
-  /** @type {{ title: string, rows: string[] }[]} */
-  const sheets = []
+  const workbook = (await xml('xl/workbook.xml')) ?? '', targets = relationships((await xml('xl/_rels/workbook.xml.rels')) ?? '')
+  const shared = sharedStrings((await xml('xl/sharedStrings.xml')) ?? ''), dates = dateStyles((await xml('xl/styles.xml')) ?? '')
+  const sheets = /** @type {{ title: string, rows: string[] }[]} */ ([])
   for (const match of workbook.matchAll(/<sheet\b([^>]*)>/g)) {
-    const target = targets.get(attr(match[1], 'r:id') ?? '')
-    const source = target ? await xml(resolveTarget('xl', target)) : null
+    const target = targets.get(attr(match[1], 'r:id') ?? ''), source = target ? await xml(resolveTarget('xl', target)) : null
     if (source !== null) sheets.push({ title: `Sheet: ${attr(match[1], 'name') ?? ''}`, rows: sheetRows(source, shared, dates) })
   }
   return tablePages(sheets)
@@ -306,32 +246,24 @@ async function xlsx(xml) {
 
 /** Tables' rows, SHEET_ROWS per page, each page headed by its table's title and its column names. @param {{ title: string, rows: string[] }[]} tables */
 function tablePages(tables) {
-  /** @type {string[]} */
-  const pages = []
-  for (const { title, rows } of tables) {
-    for (let start = 0; start < Math.max(rows.length, 1); start += SHEET_ROWS) {
-      const chunk = rows.slice(start, start + SHEET_ROWS)
-      const range = rows.length > SHEET_ROWS ? ` (rows ${start + 1}–${start + chunk.length})` : ''
-      // Each page names its columns, as the first row does.
-      if (start) chunk.unshift(rows[0])
-      pages.push(`${title}${range}\n${chunk.join('\n')}`.trimEnd())
-    }
+  const pages = /** @type {string[]} */ ([])
+  for (const { title, rows } of tables) for (let start = 0; start < Math.max(rows.length, 1); start += SHEET_ROWS) {
+    const chunk = rows.slice(start, start + SHEET_ROWS), range = rows.length > SHEET_ROWS ? ` (rows ${start + 1}–${start + chunk.length})` : ''
+    // Each page names its columns, as the first row does.
+    if (start) chunk.unshift(rows[0])
+    pages.push(`${title}${range}\n${chunk.join('\n')}`.trimEnd())
   }
   return pages.length ? pages : ['']
 }
 
 /** @param {string} source xl/sharedStrings.xml */
 export function sharedStrings(source) {
-  /** @type {string[]} */
-  const strings = []
-  let current = ''
-  let inText = false
+  const strings = /** @type {string[]} */ ([])
+  let current = '', inText = false
   for (const token of tokens(source)) {
-    if ('text' in token) {
-      if (inText) current += token.text
-    } else if (token.name === 't') inText = !token.close && !token.selfClosing
-    else if (token.name === 'si' && !token.close) current = ''
-    else if (token.name === 'si' && token.close) strings.push(current)
+    if ('text' in token) current += inText ? token.text : ''
+    else if (token.name === 't') inText = !token.close && !token.selfClosing
+    else if (token.name === 'si') token.close ? strings.push(current) : (current = '')
   }
   return strings
 }
@@ -343,39 +275,20 @@ export function sharedStrings(source) {
  * @returns {string[]} tab-separated rows; gaps between cells are kept as empty columns; a formula without its result shows as itself
  */
 export function sheetRows(source, shared, dates = new Set()) {
-  /** @type {string[]} */
-  const rows = []
-  /** @type {string[]} */
-  let row = []
-  let column = 0
-  let type = ''
-  let date = false
-  let value = ''
-  let formula = ''
-  let inValue = false
-  let inFormula = false
+  const rows = /** @type {string[]} */ ([])
+  let row = /** @type {string[]} */ ([]), column = 0, type = '', date = false, value = '', formula = '', inValue = false, inFormula = false
   for (const token of tokens(source)) {
-    if ('text' in token) {
-      if (inValue) value += token.text
-      else if (inFormula) formula += token.text
-      continue
-    }
+    if ('text' in token) { inValue ? (value += token.text) : inFormula && (formula += token.text); continue }
     const { name, close, attrs, selfClosing } = token
     if (name === 'row' && !close) row = []
-    else if (name === 'row' && close) {
-      while (row.length && !row.at(-1)) row.pop()
-      rows.push(row.join('\t'))
-    } else if (name === 'c' && !close) {
+    // A row ends at its last cell that holds something; a gap between two, which join() reads as empty, stays.
+    else if (name === 'row' && close) rows.push(row.join('\t').replace(/\t+$/, ''))
+    else if (name === 'c' && !close) {
       const ref = attr(attrs, 'r')
-      column = ref ? columnIndex(ref) : row.length
-      type = attr(attrs, 't') ?? ''
-      date = dates.has(Number(attr(attrs, 's') ?? -1))
-      value = formula = ''
+      column = ref ? columnIndex(ref) : row.length, type = attr(attrs, 't') ?? '', date = dates.has(Number(attr(attrs, 's') ?? -1)), value = formula = ''
       if (selfClosing) row[column] = ''
-    } else if (name === 'c' && close) {
-      for (let i = row.length; i < column; i++) row[i] = ''
-      row[column] = (value || !formula ? cellValue(date && !type ? 'd' : type, value, shared) : `=${formula}`).replace(/[\t\n]+/g, ' ')
-    } else if (name === 'v' || name === 't') inValue = !close && !selfClosing
+    } else if (name === 'c' && close) row[column] = (value || !formula ? cellValue(date && !type ? 'd' : type, value, shared) : `=${formula}`).replace(/[\t\n]+/g, ' ')
+    else if (name === 'v' || name === 't') inValue = !close && !selfClosing
     else if (name === 'f') inFormula = !close && !selfClosing
   }
   while (rows.length && !rows.at(-1)) rows.pop()
@@ -383,11 +296,7 @@ export function sheetRows(source, shared, dates = new Set()) {
 }
 
 /** "BC12" → 54 (zero-based). @param {string} ref */
-export function columnIndex(ref) {
-  let index = 0
-  for (const char of /^[A-Z]+/i.exec(ref)?.[0].toUpperCase() ?? 'A') index = index * 26 + char.charCodeAt(0) - 64
-  return index - 1
-}
+export const columnIndex = (ref) => [.../^[A-Z]+/i.exec(ref)?.[0].toUpperCase() ?? 'A'].reduce((index, char) => index * 26 + char.charCodeAt(0) - 64, 0) - 1
 
 /** @param {string} type @param {string} value @param {string[]} shared */
 function cellValue(type, value, shared) {

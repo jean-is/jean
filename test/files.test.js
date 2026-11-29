@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { memoryFS, walk } from '../app/core/fs.js'
 import { crc32, readZip, writeZip } from '../app/core/zip.js'
-import { decodeText, docx, extractPages, extractable, isBinary, pageText, paginate, sheetRows, slideText } from '../app/caps/files/extract.js'
+import { decodeText, docx, extractPages, extractable, isBinary, numbered, pageText, paginate, sheetRows, slideText } from '../app/caps/files/extract.js'
+import { asMarkdown, blocks, doc, odt, prose, rtf } from '../app/caps/files/texts.js'
 import { addFile, documentPart, estimateTokens, fileMeta, fileText, fileTitle, indexOf, joinPages, pagesThatFit, parsePages, passages, preselect, readTool, splitPages, weigh } from '../app/core/files.js'
 import { searchTool, every, anchor, pack, unpack, indexed } from '../app/caps/files/search.js'
 import { isPicture } from '../app/core/events.js'
@@ -142,6 +143,8 @@ test('pageText reads right-to-left lines in order, joins wrapped Japanese and co
   const sized = (/** @type {string} */ str, /** @type {number} */ height, eol = true) => ({ str, dir: 'ltr', hasEOL: eol, height })
   assert.equal(pageText([sized('Contracts', 14), sized('Contract C-4471 — Warehousing', 11), sized('Term and termination', 9.5), sized('Either party may end it with sixty days of notice, in writing.', 9), sized('The notice period is sixty days for both parties alike.', 9, false)]),
     '# Contracts\n## Contract C-4471 — Warehousing\n### Term and termination\nEither party may end it with sixty days of notice, in writing.\nThe notice period is sixty days for both parties alike.')
+  // A heading and the text under it are two lines, in Japanese too, where two lines of one paragraph are one.
+  assert.equal(pageText([sized('日本語の節', 14), sized('委員会は火曜日に会合を開き、新しい倉庫の提案を', 9), sized('検討した。', 9), sized('次の節', 14, false)], 90), '# 日本語の節\n委員会は火曜日に会合を開き、新しい倉庫の提案を検討した。\n# 次の節')
   // A heading wrapped over two lines is one heading (the body's size given, as pdf.js gives the whole document's).
   assert.equal(pageText([sized('Contract C-4510 — Cold-chain distribution agreement between Kestrava Logistics and Marlow', 11), sized('Furniture', 11), sized('This agreement is entered into by the parties named above, today.', 9, false)], 90),
     '## Contract C-4510 — Cold-chain distribution agreement between Kestrava Logistics and Marlow Furniture\nThis agreement is entered into by the parties named above, today.')
@@ -658,4 +661,94 @@ test('weigh totals the files by kind: tasks, files, workspaces, and the rest', a
   })
   assert.deepEqual(await weigh(fs), { conversations: 6 + 5, files: 10, workspace: 3, rest: 2 + 3 + 5 + 1 + 2 + 1 })
   assert.deepEqual(await weigh(memoryFS()), { conversations: 0, files: 0, workspace: 0, rest: 0 })
+})
+
+// ─── The files fewer people share, and a document started from a file ────────
+
+test('a Word document\'s lists: an item under its sign, four spaces a level, numbered where its numbering says so', () => {
+  const numbering = '<w:numbering><w:abstractNum w:abstractNumId="0" w15:restartNumberingAfterBreak="0"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>'
+    + '<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="lowerRoman"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2" w16cid:durableId="7"><w:abstractNumId w:val="1"/></w:num></w:numbering>'
+  const item = (/** @type {string} */ text, /** @type {number} */ id, /** @type {number} */ level, style = 'ListParagraph') => `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${id}"/></w:numPr></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`
+  const xml = `<w:body>${item('Apples', 1, 0)}${item('Green ones', 1, 1)}${item('First', 2, 0)}${item('Left out of its list', 0, 0)}${item('A numbered heading', 2, 0, 'Heading2')}${item('', 1, 0)}<w:p><w:r><w:t>Plain</w:t></w:r></w:p></w:body>`
+  assert.deepEqual(docx(xml, numbered(numbering)), ['- Apples\n    1. Green ones\n1. First\nLeft out of its list\n## A numbered heading\n\nPlain'])
+  // Without its numbering, every item is a bullet's; and none has a sign in what a brain reads of a file, as before.
+  assert.deepEqual(docx(xml, new Map()), ['- Apples\n    - Green ones\n- First\nLeft out of its list\n## A numbered heading\n\nPlain'])
+  assert.deepEqual(docx(xml), ['Apples\nGreen ones\nFirst\nLeft out of its list\n## A numbered heading\n\nPlain'])
+})
+
+test('an OpenDocument text: headings by their level, lists by their style, a table\'s rows, its spaces, and nothing of what was deleted', async () => {
+  const content = `<office:document-content><office:automatic-styles><text:list-style style:name="L1"><text:list-level-style-number text:level="1"/></text:list-style><text:list-style style:name="L2"><text:list-level-style-bullet text:level="1"/></text:list-style></office:automatic-styles><office:body><office:text>
+    <text:tracked-changes><text:changed-region><text:deletion><text:p>Deleted long ago</text:p></text:deletion></text:changed-region></text:tracked-changes>
+    <text:h text:outline-level="1">Report</text:h><text:h text:outline-level="2">Part <text:span>one</text:span></text:h>
+    <text:p>Fish &amp; chips,<text:s text:c="2"/>twice<text:tab/>now<text:line-break/>and then</text:p><text:p/>
+    <text:list text:style-name="L2"><text:list-item><text:p>Apples</text:p><text:list><text:list-item><text:p>Green</text:p></text:list-item></text:list></text:list-item></text:list>
+    <text:list text:style-name="L1"><text:list-item><text:p>First</text:p></text:list-item><text:list-item><text:p>Second</text:p></text:list-item></text:list>
+    <table:table><table:table-row><table:table-cell><text:p>Day</text:p></table:table-cell><table:table-cell><text:p>Meal</text:p><text:p>or two</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell><text:p>A|B</text:p></table:table-cell><table:table-cell/></table:table-row></table:table>
+    <text:p>A frame's words<draw:frame><draw:text-box><text:p> inside</text:p></draw:text-box></draw:frame> stay with theirs.</text:p>
+  </office:text></office:body></office:document-content>`
+  const lines = ['# Report', '## Part one', 'Fish & chips,  twice\tnow\nand then', '', '- Apples', '    - Green', '1. First', '1. Second', '| Day | Meal or two |', '| A\\|B |  |', "A frame's words inside stay with theirs."]
+  assert.deepEqual(odt(content), lines)
+  // A list's style named in the file's styles, as one from Word has it.
+  assert.deepEqual(odt('<office:body><text:list text:style-name="WWNum1"><text:list-item><text:p>One</text:p></text:list-item></text:list></office:body>', '<text:list-style style:name="WWNum1"><text:list-level-style-number text:level="1"/></text:list-style>'), ['1. One'])
+  assert.ok(extractable('Report.ODT') && extractable('old.doc') && extractable('note.rtf'))
+  assert.deepEqual(await extractPages('Report.odt', await zipOf({ mimetype: 'application/vnd.oasis.opendocument.text', 'content.xml': content })), [lines.join('\n')])
+})
+
+test('Rich Text, as Word writes it and as a Mac does: headings, each letter however it is written, lists, a table, and nothing of what isn\'t the text', async () => {
+  const word = String.raw`{\rtf1\ansi\ansicpg1251\deff0{\fonttbl{\f0\fswiss Arial;}}{\colortbl;\red0\green0\blue0;}{\stylesheet{\s1\outlinelevel0 heading 1;}}{\info{\title Hidden}}{\*\generator Riched20;}
+\pard\plain\s1\outlinelevel0\f0\fs32 Report\par
+\pard\plain\f0\fs22 Caf\u233\'3f, na\u239?ve \'ef\'f0\'e8\'e2\'e5\'f2 \{braces\} \\ and a tab\tab here \emdash  done\par
+{\listtext\pard\plain\f0 \'b7\tab}Apples\par
+{\listtext\pard\plain 1.\tab}First\par
+\pard\plain {\field{\*\fldinst{HYPERLINK "https://example.org/"}}{\fldrslt a link}} and \uc2\u26085\'93\'fa\uc1  text{\pict\wmetafile8 0102030405}{\header On every page\par}\par
+\trowd\cellx3000\cellx6000\pard\intbl Day\cell Meal\par or two\cell\row\trowd\cellx3000\cellx6000\pard\intbl A|B\cell\cell\row
+\pard Last one}`
+  assert.deepEqual(rtf(word), ['# Report', 'Café, naïve привет {braces} \\ and a tab\there — done', '- Apples', '1. First', 'a link and 日 text', '| Day | Meal or two |', '| A\\|B |  |', 'Last one'])
+  const mac = '{\\rtf1\\ansi\\ansicpg1252\\cocoartf2908{\\fonttbl\\f0\\froman Times-Roman;}\\pard\\f0\\fs24 \\\'c9t\\\'e9, c\\\'9cur\\\n{\\listtext\t\\uc0\\u8226 \t}\\uc0\\u26085 \\u26412 \\\nLast}'
+  assert.deepEqual(rtf(mac), ['Été, cœur', '- 日本', 'Last'])
+  // A code page no browser reads is read as Western Europe's.
+  assert.deepEqual(rtf(String.raw`{\rtf1\ansicpg99999 caf\'e9}`), ['café'])
+  assert.deepEqual(await extractPages('note.rtf', enc.encode(mac)), ['Été, cœur\n- 日本\nLast'])
+  // Older programs save Rich Text under Word's name; and a Word document of today's kind may be renamed.
+  assert.deepEqual(await extractPages('old.DOC', enc.encode(mac)), ['Été, cœur\n- 日本\nLast'])
+  assert.deepEqual(await extractPages('renamed.doc', (await makeFile('Plan.docx', '# Plan\n\nIts text.\n')).bytes), ['# Plan\nIts text.'])
+})
+
+test('a Word 97–2003 document: its text out of its pieces, in one byte a letter or two, a table\'s rows; none from a file that isn\'t one', async () => {
+  const bytes = new Uint8Array(await readFile(new URL('fixtures/older.doc', import.meta.url)))
+  const lines = ['Plan for the week', 'A first paragraph, with accents: été, cœur — and a link.', '\t•\tApples', '\t•\t日本語のテキスト', 'Arabic: مرحبا بالعالم. Euro €.', '| Day | Meal |', '| Monday | Soup |', '| Tuesday | Rice \\| curry |', 'Last paragraph.']
+  assert.deepEqual(doc(bytes).filter(Boolean), lines)
+  assert.deepEqual(await extractPages('older.doc', bytes), [lines.join('\n')])
+  await assert.rejects(extractPages('empty.doc', new Uint8Array(2048)))
+  await assert.rejects(extractPages('cut.doc', bytes.subarray(0, 1024)))
+  // Locked with a password: its text is there, but not to be read.
+  const locked = bytes.slice(), at = bytes.findIndex((_, i) => bytes[i] === 0xec && bytes[i + 1] === 0xa5 && i % 512 === 0)
+  locked[at + 11] |= 1
+  assert.throws(() => doc(locked))
+  // As a document's start: each line a paragraph, the bullets a Mac wrote out a list's, the table under its first row.
+  assert.equal(await asMarkdown('older.doc', bytes),
+    'Plan for the week\n\nA first paragraph, with accents: été, cœur — and a link.\n\n- Apples\n- 日本語のテキスト\n\nArabic: مرحبا بالعالم. Euro €.\n\n| Day | Meal |\n| --- | --- |\n| Monday | Soup |\n| Tuesday | Rice \\| curry |\n\nLast paragraph.\n')
+})
+
+test('a document started from a file: a paragraph a block, a table under a rule, a PDF\'s lines joined and its pages\' heads left out, a name for a text with no title', async () => {
+  assert.equal(blocks('# Title\nOne\n\n   indented\n| a | b\\|c |\n| d | e |\nTwo\n- item\n    1. deep\n•\tbullet'),
+    '# Title\n\nOne\n\nindented\n\n| a | b\\|c |\n| --- | --- |\n| d | e |\n\nTwo\n\n- item\n    1. deep\n- bullet\n')
+  assert.equal(blocks('\n \n'), '')
+  const long = 'This line runs to the right edge of its page and so goes on with the'
+  assert.equal(prose([`Company report\n# Title\n${long}\nnext one, which ends early.\n1 / 3`, `Company report\n${long}\n• a short bullet\n${long}\n1. a numbered line\n2 / 3`, 'Company report\nThe end.\n3 / 3']),
+    `# Title\n\n${long} next one, which ends early.\n\n${long}\n\n- a short bullet\n\n${long}\n\n1. a numbered line\n\nThe end.\n`)
+  // Two pages say too little about what repeats.
+  assert.equal(prose([`Company report\n${long}\nend.\n1 / 2`, 'Company report\nA second.\n2 / 2']), `Company report\n\n${long} end.\n\n1 / 2\n\nCompany report\n\nA second.\n\n2 / 2\n`)
+  assert.equal(prose(['', '  ']), '')
+  // Japanese lines go on with no space between them.
+  assert.equal(prose(['委員会は火曜日に会合を開き、新しい倉庫の提案を検討した。\n費用について長い議論の末、春に工事を始めることで合意した。\n以上。']), '委員会は火曜日に会合を開き、新しい倉庫の提案を検討した。費用について長い議論の末、春に工事を始めることで合意した。以上。\n')
+
+  assert.equal(await asMarkdown('plan.md', enc.encode('---\nname: plan\n---\nMonday: soup\n\n- Tuesday: rice\n')), 'Monday: soup\n\n- Tuesday: rice\n')
+  assert.equal(await asMarkdown('Meal plan.final.txt', enc.encode('Monday: soup\n'), true), '# Meal plan.final\n\nMonday: soup\n')
+  assert.equal(await asMarkdown('plan.md', enc.encode('# Dinner\n\nSoup\n'), true), '# Dinner\n\nSoup\n')
+  assert.equal(await asMarkdown('empty.txt', enc.encode(' \n'), true), ' \n')
+  assert.equal(await asMarkdown('photo.png', new Uint8Array(4)), null)
+  // What Jean makes as a Word document comes back as the document it was.
+  const made = '# Plan\n\nA paragraph of the plan.\n\n- One\n- Two\n\n1. First\n2. Second\n\n| Day | Meal |\n| --- | --- |\n| Monday | Soup |\n'
+  assert.equal(await asMarkdown('Plan.docx', (await makeFile('Plan.docx', made)).bytes), made.replace('2. Second', '1. Second'))
 })

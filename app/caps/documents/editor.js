@@ -480,13 +480,15 @@ export function create(box, { name: given, path, markdown: text, pictures, write
   ]
 
   // A document with nothing under its title offers a start there: what "/" adds, unless its empty line says so, asking for a draft in the box, its example selected
-  // for the person's own words, as other kinds are asked for (ui/creations.js), or a file's text, its own head left out, under the title typed if it has none. Gone at
-  // the first letter, and while Jean's changes show.
+  // for the person's own words, as other kinds are asked for (ui/creations.js), or a file's text (asMarkdown() in caps/files/texts.js: Markdown, text, Word old and new,
+  // OpenDocument, Rich Text, a PDF), under its own title, else the one typed, else its file's name, the starts dimmed while it is read; one that can't be read says so.
+  // Gone at the first letter, and while Jean's changes show.
   const starts = el('div', { class: 'doc-starts' }), bare = ({ doc } = view.state) => doc.childCount < 3 && doc.content.size === (doc.firstChild?.nodeSize ?? 0) + (doc.childCount - 1) * 2 && !pending(view.state).length
   const drafted = () => (asking?.(), import('../../ui/creations.js').then(({ ask }) => ask('documents.draft', 'documents.example')))
-  const fromFile = () => Object.assign(document.createElement('input'), { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', onchange: async (/** @type {Event} */ event) => {
-    const text = (await /** @type {HTMLInputElement} */ (event.target).files?.[0]?.text() ?? '').replace(/^---\n[\s\S]*?\n---\n/, '')
-    view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, reading(text, view.state.doc.firstChild ?? undefined).content)), view.focus()
+  const fromFile = () => Object.assign(document.createElement('input'), { type: 'file', accept: '.md,.markdown,.txt,.docx,.doc,.odt,.rtf,.pdf', onchange: async (/** @type {Event} */ event) => {
+    const file = /** @type {HTMLInputElement} */ (event.target).files?.[0], text = file && await (starts.inert = true, import('../files/texts.js')).then(async ({ asMarkdown }) => asMarkdown(file.name, new Uint8Array(await file.arrayBuffer()), !view.state.doc.firstChild?.content.size)).catch(() => null).finally(() => (starts.inert = false))
+    if (text?.trim()) view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, reading(text, view.state.doc.firstChild ?? undefined).content)), view.focus()
+    else if (file) notify(translate(text === '' ? 'files.noText' : 'files.failed', { name: file.name }), { alert: true })
   } }).click()
   const start = (/** @type {string} */ key, /** @type {string} */ glyph, /** @type {() => unknown} */ onclick) => Object.assign(el('button', { type: 'button' }, icon(glyph, 1.5), t(key)), { onclick })
 

@@ -24,7 +24,7 @@
 
 At a glance, each offered when a moment calls for it ([Progressive discovery](#progressive-discovery)):
 
-- **Reads files:** PDF, Word, Excel, PowerPoint, CSV and text, and pictures for brains that can see ([Files and outputs](#files-and-outputs)).
+- **Reads files:** PDF, Word (older `.doc` files too), OpenDocument text, Rich Text, Excel, PowerPoint, CSV and text, and pictures for brains that can see ([Files and outputs](#files-and-outputs)).
 - **Does the maths instead of guessing:** calculations run as real code, in JavaScript, Python or bash, in a sandbox inside the tab, never on the person's machine ([Computer](architecture.md#computer)).
 - **Hands back files people can use:** Word documents, spreadsheets, decks, charts, pictures and short films, seen beside the conversation and saved with a click ([Files made for you](architecture.md#files-made-for-you)).
 - **Works on folders where they are:** it finds, reads and changes files in place, shows each change first, and undoes it when asked ([Folders](architecture.md#folders)).

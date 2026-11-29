@@ -11,17 +11,14 @@ const BASE = new URL('../../vendor/pdfjs/', import.meta.url)
 /** @type {Promise<any> | null} */
 let library = null
 
-function pdfjs() {
-  library ??= import(new URL('pdf.min.mjs', BASE).href).then(async (pdf) => {
-    // Trusted Types: pdf.js would create its worker from a plain string, so Jean does. A saved task (D305) has it from the render
-    // package, another origin, where no worker starts: there it runs beside the page.
-    const worker = new URL('pdf.worker.min.mjs', BASE)
-    if (worker.origin === location.origin) pdf.GlobalWorkerOptions.workerPort = new Worker(scriptURL(worker), { type: 'module' })
-    else Object.assign(globalThis, { pdfjsWorker: await import(worker.href) })
-    return pdf
-  })
-  return library
-}
+const pdfjs = () => (library ??= import(new URL('pdf.min.mjs', BASE).href).then(async (pdf) => {
+  // Trusted Types: pdf.js would create its worker from a plain string, so Jean does. A saved task (D305) has it from the render
+  // package, another origin, where no worker starts: there it runs beside the page.
+  const worker = new URL('pdf.worker.min.mjs', BASE)
+  if (worker.origin === location.origin) pdf.GlobalWorkerOptions.workerPort = new Worker(scriptURL(worker), { type: 'module' })
+  else Object.assign(globalThis, { pdfjsWorker: await import(worker.href) })
+  return pdf
+}))
 
 /** pdf.js's words of a page, laid over it to select (D690). */
 export const textLayer = async () => (await pdfjs()).TextLayer
@@ -30,16 +27,9 @@ export const textLayer = async () => (await pdfjs()).TextLayer
 export async function openPdf(bytes, more = {}) {
   return (await pdfjs()).getDocument({
     data: bytes.slice(), // the buffer is transferred to the worker
-    cMapUrl: new URL('cmaps/', BASE).href,
-    cMapPacked: true,
-    standardFontDataUrl: new URL('standard_fonts/', BASE).href,
-    wasmUrl: new URL('wasm/', BASE).href,
+    cMapUrl: new URL('cmaps/', BASE).href, cMapPacked: true, standardFontDataUrl: new URL('standard_fonts/', BASE).href, wasmUrl: new URL('wasm/', BASE).href,
     // Its data fetched by the page, as without a wasmUrl: fetched by its worker, a share's viewer drew no page.
-    useWorkerFetch: false,
-    isEvalSupported: false,
-    disableFontFace: true,
-    useSystemFonts: false,
-    ...more,
+    useWorkerFetch: false, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, ...more,
   })
 }
 
@@ -48,8 +38,7 @@ export async function openPdf(bytes, more = {}) {
  * @template T @param {Uint8Array} bytes @param {(page: any) => Promise<T>} read @param {object} [more] pdf.js's options besides @returns {Promise<T[]>}
  */
 export async function eachPage(bytes, read, count = Infinity, more = {}) {
-  const task = await openPdf(bytes, more)
-  const out = []
+  const task = await openPdf(bytes, more), out = []
   try {
     const doc = await task.promise
     for (let n = 1; n <= Math.min(count, doc.numPages); n++) out.push(await doc.getPage(n).then((/** @type {any} */ page) => read(page).finally(() => page.cleanup())))
