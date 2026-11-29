@@ -269,7 +269,7 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       # The index and each platform's image, by digest, which no tag moved since.
       - run: cosign sign --yes --recursive "ghcr.io/${OWNER}/${IMAGE}@${DIGEST}"
         env:
@@ -289,7 +289,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - run: |
           if [ -z "$RELEASE" ]; then echo "This push releases no version."; exit 0; fi
           helm package deploy/helm/jean --version "$RELEASE" --app-version "$RELEASE" --destination chart
