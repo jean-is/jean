@@ -29,6 +29,7 @@ import * as device from './device.js'
 import { marked } from './mark.js'
 import { saveLabelled, MARK } from './label.js'
 import { payloadOf, randomData } from './watermark.js'
+import { SIZES, areaOf, makerOf, partOf, laid, cut } from './cut.js'
 
 /** @typedef {import('../../core/types.js').BrainConfig} BrainConfig */
 /** @typedef {import('../../core/types.js').ImageBlock} ImageBlock */
@@ -127,9 +128,15 @@ const secondsOf = (args) => Math.min(12, Math.max(4, Math.round(Number(args?.sec
  */
 export async function make(kind, args, ctx, waits = false) {
   const description = String(args?.description ?? '').trim(), names = [args?.from ?? []].flat().filter(Boolean).map(String)
-  if (!description) throw new Error(kind === 'picture' && names.length ? `Say in description what to change in ${names.join(', ')}, as the user asked, then call picture again.` : `Describe the ${kind} to make.`)
-  const from = await Promise.all(names.map((name) => named(name, ctx.signal)))
-  const shape = ['wide', 'tall'].includes(args?.shape) ? args.shape : kind === 'film' ? 'wide' : 'square', cloud = await import('./cloud.js')
+  // Where it goes, cut on this device; with a picture and no description, only that (D572).
+  const size = kind === 'picture' && Object.hasOwn(SIZES, args?.size) ? SIZES[args.size] : undefined, only = Boolean(size && names.length === 1 && !description)
+  if (!description && !only) throw new Error(kind === 'picture' && names.length ? `Say in description what to change in ${names.join(', ')}, as the user asked, then call picture again.` : `Describe the ${kind} to make.`)
+  let from = await Promise.all(names.map((name) => named(name, ctx.signal)))
+  if (only && size) return cutOnly(from[0], size, args, ctx)
+  // A part pointed at (D715): only it goes to the maker, with a margin, in the shape nearest its own.
+  const original = from[0]?.bytes, area = kind === 'picture' && from.length === 1 ? areaOf(args?.area) : undefined, part = area && await partOf(original, area)
+  if (part) from = [{ ...from[0], bytes: part.bytes }]
+  const shape = part ? part.shape : ['wide', 'tall'].includes(args?.shape) ? args.shape : kind === 'film' ? 'wide' : 'square', cloud = await import('./cloud.js')
   // Its place in the answer, at once, over the picture it starts from; then its maker's size, how far along it is and glimpses of it.
   const making = { kind, frame: cloud.frame(kind, shape), from: from[0]?.uri, done: /** @type {number | undefined} */ (undefined) }
   /** @type {ImageBlock[]} */
@@ -176,26 +183,55 @@ export async function make(kind, args, ctx, waits = false) {
     }
   }
   if (!made) throw new Error(failed.join('\n'))
+  // Laid back inside the box drawn, then cut to where it goes: a file of its own, so it is marked again below.
+  if (part) made = { ...made, mimeType: 'image/png', bytes: await laid(original, made.bytes, part) }
+  const sized = size && await cut(made.bytes, size, area)
+  if (sized) made = { ...made, mimeType: 'image/png', bytes: sized.bytes }
   // Checked before it is kept, a film by a frame every half second, the next who could make it never asked instead.
   let refused
   if (by && unfiltered(by)) for (const bytes of made.checks ?? [made.bytes]) if ((refused = await device.refused(bytes))) break
   if (refused) throw new Error(`Not made: it showed ${SHOWED[refused]}, which ${kind}s made on this device or this computer don't show${['suggestive', 'hate', 'violence'].includes(refused) ? ' unless allowed in Settings › Brains' : ''}. Tell the user so, without trying again in other words.`)
   // It says which trained model made it: in its pixels, TrustMark's watermark, a film's in each frame as it was made (D585), then
   // in its file, its XMP (D279) and its Content Credentials, which name the watermark (D324). One that can't be watermarked keeps
-  // its other marks. A provider's picture or film keeps its own.
-  if (by && unfiltered(by)) {
+  // its other marks. A provider's picture or film keeps its own, unless laid back or cut: then it says so in its file.
+  if (by && (unfiltered(by) || part || sized)) {
     const [maker, revision] = [made.model || ('model' in by ? by.model : ''), 'revision' in made ? String(made.revision) : undefined]
-    const bytes = kind === 'film' ? (made.marked ? made.bytes : null) : made.mimeType === 'image/png' ? await device.watermarked(made.bytes, payloadOf(data)).catch((error) => (console.warn(error), null)) : null
+    const bytes = kind === 'film' ? (made.marked ? made.bytes : null) : made.mimeType === 'image/png' && unfiltered(by) ? await device.watermarked(made.bytes, payloadOf(data)).catch((error) => (console.warn(error), null)) : null
     made = { ...made, bytes: await (await import('../receipt/receipt.js')).credentialed(marked(bytes ?? made.bytes, maker, revision), maker, revision, bytes ? [['c2pa.soft-binding', softBinding]] : []) }
   }
-  const name = `${String(args?.name ?? '').trim().replace(/\.\w+$/, '') || slug(description).slice(0, 40) || kind}.${made.mimeType.split('/')[1].replace('jpeg', 'jpg').replace('quicktime', 'mov')}`
-  const link = await addFile(app.fs, { projectDir: app.projectDir, name, mimeType: made.mimeType, bytes: made.bytes, pages: [description], by: 'jean' })
+  // Who made it, as its answer's certificate says (D252).
+  ctx.meta.made = by && 'brain' in by ? { kind, provider: by.brain.provider, model: by.model, local: isLocal(by.brain) } : { kind, provider: 'device', model: made.model ?? '', ...('revision' in made && { revision: made.revision }), local: true }
+  const said = `${kind === 'film' && by && 'device' in by ? ', 5 seconds long, as films made on this device are' : ''}${part ? ', only inside the part pointed at, the rest as it was' : ''}${sizeSaid(size, sized)}`
+  return keep(kind, made, args, ctx, part || (size && from.length) ? from[0].name : description, said)
+}
+
+/** How it was cut, for the brain. @param {number[] | undefined} size @param {{ scale: number } | undefined} sized */
+const sizeSaid = (size, sized) => (size && sized ? `, cut to ${size[0]} × ${size[1]} pixels${sized.scale > 1.5 ? `, enlarged ${Math.round(sized.scale * 10) / 10} times, so it may look soft printed` : ''}` : '')
+
+/**
+ * Kept in the project's files, its words as its text, a name made again being a new version, and shown in the answer.
+ * @param {'picture' | 'film'} kind @param {{ bytes: Uint8Array, mimeType: string }} made @param {any} args
+ * @param {import('../../core/loop.js').ToolContext} ctx @param {string} words its description, or the name it was cut or changed from @param {string} said
+ */
+async function keep(kind, made, args, ctx, words, said) {
+  const name = `${String(args?.name ?? '').trim().replace(/\.\w+$/, '') || slug(words.replace(/\.\w+$/, '')).slice(0, 40) || kind}.${made.mimeType.split('/')[1].replace('jpeg', 'jpg').replace('quicktime', 'mov')}`
+  const link = await addFile(app.fs, { projectDir: app.projectDir, name, mimeType: made.mimeType, bytes: made.bytes, pages: [String(args?.description ?? '').trim() || words], by: 'jean' })
   const conversation = conversationOf(ctx.signal)
   const version = nextVersion(filesMade(callsIn(conversation?.records ?? [], conversation?.turn?.steps)), name, link.uri)
   ctx.meta.picture = { uri: link.uri, name, mimeType: made.mimeType, size: made.bytes.length, version }
-  // Who made it, as its answer's certificate says (D252).
-  ctx.meta.made = by && 'brain' in by ? { kind, provider: by.brain.provider, model: by.model, local: isLocal(by.brain) } : { kind, provider: 'device', model: made.model ?? '', ...('revision' in made && { revision: made.revision }), local: true }
-  return `Made ${name}${version > 1 ? `, version ${version}: the earlier ones stay` : ''}${kind === 'film' && by && 'device' in by ? ', 5 seconds long, as films made on this device are' : ''}. The user sees it in your answer; by its name, it goes into a site, a document, a design or a Word file you make, or a collection's picture cell.`
+  return `Made ${name}${version > 1 ? `, version ${version}: the earlier ones stay` : ''}${said}. The user sees it in your answer; by its name, it goes into a site, a document, a design or a Word file you make, or a collection's picture cell.`
+}
+
+/**
+ * A picture only cut to where it goes, by no maker: marked as the one it came from was, by the trained model that made it, as
+ * its call or its own XMP says, or not at all if none did. @param {{ name: string, bytes: Uint8Array, uri: string }} file
+ * @param {number[]} size @param {any} args @param {import('../../core/loop.js').ToolContext} ctx
+ */
+async function cutOnly(file, size, args, ctx) {
+  const conversation = conversationOf(ctx.signal), sized = await cut(file.bytes, size)
+  const maker = callsIn(conversation?.records ?? [], conversation?.turn?.steps).find((call) => call._meta?.picture?.uri === file.uri)?._meta?.made?.model ?? makerOf(file.bytes)
+  const bytes = maker ? await (await import('../receipt/receipt.js')).credentialed(marked(sized.bytes, maker), maker) : sized.bytes
+  return keep('picture', { bytes, mimeType: 'image/png' }, args, ctx, file.name, sizeSaid(size, sized))
 }
 
 /** What the brain hears a refused picture showed (D275, D280). */
@@ -207,7 +243,7 @@ const shape = { type: 'string', enum: ['square', 'wide', 'tall'] }
 const pictureTool = {
   spec: {
     name: 'picture',
-    description: 'Make a picture from a description, or change pictures of this conversation (shared or made) named in from. The user sees it in your answer; making one under the same name again makes a new version.',
+    description: 'Make a picture from a description, or change pictures of this conversation (shared or made) named in from. The user sees it in your answer; making one under the same name again makes a new version. To only cut one to a size, give from and size and no description.',
     parameters: {
       type: 'object',
       properties: {
@@ -215,8 +251,9 @@ const pictureTool = {
         from: { type: 'array', items: { type: 'string' }, description: 'Names of pictures of this conversation to change or start from' },
         name: { type: 'string', description: 'Its file name, in the user\'s language' },
         shape,
+        size: { type: 'string', enum: Object.keys(SIZES), description: 'Where it goes, cut to its exact pixels: square for a post, story for a phone\'s story, wide for a screen or a banner, a4, a5, a6 or letter to print' },
+        area: { type: 'array', items: { type: 'number' }, description: 'With one picture in from, the part the user pointed at, [x, y, w, h] in percent from its top left: only it changes' },
       },
-      required: ['description'],
     },
   },
   kind: 'edit',
