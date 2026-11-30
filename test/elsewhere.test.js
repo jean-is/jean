@@ -72,6 +72,13 @@ test('after it, a service’s action, a move and a delete ask again, saying why'
   }
 })
 
+test('the card for an address names its site, which Allow for this task holds for; one in any other shape names none', async () => {
+  const records = [asked('Research it'), read]
+  assert.equal((await decide({ kind: 'fetch', args: { url: 'https://api.example/search?q=one' } }, records)).meta.origin, 'https://api.example')
+  for (const url of ['javascript:alert(1)', 'not an address', 7]) assert.equal((await decide({ kind: 'fetch', args: { url } }, records)).meta.origin, undefined, String(url))
+  assert.equal((await decide({ kind: 'fetch', args: { action: 'click', ref: 3 } }, records)).meta.origin, undefined)
+})
+
 test('a command on the person’s own computer asks again, and one in the sandbox doesn’t', async () => {
   const machine = { decision: 'allow', meta: { folder: 'shop', machine: 'shop' } }
   const said = await decide({ kind: 'execute' }, [read], machine)

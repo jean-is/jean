@@ -429,6 +429,8 @@ function approval({ toolCall, task, resolve }, helper, files) {
   if (toolCall._meta?.folder) return html`<app-folder-approval .decision=${{ toolCall, resolve }} .helper=${helper}></app-folder-approval>`
   // A site the computer hasn't reached yet (caps/computer, D162).
   if (toolCall._meta?.site) return html`<app-site-approval .decision=${{ toolCall, resolve }} .helper=${helper}></app-site-approval>`
+  // Always allow and Never set a rule: a child's are the parent's, and a guard's card keeps asking whatever it is (D295, D673).
+  const keeps = !app.policy.child && !toolCall._meta?.guard
   return html`<div class="approval" role="group" aria-label=${t('approval.title')}>
     ${asking(helper)}
     ${toolCall._meta?.why ? html`<p class="muted small" dir="auto">${toolCall._meta.why}</p>` : nothing}
@@ -437,9 +439,9 @@ function approval({ toolCall, task, resolve }, helper, files) {
     <div class="approval-actions">
       <button class="button primary" @click=${() => resolve('allow_once')}>${t('approval.allowOnce')}</button>
       ${task ? html`<button class="button" @click=${() => resolve('allow_task')}>${t('approval.allowTask')}</button>` : nothing}
-      ${app.policy.child ? nothing : html`<button class="button" @click=${() => resolve('allow_always')}>${t('approval.allowAlways')}</button>`}
+      ${keeps ? html`<button class="button" @click=${() => resolve('allow_always')}>${t('approval.allowAlways')}</button>` : nothing}
       <button class="button" @click=${() => resolve('reject_once')}>${t('approval.rejectOnce')}</button>
-      ${app.policy.child ? nothing : html`<button class="button subtle" @click=${() => resolve('reject_always')}>${t('approval.rejectAlways')}</button>`}
+      ${keeps ? html`<button class="button subtle" @click=${() => resolve('reject_always')}>${t('approval.rejectAlways')}</button>` : nothing}
     </div>
   </div>`
 }

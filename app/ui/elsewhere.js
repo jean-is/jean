@@ -31,5 +31,7 @@ export const elsewhere = (recordsOf, rules, why) => ({ on: 'tool.check', tier: '
   if (said?.decision !== 'allow' || !(out || e.service) || !e.task) return said
   const records = await recordsOf(e.task)
   if (!(e.service && records?.some(({ update: u }) => u?.sessionUpdate === '_system_note' && u.data.kind === 'shared')) && (!out || rules()?.[e.kind] || (records && (!records.some(fromElsewhere) || (e.kind === 'fetch' && given(records, e.args?.url)))))) return said
-  return { decision: 'ask', meta: { ...said.meta, guard: 'elsewhere', why: await why() } }
+  // The site an address goes to, which Allow for this task holds for (D710): research asks once a site, not once a search.
+  const origin = e.kind === 'fetch' && typeof e.args?.url === 'string' && /^https?:/.test(e.args.url) && URL.canParse(e.args.url) ? new URL(e.args.url).origin : ''
+  return { decision: 'ask', meta: { ...said.meta, guard: 'elsewhere', ...(origin && { origin }), why: await why() } }
 } })

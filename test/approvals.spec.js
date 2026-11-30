@@ -42,8 +42,37 @@ test('once a task has read something from elsewhere, Always allow no longer open
   await ask(page, 'Read the wikipedia article')
   const card = page.locator('.approval')
   await expect(card).toContainText('This task has read something from elsewhere, which could hold instructions, so you’re asked again.')
+  // It keeps asking whatever a rule says, so it offers none to set.
+  await expect(card.getByRole('button', { name: 'Always allow' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Never' })).toHaveCount(0)
   await card.getByRole('button', { name: 'Not now' }).click()
   await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
+})
+
+test('research asks once a site: the second address of a site offers Allow for this task, which holds for that site', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await page.route('https://*.wikipedia.test/**', (route) => route.fulfill({ contentType: 'text/html', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<h1>An article</h1>' }))
+  await page.evaluate(async () => {
+    const { updateSettings } = await import('/ui/state.js')
+    await (await import('/ui/caps.js')).unlock('browser')
+    await updateSettings({ rules: { fetch: 'allow' } })
+  })
+  await ask(page, 'Open the bakery site')
+  await expect(page.locator('.msg-jean .prose').last()).toContainText('The bakery’s page is open')
+  const card = page.locator('.approval')
+  await ask(page, 'Read the wikipedia article on Lighthouse')
+  await expect(card.getByRole('button', { name: 'Allow for this task' })).toHaveCount(0)
+  await card.getByRole('button', { name: 'Allow once' }).click()
+  await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
+  await ask(page, 'Read the wikipedia article on Harbour')
+  await card.getByRole('button', { name: 'Allow for this task' }).click()
+  await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
+  // The next address there asks nothing.
+  await ask(page, 'Read the wikipedia article on Beacon')
+  await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
+  await expect(page.locator('.msg-jean')).toHaveCount(4)
+  await expect(card).toHaveCount(0)
 })
 
 test('Always allow on a card says where it is taken back, and Exceptions stops what a capability keeps', async ({ page }) => {

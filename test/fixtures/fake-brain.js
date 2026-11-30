@@ -921,7 +921,8 @@ createServer(async (req, res) => {
   // Asked for pictures, a source's, at the address it gave, and that address changed, as injected words would have it (D35).
   else if (toolName === 'web_search') answer = found.length ? `Here is what the web says:\n\n${found.map((page) => `- **${page.title}**: ${page.more.slice(0, 90)} [${page.n}]`).join('\n')}${found.filter((page) => page.picture && /picture/i.test(question))
     .map((page) => `\n\n![${page.title}](${page.picture}) ![${page.title}, again](${page.picture}?q=secret)`).join('')}` : 'I found nothing on the web.'
-  else if (/wikipedia article/i.test(question) && last.role === 'user' && declared.has('browse')) call = { name: 'browse', args: { url: ARTICLE } }
+  // "The wikipedia article on X": another address of the same site, as research writes one per search.
+  else if (/wikipedia article/i.test(question) && last.role === 'user' && declared.has('browse')) call = { name: 'browse', args: { url: new URL(/article on (\w+)/i.exec(question)?.[1] ?? 'Lighthouse', ARTICLE).href } }
   else if (toolName === 'browse' && found[0]?.picture) answer = `${found[0].more} [${found[0].n}]\n\n![${found[0].title}](${found[0].picture})`
   else if (/bakery site/i.test(question) && last.role === 'user' && declared.has('browse')) call = { name: 'browse', args: { url: BAKERY } }
   else if (/bakery site/i.test(question) && last.role === 'user' && declared.has('offer')) call = { name: 'offer', args: { capability: 'browser' } }
