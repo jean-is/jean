@@ -309,7 +309,8 @@ const SHEET = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 
 /**
  * The sheets a spreadsheet's content describes: its Markdown tables, each named by the heading
- * above it, or else CSV (or tab-separated) text as one sheet, named after the file.
+ * above it, or else CSV (or tab-separated) text as one sheet, named after the file. A table's line under its head takes as many
+ * cells as the head, which a brain miscounts in a wide table, and Markdown would then read as no table at all.
  * @param {string} content @param {string} title the file's name without its extension
  * @returns {Sheet[]}
  */
@@ -317,7 +318,7 @@ export function sheetsIn(content, title) {
   /** @type {Sheet[]} */
   const sheets = []
   let heading = ''
-  for (const token of lexed(content)) {
+  for (const token of lexed(content.replace(/^(\|.*\|)[ \t]*\r?\n\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/gm, (_, head) => `${head}\n|${'---|'.repeat(head.split('|').length - 2)}`))) {
     if (token.type === 'heading') heading = token.text
     else if (token.type === 'table') sheets.push({ name: heading, rows: [token.header, ...token.rows].map((row) => row.map((/** @type {any} */ cell) => plain(cell.tokens))) })
   }
@@ -439,6 +440,36 @@ const column = (index) => (index >= 26 ? column(Math.floor(index / 26) - 1) : ''
 /** How wide a text shows: CJK characters take two columns. @param {string} text */
 const width = (text) => [...text].reduce((sum, char) => sum + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/.test(char) ? 2 : 1), 0)
 
+// What a Gantt chart's period cells held to draw a bar by hand, which its fill now draws.
+const MARK = /^[█▓▒░■□▪●◆◇✓✔xX\s]+$/
+
+/**
+ * The Gantt chart a sheet holds: a run of three columns or more headed by dates in order, each a period from its date to the next's,
+ * and to their left the first two columns whose cells are dates, each row's start and end. @param {string[][]} rows
+ * @returns {{ start: number, end: number, first: number, last: number, after: number, months: boolean } | null} after: the day the last period ends before
+ */
+export function timeline(rows) {
+  const days = rows.length > 1 ? rows[0].map((value) => (numeric(value)?.[1] === 4 ? Number(numeric(value)?.[0]) : NaN)) : []
+  const first = days.findIndex((day, i) => day < days[i + 1] && days[i + 1] < days[i + 2])
+  let last = first
+  while (days[last + 1] > days[last]) last++
+  const [start, end] = (rows[0] ?? []).slice(0, Math.max(first, 0)).flatMap((_, c) => (rows.slice(1).some((row) => numeric(row[c] ?? '')?.[1] === 4) && rows.slice(1).every((row) => !row[c] || numeric(row[c])?.[1] === 4) ? [c] : []))
+  if (end === undefined) return null
+  // A month or a quarter on in months, so that the last ends with its month; else as long as the one before.
+  const months = rows[0].slice(first, last + 1).every((value) => value.endsWith('-01')), [year, month] = rows[0][last].split('-').map(Number), [, before] = rows[0][last - 1].split('-').map(Number)
+  return { start, end, first, last, months, after: months ? Date.UTC(year, month - 1 + ((month - before + 12) % 12 || 12), 1) / 864e5 + 25569 : 2 * days[last] - days[last - 1] }
+}
+
+/**
+ * A Gantt chart's bars, drawn as Excel draws a rule's fill so that they follow the dates: a period's cell filled where its row runs then,
+ * in the look's colour, or in its ink where the row starts and ends on one day (a milestone). The last period ends on a date written out.
+ * @param {NonNullable<ReturnType<typeof timeline>>} plan @param {number} height
+ */
+const bars = ({ start, end, first, last, after }, height) => /** @type {[number, number, string | number][]} */ ([[first, last - 1, `${column(first + 1)}$1`], [last, last, after]]).map(([from, to, until], i) => {
+  const [s, e, at] = [`$${column(start)}2`, `$${column(end)}2`, `${column(from)}$1`], rule = (/** @type {number} */ dxf, /** @type {string} */ formula) => `<cfRule type="expression" dxfId="${dxf}" priority="${i * 2 + dxf + 1}"${dxf ? '' : ' stopIfTrue="1"'}><formula>${xml(formula)}</formula></cfRule>`
+  return `<conditionalFormatting sqref="${column(from)}2:${column(to)}${height}">${rule(0, `AND(${s}=${e},${s}<${until},${s}>=${at})`)}${rule(1, `AND(${s}<${until},${e}>=${at})`)}</conditionalFormatting>`
+}).join('')
+
 /** @param {Sheet[]} sheets @param {Date} [date] @param {Look} [look] @param {string} [title] */
 async function xlsx(sheets, date, look = {}, title = '') {
   /** @type {Map<string, number>} */
@@ -446,10 +477,10 @@ async function xlsx(sheets, date, look = {}, title = '') {
   /** @param {string} text */
   const shared = (text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
   /**
-   * One cell: a number, a formula, or text (the header's in bold, style 1).
-   * @param {string} value @param {string} ref @param {boolean} header @param {Map<string, [number, number]>} numbers the sheet's, for totals
+   * One cell: a number, a formula, or text (the header's in bold, style 1, as a phase's or a group's row alone in its first cell, style 7).
+   * @param {string} value @param {string} ref @param {boolean} header @param {Map<string, [number, number]>} numbers the sheet's, for totals @param {boolean} [group]
    */
-  const cell = (value, ref, header, numbers) => {
+  const cell = (value, ref, header, numbers, group) => {
     if (!value) return ''
     const number = header ? null : numeric(value)
     if (number) return `<c r="${ref}"${number[1] ? ` s="${number[1]}"` : ''}><v>${number[0]}</v></c>`
@@ -457,7 +488,7 @@ async function xlsx(sheets, date, look = {}, title = '') {
       const [result, style] = total(value, numbers)
       return `<c r="${ref}"${style ? ` s="${style}"` : ''}><f>${xml(value.slice(1))}</f>${result === null ? '' : `<v>${result}</v>`}</c>`
     }
-    return `<c r="${ref}" t="s"${header ? ' s="1"' : ''}><v>${shared(value)}</v></c>`
+    return `<c r="${ref}" t="s"${header ? ' s="1"' : group ? ' s="7"' : ''}><v>${shared(value)}</v></c>`
   }
   const worksheets = sheets.map(({ rows }) => {
     const header = rows.length > 1
@@ -468,13 +499,17 @@ async function xlsx(sheets, date, look = {}, title = '') {
       const number = numeric(value)
       if (number || computes(value)) numbers.set(`${c},${r + 1}`, number ?? [NaN, 0])
     }))
-    const widths = rows.reduce((most, row) => row.map((value, i) => Math.max(most[i] ?? 0, width(value))), /** @type {number[]} */ ([]))
-    const cols = widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.min(Math.max(chars, 8), 60) + 2}" customWidth="1"/>`).join('')
-    // The header stays in view as the rows scroll; a sheet in Arabic or Hebrew runs right to left.
-    const frozen = header ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : ''
+    const plan = timeline(rows), period = (/** @type {number} */ c) => Boolean(plan && c >= plan.first && c <= plan.last)
+    const widths = rows.reduce((most, row) => row.map((value, i) => (period(i) ? 5 : Math.min(Math.max(most[i] ?? 0, width(value), 8), 60))), /** @type {number[]} */ ([]))
+    const cols = widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')
+    // The header stays in view as the rows scroll, and a Gantt chart's tasks as its periods do, when they leave it room;
+    // a sheet in Arabic or Hebrew runs right to left.
+    const across = plan && widths.slice(0, plan.first).reduce((a, b) => a + b + 2, 0) <= 80 ? plan.first : 0
+    const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(across)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
     const direction = rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''
-    const data = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => cell(value, `${column(c)}${r + 1}`, r === 0 && header, numbers)).join('')}</row>`).join('')
-    return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData></worksheet>`
+    const data = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => (r === 0 && period(c) ? `<c r="${column(c)}1" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>`
+      : cell(period(c) && MARK.test(value) ? '' : value, `${column(c)}${r + 1}`, r === 0 && header, numbers, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
+    return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows.length) : ''}</worksheet>`
   })
   const n = sheets.length
   return zip({
@@ -496,11 +531,16 @@ async function xlsx(sheets, date, look = {}, title = '') {
 const xf = (format, font = 0, fill = 0, border = 0) => `<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0"${format ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''}/>`
 /** @param {string} colour #rrggbb */
 const argb = (colour) => `rgb="FF${colour.slice(1).toUpperCase()}"`
-/** The styles: words in the look's ink and face; a head row in its colour and headings' face, on its pale fill, over a line in its colour (D664). @param {Look} look */
+/**
+ * The styles: words in the look's ink and face; a head row in its colour and headings' face, on its pale fill, over a line in its colour (D664),
+ * a Gantt chart's periods there as months (17) or days (16); a group's row in bold; a bar in the look's colour, a milestone in its ink. @param {Look} look
+ */
 function sheetStyles(look) {
   const { colour, ink, soft } = look, [head, body] = faces(look), line = colour ? `<border><left/><right/><top/><bottom style="medium"><color ${argb(colour)}/></bottom><diagonal/></border>` : '', tint = colour ?? ink
-  return `${HEAD}<styleSheet xmlns="${SHEET}"><fonts count="2"><font><sz val="11"/>${ink ? `<color ${argb(ink)}/>` : ''}<name val="${xml(body)}"/></font><font><b/><sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(head)}"/></font></fonts>`
+  const words = `<sz val="11"/>${ink ? `<color ${argb(ink)}/>` : ''}<name val="${xml(body)}"/>`, solid = (/** @type {string} */ fill) => `<dxf><fill><patternFill patternType="solid"><fgColor ${argb(fill)}/><bgColor ${argb(fill)}/></patternFill></fill></dxf>`
+  return `${HEAD}<styleSheet xmlns="${SHEET}"><fonts count="3"><font>${words}</font><font><b/><sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(head)}"/></font><font><b/>${words}</font></fonts>`
     + `<fills count="${soft ? 3 : 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${soft ? `<fill><patternFill patternType="solid"><fgColor ${argb(soft)}/><bgColor indexed="64"/></patternFill></fill>` : ''}</fills><borders count="${line ? 2 : 1}"><border><left/><right/><top/><bottom/><diagonal/></border>${line}</borders>`
-    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0)}${xf(0, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(9)}${xf(10)}${xf(14)}</cellXfs>`
-    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0)}${xf(0, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(9)}${xf(10)}${xf(14)}`
+    + `${xf(17, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(16, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(0, 2)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
+    + `<dxfs count="2">${solid(ink ?? '#1F2937')}${solid(colour ?? '#4472C4')}</dxfs></styleSheet>`
 }

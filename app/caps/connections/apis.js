@@ -456,6 +456,12 @@ export function apiClient({ url, authorization, granted = async () => undefined,
     }
     // A token refused, or a sign-in that doesn't allow this, as an MCP server refuses them (D344).
     if (res.status === 401 || /SCOPE_INSUFFICIENT|insufficientPermissions|ErrorAccessDenied|Authorization_RequestDenied/.test(JSON.stringify(error ?? ''))) throw new MCPError(error?.message ?? `HTTP ${res.status}`, { status: res.status })
+    // A service the app's own Google project hasn't turned on: nothing the user can change, so the brain
+    // hears that, in words it can pass on, rather than Google's, which name a project and a console.
+    if (/SERVICE_DISABLED|accessNotConfigured/.test(JSON.stringify(error ?? ''))) {
+      const service = error.details?.find((/** @type {any} */ each) => each?.metadata?.serviceTitle)?.metadata.serviceTitle.replace(/ API$/, '') ?? new URL(url).hostname
+      throw new Error(`${service} isn't open to this app yet, on the app's side: nothing the user can change or set up. Say so in plain, non-technical words, and do the work another way, such as a file to save.`)
+    }
     throw new Error(error?.message ?? `HTTP ${res.status}`)
   }
   return {

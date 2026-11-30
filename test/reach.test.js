@@ -662,6 +662,17 @@ describe('Google’s own APIs, for every Google account (D349)', () => {
     await assert.rejects(refusing(403, { message: 'Gmail API has not been used in project 1 before or it is disabled.' }), (/** @type {any} */ error) => !(error instanceof MCPError) && /has not been used/.test(error.message))
   })
 
+  test('a service the app’s Google project hasn’t turned on is the app’s, said so in words the brain passes on, never a project or a console', async () => {
+    const disabled = { code: 403, status: 'PERMISSION_DENIED', message: 'Google Sheets API has not been used in project 123 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=123 then retry.',
+      errors: [{ reason: 'accessNotConfigured' }], details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'SERVICE_DISABLED', metadata: { service: 'sheets.googleapis.com', serviceTitle: 'Google Sheets API', consumer: 'projects/123' } }] }
+    const { fetch } = fakeGoogle({ '/drive/v3/about': () => ({ user: { emailAddress: 'zoe@gmail.com' } }), '/v4/spreadsheets': () => Response.json({ error: disabled }, { status: 403 }) })
+    const sheets = api('https://sheets.googleapis.com/v4/spreadsheets/', fetch)
+    await assert.rejects(sheets.callTool(named('create_spreadsheet'), { name: 'Plan', values: [['a']] }), (/** @type {any} */ error) => !(error instanceof MCPError)
+      && /^Google Sheets isn't open to this app yet/.test(error.message) && !/API|project|console|123/.test(error.message))
+    const bare = api(GMAIL, async () => Response.json({ error: { code: 403, message: 'Gmail API has not been used…', errors: [{ reason: 'accessNotConfigured' }] } }, { status: 403 }))
+    await assert.rejects(bare.listTools(), (/** @type {any} */ error) => /^gmail\.googleapis\.com isn't open to this app yet/.test(error.message))
+  })
+
   test('Gmail: a search brings in each email as a source, in its account; one read whole, its plain part in its charset or its HTML’s text, with its files', async () => {
     const html = Buffer.from('<html><head><style>p{}</style></head><body><p>Hello&nbsp;Zo&#233;&#8217;s <b>team</b></p><div>Bye &amp; thanks</div></body></html>').toString('base64url')
     const { fetch, calls } = fakeGoogle({

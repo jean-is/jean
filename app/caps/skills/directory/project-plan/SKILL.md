@@ -157,4 +157,4 @@ Check that every task has an owner and a duration, nothing waits on itself, the 
 
 ## Offer
 
-The plan as Excel with `write` (phase, task, owner, start, end, waits for, slack, status), the milestones as calendar events (an `.ics` file), and the weekly status as a routine.
+The plan as Excel with `write`, or made at once when they asked for a file or a spreadsheet: a row a task (phase, task, owner, start, end, waits for, slack, status), each phase a row of its name alone above its tasks, then a column per month or week headed by its first day (2027-01-01), left empty, where the bars draw themselves, a milestone in a darker colour. Also the milestones as calendar events (an `.ics` file), and the weekly status as a routine.

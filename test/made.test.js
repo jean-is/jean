@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readZip } from '../app/core/zip.js'
 import { extractPages } from '../app/caps/files/extract.js'
-import { csvRows, fileName, makeFile, replaceOnce, sheetsIn } from '../app/caps/made/formats.js'
+import { csvRows, fileName, makeFile, replaceOnce, sheetsIn, timeline } from '../app/caps/made/formats.js'
 import { BRAND } from '../app/brand.js'
 
 const dec = new TextDecoder()
@@ -159,6 +159,9 @@ test('sheetsIn: Markdown tables named by their headings, each name its own and a
   assert.deepEqual(sheets.map((sheet) => sheet.name), ['By month 2026', 'By month 2026 2', 'By month 2026 3'])
   assert.deepEqual(sheets[0].rows, [['Month', 'Sales'], ['Jan', '1200']])
   assert.deepEqual(sheetsIn('a,b\n1,2', 'Totals'), [{ name: 'Totals', rows: [['a', 'b'], ['1', '2']] }])
+  // A line under the head with a cell too many or too few is the head's.
+  assert.deepEqual(sheetsIn('## Plan\n\n| Task | Start | End |\n|---|---|---|---|\n| Roadshow | 2027-02-01 | 2027-04-30 |\n\n## Costs\n\n| Item | Cost |\n|:--|\n| Rent | 1200 |', 'x'),
+    [{ name: 'Plan', rows: [['Task', 'Start', 'End'], ['Roadshow', '2027-02-01', '2027-04-30']] }, { name: 'Costs', rows: [['Item', 'Cost'], ['Rent', '1200']] }])
 })
 
 test('xlsx: numbers, percentages, dates and formulas that only compute; everything else is text', async () => {
@@ -201,6 +204,41 @@ test('xlsx: several sheets read back in order; a sheet in Arabic runs right to l
   assert.match(files['xl/worksheets/sheet1.xml'], /rightToLeft="1"/)
   assert.doesNotMatch(files['xl/worksheets/sheet2.xml'], /rightToLeft/)
   assert.deepEqual(await extractPages(file.name, file.bytes), ['Sheet: الدخل\nالبند\tالمبلغ\nراتب\t3000', 'Sheet: Costs\nItem\tAmount\nRent\t1200'])
+})
+
+test('timeline: periods headed by dates in order, three at least, and the first two columns of dates to their left, each row\'s start and end', () => {
+  const head = ['Tâche', 'Début', 'Fin', '2027-01-01', '2027-02-01', '2027-03-01']
+  // A month on from the last, or a quarter in quarters, or as long as the period before.
+  assert.deepEqual(timeline([head, ['Mandat', '2027-01-04', '2027-02-15', '', '', '']]), { start: 1, end: 2, first: 3, last: 5, months: true, after: 46478 })
+  assert.equal(timeline([['T', 'Start', 'End', '2027-10-01', '2028-01-01', '2028-04-01'], ['a', '2027-10-04', '2028-02-01']])?.after, 46935)
+  assert.deepEqual(timeline([['T', 'Start', 'End', '2027-01-04', '2027-01-11', '2027-01-18'], ['a', '2027-01-05', '2027-01-12']]), { start: 1, end: 2, first: 3, last: 5, months: false, after: 46412 })
+  // None: a budget's due dates, periods with one column of dates beside them, two periods, dates out of order, nothing.
+  assert.equal(timeline([['Item', 'Due', 'Paid'], ['Rent', '2027-01-01', '2027-01-03']]), null)
+  assert.equal(timeline([head, ['Mandat', 'ENIA', '2027-02-15']]), null)
+  assert.equal(timeline([['T', 'Start', 'End', '2027-01-01', '2027-02-01'], ['a', '2027-01-04', '2027-01-20']]), null)
+  assert.equal(timeline([['T', 'Start', 'End', '2027-03-01', '2027-02-01', '2027-01-01'], ['a', '2027-01-04', '2027-01-20']]), null)
+  assert.equal(timeline([]), null)
+})
+
+test('xlsx: a Gantt chart\'s bars are its periods\' fill where each row runs, which follows its dates; a phase\'s row in bold, a bar drawn by hand cleared', async () => {
+  const plan = '## Planning\n\n| Tâche | Responsable | Début | Fin | 2027-01-01 | 2027-02-01 | 2027-03-01 |\n|---|---|---|---|---|---|---|\n'
+    + '| 1. Tranche 1 | | | | | | |\n| Mandat | ENIA | 2027-01-04 | 2027-02-15 | ████ | ████ | |\n| Closing T1 | ENIA | 2027-03-15 | 2027-03-15 | | | ◆ |'
+  const file = await makeFile('Planning.xlsx', plan, { date: DATE })
+  const sheet = (await parts(file.bytes))['xl/worksheets/sheet1.xml']
+  // Periods headed by their dates as months, narrow; the tasks stay in view as they scroll.
+  assert.match(sheet, /<c r="E1" s="5"><v>46388<\/v><\/c><c r="F1" s="5"><v>46419<\/v><\/c><c r="G1" s="5"><v>46447<\/v><\/c>/)
+  assert.match(sheet, /<col min="5" max="5" width="7" customWidth="1"\/>/)
+  assert.match(sheet, /<pane xSplit="4" ySplit="1" topLeftCell="E2" activePane="bottomRight" state="frozen"\/>/)
+  assert.match(sheet, /<c r="A2" t="s" s="7">/)
+  assert.doesNotMatch(sheet, /r="[EFG][34]"/)
+  assert.ok(sheet.includes('<conditionalFormatting sqref="E2:F4"><cfRule type="expression" dxfId="0" priority="1" stopIfTrue="1"><formula>AND($C2=$D2,$C2&lt;F$1,$C2&gt;=E$1)</formula></cfRule>'
+    + '<cfRule type="expression" dxfId="1" priority="2"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'))
+  assert.match(sheet, /<conditionalFormatting sqref="G2:G4">.*AND\(\$C2&lt;46478,\$D2&gt;=G\$1\)/)
+  assert.ok(sheet.indexOf('</sheetData><conditionalFormatting') > 0, 'after the cells, as Excel reads them')
+  // Read back, its periods are dates, its cleared cells empty.
+  assert.deepEqual(await extractPages(file.name, file.bytes), ['Sheet: Planning\nTâche\tResponsable\tDébut\tFin\t2027-01-01\t2027-02-01\t2027-03-01\n1. Tranche 1\nMandat\tENIA\t2027-01-04\t2027-02-15\nClosing T1\tENIA\t2027-03-15\t2027-03-15'])
+  // A sheet without one stays as it was.
+  assert.doesNotMatch((await parts((await makeFile('b.xlsx', 'Item,Due\nRent,2027-01-01', { date: DATE })).bytes))['xl/worksheets/sheet1.xml'], /conditionalFormatting|xSplit/)
 })
 
 // ─── Changing a file ─────────────────────────────────────────────────────────
@@ -307,14 +345,16 @@ test('docx: what the user wrote themself doesn\'t say a trained model made it; b
 test('xlsx: in the look, a head row in its colour and headings\' face on its pale fill over a line, words in its ink and face; without one, as ever (D664)', async () => {
   const styles = async (/** @type {any} */ look) => (await parts((await makeFile('a.xlsx', 'Item,Cost\nRent,1200\n', { date: DATE, look })).bytes))['xl/styles.xml']
   const own = await styles({ colour: '#0f5d58', ink: '#222222', soft: '#eef5f4', fonts: { heading: ['Bar & Co'], body: ['Inter', 'sans-serif'] } })
-  assert.match(own, /<fonts count="2"><font><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF0F5D58"\/><name val="Bar &amp; Co"\/><\/font><\/fonts>/)
+  assert.match(own, /<fonts count="3"><font><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF0F5D58"\/><name val="Bar &amp; Co"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><\/fonts>/)
+  // A Gantt chart's bars in its colour, a milestone in its ink.
+  assert.match(own, /<dxfs count="2"><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF222222"\/><bgColor rgb="FF222222"\/><\/patternFill><\/fill><\/dxf><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF0F5D58"\/>/)
   assert.match(own, /<fills count="3">.*<fgColor rgb="FFEEF5F4"\/>/)
   assert.match(own, /<borders count="2">.*<bottom style="medium"><color rgb="FF0F5D58"\/><\/bottom>/)
   assert.match(own, /<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"\/>/)
   const elegant = await styles({ voice: 'elegant' })
   assert.match(elegant, /<font><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Georgia"\/><\/font>/)
   const plain = await styles(undefined)
-  assert.match(plain, /<fonts count="2"><font><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Calibri"\/><\/font><\/fonts><fills count="2">/)
+  assert.match(plain, /<fonts count="3"><font><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Calibri"\/><\/font><\/fonts><fills count="2">/)
   assert.match(plain, /<borders count="1">/)
   assert.match(plain, /<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"\/>/)
 })
