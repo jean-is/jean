@@ -3,7 +3,8 @@
 // asked at each resolution, and what a reference shows of a collection, read again from its journal.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseRef, placeOf, refsIn, withRef, filledPage, bare, formsTo, loops, refused, versionless, tableOf, chartOf, choiceIn, choicesIn, tinted, parseFigure, figureOf, written, linksIn, further, layered, standing, sectionOf, slugOf, withId, notesIn } from '../app/caps/compose/refs.js'
+import { tinted } from '../app/caps/charts/paint.js'
+import { parseRef, placeOf, refsIn, withRef, filledPage, bare, formsTo, loops, refused, versionless, tableOf, chartOf, choiceIn, choicesIn, parseFigure, figureOf, written, linksIn, further, layered, standing, sectionOf, slugOf, withId, notesIn } from '../app/caps/compose/refs.js'
 import { filledWith } from '../app/caps/designs/layout.js'
 import { versionOf, loadedOf, headOf, reshaped, breaks, current } from '../app/caps/compose/versions.js'
 import { keyOf, paceOf, sorted, askOf, lastRun, due } from '../app/caps/compose/recipes.js'

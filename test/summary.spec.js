@@ -33,6 +33,15 @@ test('a collection’s Summary: picked from Show as, a chart of its groups and a
   await expect.poll(() => lines(page)).toEqual([['Category', 'Rows', 'Amount (sum)'], ['Home', '2', '€1,035.00'], ['Food', '2', '€460.00'], ['Total', '4', '€1,495.00']])
   await expect(page.locator('app-preview .summary-table thead th[scope="col"]')).toHaveCount(3)
   await expect(page.locator('app-preview .summary-table tbody th .table-pill')).toHaveText(['Home', 'Food'])
+  // Each bar in its choice's colour, the one its pill is drawn from.
+  const colours = () => page.evaluate(() => {
+    const paper = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }))
+    const hex = (/** @type {string} */ colour) => { paper.fillStyle = colour; paper.fillRect(0, 0, 1, 1); return `#${[...paper.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, '0')).join('')}` }
+    const bars = /** @type {any} */ (document.querySelector('app-preview .summary app-chart'))?.chart?.getOption().series[0].data.map((/** @type {any} */ bar) => bar?.itemStyle?.color)
+    const pills = [...document.querySelectorAll('app-preview .summary-table tbody .table-pill')].map((pill) => hex(getComputedStyle(pill).getPropertyValue('--hue').trim()))
+    return { bars, pills }
+  })
+  await expect.poll(async () => { const { bars, pills } = await colours(); return bars?.length === 2 && bars.join() === pills.join() && bars[0] !== bars[1] }).toBe(true)
   // A change shows at once.
   await page.evaluate(async () => {
     const tables = await import('/caps/tables/tables.js'), one = /** @type {any} */ (tables.shown.value)

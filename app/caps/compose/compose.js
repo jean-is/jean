@@ -25,8 +25,9 @@ import { t, useStrings, locale, intlLocales } from '../../core/i18n.js'
 import { styleSheet } from '../../ui/sheet.js'
 import { PLACE } from '../tables/table.js'
 import '../tables/tables.js'
-import { parseRef, parseFigure, refsIn, loops, refused, versionless, tableOf, chartOf, choiceIn, choicesIn, tinted, withRef, filledPage, written as writtenWith, linksIn, further, standing, DOCUMENT, sectionOf, withId, notesIn } from './refs.js'
+import { parseRef, parseFigure, refsIn, loops, refused, versionless, tableOf, chartOf, choiceIn, choicesIn, withRef, filledPage, written as writtenWith, linksIn, further, standing, DOCUMENT, sectionOf, withId, notesIn } from './refs.js'
 import { option } from '../interactive/parts.js'
+import { painted, tinted } from '../charts/paint.js'
 import { versionOf, loadedOf, reshaped, breaks, current, headOf, asOf, since } from './versions.js'
 import { keyOf, paceOf, askOf, lastRun, due, PROMPT, DEPTH, GATHER } from './recipes.js'
 import { credentialOf, chainOf, holds } from './proof.js'
@@ -211,13 +212,6 @@ const shownRun = async (ref, from, dir, then = '') => ((last) => (last ? { outpu
 /** When the answer a box is in was written, '' outside one or while it is written: what it shows of a collection is as it was then (D188). @param {Element} box */
 const answered = (box) => box.closest('article.msg-jean')?.querySelector('.msg-actions time')?.getAttribute('datetime') ?? ''
 
-/** A choice's colour as a chart draws it, in sRGB for its SVG and PowerPoint's writer: as Tables shows it, its hue, else a step's group (under way
- * the flame, done the ink's soft), else the line's, as a card's edge is, read from the page's own style, over the paper it is drawn on. @param {{ hue?: number, group?: string }} shade @param {Element} box */
-function painted({ hue, group }, box, probe = Object.assign(document.createElement('i'), { hidden: true }), paper = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }))) {
-  document.body.append(probe), hue === undefined || (probe.dataset.hue = String(hue)), probe.style.color = hue !== undefined ? 'var(--hue)' : `var(${group === 'doing' ? '--flame' : group === 'done' ? '--ink-soft' : '--line-strong'})`
-  for (const colour of [getComputedStyle(box).getPropertyValue('--deck-paper').trim() || getComputedStyle(document.body).backgroundColor, getComputedStyle(probe).color]) paper.fillStyle = colour, paper.fillRect(0, 0, 1, 1)
-  return probe.remove(), `#${[...paper.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, '0')).join('')}`
-}
 
 /**
  * A consumer's `table` block drawn, a slide's (Slides' `BLOCKS`) or a document's (`<app-composed>`): the collection it names, read now and as
