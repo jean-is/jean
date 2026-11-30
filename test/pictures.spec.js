@@ -164,6 +164,9 @@ test('a film is asked first, then shown in the answer, ready to play and save', 
   await ask(page, 'A film of waves at dawn')
   const approval = page.locator('.approval')
   await expect(approval).toContainText('A film · 4 seconds · A film of waves at dawn')
+  // Asked on what it takes: from words alone, no picture on the card.
+  await expect(approval).toContainText('It usually takes a few minutes, and costs far more than a picture.')
+  await expect(approval.locator('app-shared')).toHaveCount(0)
   await approval.getByRole('button', { name: 'Allow once' }).click()
   await expect(page.locator('.msg-jean .prose').last()).toContainText('Here is your film.')
   await expect(page.locator('app-picture video')).toHaveAttribute('src', /^blob:/)
@@ -431,6 +434,7 @@ test('films on this device: their own card, downloaded once, then a film of a de
   await expect(shown.getByRole('button', { name: 'Remove' })).toBeVisible()
   await closeSettings(page)
   await ask(page, 'A film of waves at dawn')
+  await expect(page.locator('.approval')).toContainText('Made on this device from the words alone, in a few minutes.')
   await page.locator('.approval').getByRole('button', { name: 'Allow once' }).click()
   await expect(page.locator('.msg-jean .prose').last()).toContainText('Here is your film.')
   await expect(page.locator('app-picture video')).toHaveAttribute('src', /^blob:/)
@@ -658,6 +662,8 @@ test('a picture cut to where it goes, by no maker: its exact pixels, a new versi
   await expect(cut).toHaveJSProperty('naturalWidth', 1080)
   await expect(cut).toHaveJSProperty('naturalHeight', 1920)
   await expect(page.locator('app-picture a[download]').nth(1)).toHaveAttribute('download', 'harbour.png')
+  await expect(cut).toHaveAttribute('alt', 'Harbour')
+  await expect(page.locator('app-picture').nth(1).locator('.asked')).toHaveCount(0)
   const text = await page.evaluate(async () => {
     const { app } = await import('/ui/state.js')
     return new TextDecoder('latin1').decode(await app.fs.readBytes(`${app.projectDir}/${document.querySelectorAll('app-picture')[1]?.getAttribute('uri')}`))
@@ -687,6 +693,33 @@ test('only the part pointed at is redrawn: the maker is sent that part, and ever
   const middle = (16 * 96 + 72) * 4
   expect(now.data.slice(middle, middle + 3)).toEqual([0, 0, 255])
   await expect(page.locator('app-picture a[download]').nth(1)).toHaveAttribute('download', 'harbour.png')
+})
+
+test('under a picture, what its maker was asked, in a line until opened, then changed in the box and asked again under its name', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await paint(page, 'harbour', 'A harbour at dawn')
+  const asked = page.locator('app-picture details.asked')
+  await expect(asked.locator('summary')).toHaveText('Asked for A harbour at dawn')
+  await asked.locator('summary').click()
+  await expect(asked.locator('p')).toHaveText('A harbour at dawn')
+  await asked.getByRole('button', { name: 'Change the words' }).click()
+  const box = page.locator('#prompt')
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue('Make harbour.png again from these words: A harbour at dawn')
+  expect(await box.evaluate((/** @type {HTMLTextAreaElement} */ area) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe('A harbour at dawn')
+})
+
+test('a film from a picture is asked on that picture, shown on its card', { tag: '@chromium' }, async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  await paint(page, 'harbour', 'A harbour at dawn')
+  await ask(page, 'Call film with {"description":"The harbour wakes up","from":"harbour.png","seconds":4}')
+  const approval = page.locator('.approval')
+  await expect(approval.locator('app-shared img')).toHaveJSProperty('naturalWidth', 96)
+  await expect(approval).toContainText('It usually takes a few minutes, and costs far more than a picture.')
+  await approval.getByRole('button', { name: 'Not now' }).click()
+  await expect(approval).toHaveCount(0)
 })
 
 test('a picture is renamed, each of its versions, pinned, asked for again like it in the box, and deleted from the Creations page', async ({ page, browserName }) => {

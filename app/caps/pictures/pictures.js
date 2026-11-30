@@ -281,7 +281,11 @@ const filmTool = {
   kind: 'edit',
   title: (args) => `${t('pictures.film')} · ${new Intl.NumberFormat(intlLocales(), { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(secondsOf(args))} · ${args?.description ?? ''}`,
   // Asked first unless the user said always: then films only, never every change Jean makes (D251).
-  check: async () => ({ ask: !effective.value.settings.films, meta: { film: true } }),
+  // Asked on what it will look like: the picture it starts from, on the card, and how long it takes, made here from words alone.
+  check: async (args, ctx) => {
+    const from = args?.from ? fileNamed(pictures(ctx?.signal), String(args.from)) : undefined, here = !from && 'device' in ((await engines('film', false))[0] ?? {})
+    return { ask: !effective.value.settings.films, meta: { film: true, ...(from && { shows: from.uri }), why: t(here ? 'pictures.filmHere' : 'pictures.filmTakes') } }
+  },
   run: async (args, ctx) => {
     if (ctx.answer === 'allow_always') await updateSettings({ films: true })
     return make('film', args, ctx, true)
@@ -320,7 +324,7 @@ class Picture extends Shown {
     if (call._meta?.made) this.#made = call._meta.made
     const picture = call._meta?.picture
     if (!picture) this.#glimpses.value = (call.content ?? []).flatMap((part) => (part.type === 'content' && part.content.type === 'image' ? [part.content] : []))
-    else for (const [name, value] of [['type', picture.mimeType], ['name', picture.name], ['alt', call.rawInput?.description ?? ''], ['uri', picture.uri]]) if (this.getAttribute(name) !== value) this.setAttribute(name, value)
+    else for (const [name, value] of [['type', picture.mimeType], ['name', picture.name], ['alt', String(call.rawInput?.description ?? '') || words(picture.name)], ['uri', picture.uri]]) if (this.getAttribute(name) !== value) this.setAttribute(name, value)
   }
 
   connectedCallback() {
@@ -361,7 +365,9 @@ class Picture extends Shown {
         <div class="actions"><a class="icon-button subtle" href=${url} download=${name} aria-label=${t(film ? 'pictures.saveFilm' : 'pictures.savePicture')}>${icons.download}</a>
         ${film ? nothing : html`<button class="icon-button subtle" aria-label=${t('pictures.saveLabelled')} @click=${this.#label}>${AI}</button>
           ${slots('drawn').map((part) => part.draw({ picture: { uri: this.getAttribute('uri') ?? '', name, mimeType: type, size: 0 }, description: alt }))}`}</div>` : nothing}
-    </figure>`
+    </figure>
+    ${url && alt !== words(name) ? html`<details class="asked"><summary>${t('pictures.asked')} <span dir="auto">${alt}</span></summary><p dir="auto">${alt}</p>
+      <button class="button" @click=${this.#again}>${t('pictures.change')}</button></details>` : nothing}`
   }
 
   /** Its size once here, rather than its maker's. @param {Event} event */
@@ -378,6 +384,15 @@ class Picture extends Shown {
     const name = this.getAttribute('name') ?? ''
     preview({ uri: this.getAttribute('uri') ?? '', name, title: words(name), mimeType: this.getAttribute('type') ?? '' }, true)
   })
+
+  /** What its maker was asked, in the box, to be changed and asked again under its name: a request of the user's own (D188). */
+  #again = async () => {
+    const what = this.getAttribute('alt') ?? '', text = t('pictures.again', { name: this.getAttribute('name') ?? '', what }), at = text.indexOf(what)
+    app.draft.value = text
+    await new Promise(requestAnimationFrame)
+    const box = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('prompt'))
+    box?.focus(), box?.setSelectionRange(at, at + what.length)
+  }
 
   /** Saves it labelled as made with AI (D324), from its file. */
   #label = async () => {

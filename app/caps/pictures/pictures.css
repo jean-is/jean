@@ -16,6 +16,13 @@ app-picture .missing :is(p, h3) { margin: 0; }
 app-picture .missing h3 { font-size: 0.875rem; }
 app-picture .missing .row { justify-content: space-between; } app-picture .missing .row > p { flex: 1 1 12rem; }
 app-picture .missing .subtle { justify-self: start; }
+/* What its maker was asked, under it, in a line until opened, then whole, with a way to change it. */
+app-picture .asked { margin-block-start: 0.4rem; max-inline-size: 36rem; font-size: 0.875rem; color: var(--ink-soft); }
+app-picture .asked summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+app-picture .asked[open] summary span { display: none; }
+app-picture .asked p { margin-block: 0.4rem; color: var(--ink); }
+/* A film's approval: the picture it starts from. */
+.approval-picture img { display: block; max-block-size: 7rem; margin-block: 0.5rem; border: 1px solid var(--line); border-radius: 0.6rem; }
 /* While it is made: its place, as large as it will be, the picture it starts from blurred under a light passing
    over it, glimpses of it sharper as it comes and how far along it is; then it develops there, over them. */
 app-picture .is-framed {

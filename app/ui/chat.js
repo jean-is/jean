@@ -432,6 +432,7 @@ function approval({ toolCall, task, resolve }, helper, files) {
   return html`<div class="approval" role="group" aria-label=${t('approval.title')}>
     ${asking(helper)}
     ${toolCall._meta?.why ? html`<p class="muted small" dir="auto">${toolCall._meta.why}</p>` : nothing}
+    ${toolCall._meta?.shows ? html`<app-shared class="approval-picture" uri=${toolCall._meta.shows}></app-shared>` : nothing}
     <p>${t('approval.question', { action: drawn.value?.toolLabel(toolCall, files) ?? toolCall.title })}</p>
     <div class="approval-actions">
       <button class="button primary" @click=${() => resolve('allow_once')}>${t('approval.allowOnce')}</button>
