@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "பகுதியின் பெயர்",
   "whiteboards.newText": "புதிய உரை",
   "whiteboards.newNote": "புதிய குறிப்பு",
+  "whiteboards.blank": "குறிப்பைச் சேர்க்க எங்கு வேண்டுமானாலும் இருமுறை கிளிக் செய்யுங்கள்.",
   "whiteboards.newIn": "{section} பகுதியில் புதிய குறிப்பு",
   "whiteboards.tidy": "ஒழுங்குபடுத்து",
   "whiteboards.dated": "பொறுப்பாளரையும் தேதியையும் சேர்",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "அம்பு இப்போது “{from}” முதல் “{to}” வரை செல்கிறது.",
   "whiteboards.sectionMade": "பகுதி உருவாக்கப்பட்டது.",
   "whiteboards.written": "சேர்க்கப்பட்டது.",
-  "whiteboards.waiting": "“{name}” அலமாரியில் உள்ளது.",
   "whiteboards.putBack": "பழைய இடத்திற்கே திருப்பப்பட்டது.",
   "whiteboards.moving": "நகர்த்துகிறது: அம்புகளால் நகர்த்தவும், Enter வைக்கும், Esc திருப்பும்.",
   "whiteboards.removed": {

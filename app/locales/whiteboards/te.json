@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "విభాగం పేరు",
   "whiteboards.newText": "కొత్త వచనం",
   "whiteboards.newNote": "కొత్త గమనిక",
+  "whiteboards.blank": "గమనికను జోడించడానికి ఎక్కడైనా రెండుసార్లు క్లిక్ చేయండి.",
   "whiteboards.newIn": "{section}లో కొత్త గమనిక",
   "whiteboards.tidy": "చక్కబెట్టు",
   "whiteboards.dated": "బాధ్యులు, తేదీ జోడించు",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "బాణం ఇప్పుడు “{from}” నుండి “{to}” వరకు వెళ్తుంది.",
   "whiteboards.sectionMade": "విభాగం సృష్టించబడింది.",
   "whiteboards.written": "జోడించబడింది.",
-  "whiteboards.waiting": "“{name}” అరలో ఉంది.",
   "whiteboards.putBack": "మునుపటి చోటికి తిరిగి పెట్టబడింది.",
   "whiteboards.moving": "జరుపుతోంది: బాణాలతో కదపండి, Enterతో ఉంచండి, Escతో వెనక్కి పెట్టండి.",
   "whiteboards.removed": {

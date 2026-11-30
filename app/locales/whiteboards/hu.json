@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "A szakasz neve",
   "whiteboards.newText": "Új szöveg",
   "whiteboards.newNote": "Új cetli",
+  "whiteboards.blank": "Kattintson duplán bárhová egy cetli hozzáadásához.",
   "whiteboards.newIn": "Új cetli ide: {section}",
   "whiteboards.tidy": "Rendezés",
   "whiteboards.dated": "Felelős és dátum hozzáadása",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "A nyíl most innen indul: „{from}”, és ide mutat: „{to}”.",
   "whiteboards.sectionMade": "Szakasz létrehozva.",
   "whiteboards.written": "Hozzáadva.",
-  "whiteboards.waiting": "„{name}” a polcon van.",
   "whiteboards.putBack": "Visszakerült a helyére.",
   "whiteboards.moving": "Áthelyezés: a nyilak mozgatják, az Enter leteszi, az Esc visszateszi.",
   "whiteboards.removed": {

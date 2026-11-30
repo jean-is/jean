@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "حصے کا نام",
   "whiteboards.newText": "نیا متن",
   "whiteboards.newNote": "نیا نوٹ",
+  "whiteboards.blank": "نوٹ شامل کرنے کے لیے کہیں بھی ڈبل کلک کریں۔",
   "whiteboards.newIn": "{section} میں نیا نوٹ",
   "whiteboards.tidy": "ترتیب دیں",
   "whiteboards.dated": "ذمہ دار اور تاریخ شامل کریں",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "تیر اب “{from}” سے “{to}” تک جاتا ہے۔",
   "whiteboards.sectionMade": "حصہ بن گیا۔",
   "whiteboards.written": "شامل کر دیا گیا۔",
-  "whiteboards.waiting": "“{name}” شیلف پر ہے۔",
   "whiteboards.putBack": "پہلی جگہ پر واپس رکھ دیا گیا۔",
   "whiteboards.moving": "منتقلی: تیر سے ہلائیں، Enter سے رکھیں، Esc سے واپس کریں۔",
   "whiteboards.removed": {

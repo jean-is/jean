@@ -3,7 +3,7 @@
 // makes placed where nothing lies, by Jean's code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { layout, free, snap, arrowPath, placeOf, footOf, NOTE, GAP, HEAD, WIDE } from '../app/caps/whiteboards/layout.js'
+import { layout, free, snap, nextTo, arrowPath, placeOf, footOf, NOTE, GAP, HEAD, WIDE } from '../app/caps/whiteboards/layout.js'
 import { made, changed, rowsOf, editsOf } from '../app/caps/whiteboards/tool.js'
 import { svgOf } from '../app/caps/whiteboards/picture.js'
 import { fold, stamp } from '../app/caps/tables/changes.js'
@@ -29,6 +29,16 @@ test('layout: an area at its spot, four notes to a row in its flow, one placed b
   assert.deepEqual([at(R(5))?.x, at(R(6))?.x, at(R(6))?.y], [GAP + 3 * (NOTE.w + GAP), GAP, HEAD + GAP + NOTE.h + GAP])
   assert.deepEqual([at(R(7))?.x, at(R(7))?.placed], [1000, true])
   assert.deepEqual([areas[0].w, areas[0].h], [1000 + NOTE.w + GAP, HEAD + 2 * (NOTE.h + GAP) + GAP])
+})
+
+test('nextTo: notes written one after another go beside the last, four to a row from the first, the next row under them, past what lies there', () => {
+  const across = snap(NOTE.w + GAP), down = snap(NOTE.h + GAP)
+  assert.deepEqual(nextTo({ x: 20, y: 60 }, 20, []), { x: 20 + across, y: 60 })
+  // The fourth begins a row under the first.
+  assert.deepEqual(nextTo({ x: 20 + 3 * across, y: 60 }, 20, []), { x: 20, y: 60 + down })
+  // A note already there is passed over, and so is a section on the open ground.
+  assert.deepEqual(nextTo({ x: 0, y: 0 }, 0, [{ x: across, y: 0, ...NOTE }]), { x: 2 * across, y: 0 })
+  assert.deepEqual(nextTo({ x: 0, y: 0 }, 0, [{ x: across, y: -40, w: WIDE, h: 400 }]), { x: 0, y: down })
 })
 
 test('layout: what an area holds moves with it; a note on the ground stays where it was dropped; the shelf, the newest first; the one moved last on top', () => {

@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Pangalan ng seksiyon",
   "whiteboards.newText": "Bagong teksto",
   "whiteboards.newNote": "Bagong tala",
+  "whiteboards.blank": "Mag-double-click kahit saan para magdagdag ng tala.",
   "whiteboards.newIn": "Bagong tala sa {section}",
   "whiteboards.tidy": "Ayusin",
   "whiteboards.dated": "Magdagdag ng may-hawak at petsa",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Mula na sa “{from}” papunta sa “{to}” ang palaso.",
   "whiteboards.sectionMade": "Nagawa ang seksiyon.",
   "whiteboards.written": "Naidagdag.",
-  "whiteboards.waiting": "Nasa istante ang “{name}”.",
   "whiteboards.putBack": "Ibinalik sa dati nitong lugar.",
   "whiteboards.moving": "Inililipat: igalaw gamit ang mga arrow, ibaba gamit ang Enter, ibalik gamit ang Esc.",
   "whiteboards.removed": {

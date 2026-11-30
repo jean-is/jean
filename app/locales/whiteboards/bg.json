@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Име на раздела",
   "whiteboards.newText": "Нов текст",
   "whiteboards.newNote": "Нова бележка",
+  "whiteboards.blank": "Щракнете два пъти където и да е, за да добавите бележка.",
   "whiteboards.newIn": "Нова бележка в „{section}“",
   "whiteboards.tidy": "Подреди",
   "whiteboards.dated": "Добави отговорник и дата",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Стрелката вече води от „{from}“ към „{to}“.",
   "whiteboards.sectionMade": "Разделът е създаден.",
   "whiteboards.written": "Добавено.",
-  "whiteboards.waiting": "„{name}“ е на рафта.",
   "whiteboards.putBack": "Върнато на мястото си.",
   "whiteboards.moving": "Преместване: стрелките местят, Enter поставя, Esc връща.",
   "whiteboards.removed": {

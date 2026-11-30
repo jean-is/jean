@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "खंड का नाम",
   "whiteboards.newText": "नया टेक्स्ट",
   "whiteboards.newNote": "नया नोट",
+  "whiteboards.blank": "नोट जोड़ने के लिए कहीं भी डबल-क्लिक करें।",
   "whiteboards.newIn": "{section} में नया नोट",
   "whiteboards.tidy": "तरतीब दें",
   "whiteboards.dated": "ज़िम्मेदार और तारीख़ जोड़ें",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "तीर अब “{from}” से “{to}” तक जाता है।",
   "whiteboards.sectionMade": "खंड बन गया।",
   "whiteboards.written": "जोड़ दिया गया।",
-  "whiteboards.waiting": "“{name}” शेल्फ़ पर है।",
   "whiteboards.putBack": "पहले वाली जगह पर लौटा दिया गया।",
   "whiteboards.moving": "खिसकाना: तीर से हिलाएँ, Enter से रखें, Esc से वापस करें।",
   "whiteboards.removed": {

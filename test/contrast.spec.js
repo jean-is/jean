@@ -258,6 +258,13 @@ for (const [look, lang, contrast = 'no-preference'] of RUNS) {
       await daylight(page, scheme)
       await audit(page, `${look} ${scheme} whiteboard`, failures)
     }
+    // An empty one, which says how to begin in its middle.
+    await page.evaluate(() => import('/ui/caps.js').then(({ slots }) => slots('creations').find((one) => one.id === 'whiteboards')?.make()))
+    await expect(page.locator('app-whiteboard .wb-blank')).toBeVisible()
+    for (const scheme of /** @type {const} */ (['dark', 'light'])) {
+      await daylight(page, scheme)
+      await audit(page, `${look} ${scheme} empty whiteboard`, failures)
+    }
     expect([...failures].map(([key, value]) => `${value}: ${key}`).sort()).toEqual([])
   })
 }

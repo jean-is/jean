@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Sektionens namn",
   "whiteboards.newText": "Ny text",
   "whiteboards.newNote": "Ny lapp",
+  "whiteboards.blank": "Dubbelklicka var som helst för att lägga till en lapp.",
   "whiteboards.newIn": "Ny lapp i {section}",
   "whiteboards.tidy": "Städa",
   "whiteboards.dated": "Lägg till ansvarig och datum",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Pilen går nu från ”{from}” till ”{to}”.",
   "whiteboards.sectionMade": "Sektion skapad.",
   "whiteboards.written": "Tillagt.",
-  "whiteboards.waiting": "”{name}” ligger på hyllan.",
   "whiteboards.putBack": "Tillbaka där den var.",
   "whiteboards.moving": "Flyttar: piltangenterna flyttar, Retur släpper, Esc lägger tillbaka.",
   "whiteboards.removed": {

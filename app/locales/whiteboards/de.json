@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Name des Bereichs",
   "whiteboards.newText": "Neuer Text",
   "whiteboards.newNote": "Neue Notiz",
+  "whiteboards.blank": "Doppelklicken Sie irgendwo, um eine Notiz hinzuzufügen.",
   "whiteboards.newIn": "Neue Notiz in {section}",
   "whiteboards.tidy": "Aufräumen",
   "whiteboards.dated": "Zuständigkeit und Datum hinzufügen",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Der Pfeil geht jetzt von „{from}“ zu „{to}“.",
   "whiteboards.sectionMade": "Bereich erstellt.",
   "whiteboards.written": "Hinzugefügt.",
-  "whiteboards.waiting": "„{name}“ liegt in der Ablage.",
   "whiteboards.putBack": "Zurück an der alten Stelle.",
   "whiteboards.moving": "Verschieben: Die Pfeiltasten bewegen, die Eingabetaste legt ab, Esc setzt zurück.",
   "whiteboards.removed": {

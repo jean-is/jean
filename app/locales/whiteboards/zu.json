@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Igama lesigaba",
   "whiteboards.newText": "Umbhalo omusha",
   "whiteboards.newNote": "Inothi elisha",
+  "whiteboards.blank": "Chofoza kabili noma kuphi ukuze wengeze inothi.",
   "whiteboards.newIn": "Inothi elisha esigabeni {section}",
   "whiteboards.tidy": "Hlela kahle",
   "whiteboards.dated": "Engeza umnikazi nosuku",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Umcibisholo manje uhamba: {from} → {to}.",
   "whiteboards.sectionMade": "Isigaba senziwe.",
   "whiteboards.written": "Kungeziwe.",
-  "whiteboards.waiting": "Kusesheshelufini: {name}.",
   "whiteboards.putBack": "Kubuyiselwe lapho bekukhona.",
   "whiteboards.moving": "Kuyahanjiswa: imicibisholo iyakuhambisa, u-Enter uyakubeka, u-Escape uyakubuyisela.",
   "whiteboards.removed": {

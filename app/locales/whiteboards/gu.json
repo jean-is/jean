@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "વિભાગનું નામ",
   "whiteboards.newText": "નવું લખાણ",
   "whiteboards.newNote": "નવી નોંધ",
+  "whiteboards.blank": "નોંધ ઉમેરવા માટે ક્યાંય પણ બે વાર ક્લિક કરો.",
   "whiteboards.newIn": "{section} માં નવી નોંધ",
   "whiteboards.tidy": "ગોઠવો",
   "whiteboards.dated": "જવાબદાર અને તારીખ ઉમેરો",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "તીર હવે {from} થી {to} સુધી જાય છે.",
   "whiteboards.sectionMade": "વિભાગ બનાવ્યો.",
   "whiteboards.written": "ઉમેર્યું.",
-  "whiteboards.waiting": "{name} શેલ્ફ પર છે.",
   "whiteboards.putBack": "જ્યાં હતું ત્યાં પાછું મૂક્યું.",
   "whiteboards.moving": "ખસેડાય છે: તીર કી તેને ખસેડે છે, Enter તેને મૂકે છે, Escape તેને પાછું મૂકે છે.",
   "whiteboards.removed": {

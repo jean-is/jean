@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Sektionens navn",
   "whiteboards.newText": "Ny tekst",
   "whiteboards.newNote": "Ny note",
+  "whiteboards.blank": "Dobbeltklik hvor som helst for at tilføje en note.",
   "whiteboards.newIn": "Ny note i {section}",
   "whiteboards.tidy": "Ryd op",
   "whiteboards.dated": "Tilføj ansvarlig og dato",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Pilen går nu fra “{from}” til “{to}”.",
   "whiteboards.sectionMade": "Sektion oprettet.",
   "whiteboards.written": "Tilføjet.",
-  "whiteboards.waiting": "“{name}” ligger på hylden.",
   "whiteboards.putBack": "Tilbage, hvor den var.",
   "whiteboards.moving": "Flytter: piletasterne flytter, Enter sætter ned, Esc sætter tilbage.",
   "whiteboards.removed": {

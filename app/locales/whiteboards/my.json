@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "အပိုင်းအမည်",
   "whiteboards.newText": "စာသားသစ်",
   "whiteboards.newNote": "မှတ်စုသစ်",
+  "whiteboards.blank": "မှတ်စုထည့်ရန် မည်သည့်နေရာတွင်မဆို နှစ်ချက်နှိပ်ပါ။",
   "whiteboards.newIn": "{section} တွင် မှတ်စုသစ်",
   "whiteboards.tidy": "စီ",
   "whiteboards.dated": "တာဝန်ခံနှင့် ရက်စွဲ ထည့်",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "မြားသည် ယခု {from} မှ {to} သို့ သွားသည်။",
   "whiteboards.sectionMade": "အပိုင်း လုပ်ပြီး။",
   "whiteboards.written": "ထည့်ပြီး။",
-  "whiteboards.waiting": "{name} စင်ပေါ်တွင် ရှိသည်။",
   "whiteboards.putBack": "မူလနေရာ ပြန်ထားပြီး။",
   "whiteboards.moving": "ရွှေ့နေသည်: မြားခလုတ်များဖြင့် ရွှေ့၊ Enter ဖြင့် ချ၊ Escape ဖြင့် ပြန်ထား။",
   "whiteboards.removed": {

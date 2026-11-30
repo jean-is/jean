@@ -45,6 +45,7 @@
   "whiteboards.sectionName": "Anv ar rann",
   "whiteboards.newText": "Testenn nevez",
   "whiteboards.newNote": "Notenn nevez",
+  "whiteboards.blank": "Daouglikit e forzh pelec’h evit ouzhpennañ un notenn.",
   "whiteboards.newIn": "Notenn nevez e {section}",
   "whiteboards.tidy": "Renkañ",
   "whiteboards.dated": "Ouzhpennañ un atebeg hag un deiziad",
@@ -98,7 +99,6 @@
   "whiteboards.arrowMoved": "Bremañ ez a ar bir adalek « {from} » betek « {to} ».",
   "whiteboards.sectionMade": "Rann krouet.",
   "whiteboards.written": "Ouzhpennet.",
-  "whiteboards.waiting": "« {name} » a zo war c’hortoz.",
   "whiteboards.putBack": "Distroet d’al lec’h kent.",
   "whiteboards.moving": "O tilec’hiañ : ar biroù evit fiñval, Enankañ evit lakaat, Esc evit nullañ.",
   "whiteboards.removed": {

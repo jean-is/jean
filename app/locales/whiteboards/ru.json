@@ -44,6 +44,7 @@
   "whiteboards.sectionName": "Название раздела",
   "whiteboards.newText": "Новый текст",
   "whiteboards.newNote": "Новая заметка",
+  "whiteboards.blank": "Дважды щёлкните в любом месте, чтобы добавить заметку.",
   "whiteboards.newIn": "Новая заметка в разделе «{section}»",
   "whiteboards.tidy": "Упорядочить",
   "whiteboards.dated": "Добавить ответственного и срок",
@@ -95,7 +96,6 @@
   "whiteboards.arrowMoved": "Теперь стрелка идёт от элемента «{from}» к элементу «{to}».",
   "whiteboards.sectionMade": "Раздел создан.",
   "whiteboards.written": "Добавлено.",
-  "whiteboards.waiting": "«{name}» на полке.",
   "whiteboards.putBack": "Возвращено на место.",
   "whiteboards.moving": "Перемещение: стрелки двигают, Enter ставит, Esc возвращает.",
   "whiteboards.removed": {

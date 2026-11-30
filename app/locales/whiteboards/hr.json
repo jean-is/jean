@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Naziv odjeljka",
   "whiteboards.newText": "Novi tekst",
   "whiteboards.newNote": "Nova bilješka",
+  "whiteboards.blank": "Dvaput kliknite bilo gdje da biste dodali bilješku.",
   "whiteboards.newIn": "Nova bilješka u odjeljku {section}",
   "whiteboards.tidy": "Posloži",
   "whiteboards.dated": "Dodaj odgovornu osobu i datum",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Strelica sada ide od stavke „{from}“ do stavke „{to}“.",
   "whiteboards.sectionMade": "Odjeljak stvoren.",
   "whiteboards.written": "Dodano.",
-  "whiteboards.waiting": "„{name}“ je na polici.",
   "whiteboards.putBack": "Vraćeno na mjesto.",
   "whiteboards.moving": "Premještanje: strelice pomiču, Enter spušta, Esc vraća.",
   "whiteboards.removed": {

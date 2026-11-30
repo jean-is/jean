@@ -44,6 +44,7 @@
   "whiteboards.sectionName": "Nazwa sekcji",
   "whiteboards.newText": "Nowy tekst",
   "whiteboards.newNote": "Nowa karteczka",
+  "whiteboards.blank": "Kliknij dwukrotnie w dowolnym miejscu, aby dodać karteczkę.",
   "whiteboards.newIn": "Nowa karteczka w sekcji {section}",
   "whiteboards.tidy": "Uporządkuj",
   "whiteboards.dated": "Dodaj osobę odpowiedzialną i datę",
@@ -95,7 +96,6 @@
   "whiteboards.arrowMoved": "Strzałka prowadzi teraz od elementu „{from}” do elementu „{to}”.",
   "whiteboards.sectionMade": "Utworzono sekcję.",
   "whiteboards.written": "Dodano.",
-  "whiteboards.waiting": "„{name}” jest na półce.",
   "whiteboards.putBack": "Przywrócono na miejsce.",
   "whiteboards.moving": "Przenoszenie: strzałki przesuwają, Enter odkłada, Esc cofa.",
   "whiteboards.removed": {

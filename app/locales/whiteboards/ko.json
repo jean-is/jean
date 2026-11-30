@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "구역 이름",
   "whiteboards.newText": "새 텍스트",
   "whiteboards.newNote": "새 메모",
+  "whiteboards.blank": "아무 곳이나 두 번 클릭해 메모를 추가하세요.",
   "whiteboards.newIn": "‘{section}’ 구역에 새 메모",
   "whiteboards.tidy": "정렬",
   "whiteboards.dated": "담당자와 날짜 추가",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "이제 화살표가 ‘{from}’ 항목에서 ‘{to}’ 항목으로 이어져요.",
   "whiteboards.sectionMade": "구역을 만들었어요.",
   "whiteboards.written": "추가했어요.",
-  "whiteboards.waiting": "‘{name}’ 메모가 선반에 있어요.",
   "whiteboards.putBack": "원래 자리로 돌려놓았어요.",
   "whiteboards.moving": "옮기는 중: 화살표로 움직이고, Enter로 놓고, Esc로 되돌려요.",
   "whiteboards.removed": {

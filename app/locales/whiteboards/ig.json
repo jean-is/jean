@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "Aha ngalaba",
   "whiteboards.newText": "Ederede ọhụrụ",
   "whiteboards.newNote": "Ndetu ọhụrụ",
+  "whiteboards.blank": "Pịa ugboro abụọ ebe ọ bụla iji tinye ndetu.",
   "whiteboards.newIn": "Ndetu ọhụrụ n’ime {section}",
   "whiteboards.tidy": "Hazie",
   "whiteboards.dated": "Tinye onye nwe ya na ụbọchị",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "Akụ ahụ na-esi ugbu a na {from} gaa na {to}.",
   "whiteboards.sectionMade": "E meela ngalaba.",
   "whiteboards.written": "E tinyela ya.",
-  "whiteboards.waiting": "{name} nọ na shelf.",
   "whiteboards.putBack": "E weghachiri ya ebe ọ nọ.",
   "whiteboards.moving": "Na-ebugharị: akụ ndị ahụ na-ebugharị ya, Enter na-edobe ya, Escape na-eweghachi ya.",
   "whiteboards.removed": {

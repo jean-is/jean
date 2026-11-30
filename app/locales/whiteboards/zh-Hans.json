@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "分区名称",
   "whiteboards.newText": "新文本",
   "whiteboards.newNote": "新便签",
+  "whiteboards.blank": "在任意位置双击即可添加便签。",
   "whiteboards.newIn": "在“{section}”中新建便签",
   "whiteboards.tidy": "整理",
   "whiteboards.dated": "添加负责人和日期",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "箭头现在从“{from}”指向“{to}”。",
   "whiteboards.sectionMade": "已创建分区。",
   "whiteboards.written": "已添加。",
-  "whiteboards.waiting": "“{name}”在待整理区。",
   "whiteboards.putBack": "已放回原处。",
   "whiteboards.moving": "正在移动：方向键移动，Enter 放下，Esc 放回原处。",
   "whiteboards.removed": {

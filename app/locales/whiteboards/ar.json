@@ -46,6 +46,7 @@
   "whiteboards.sectionName": "اسم القسم",
   "whiteboards.newText": "نص جديد",
   "whiteboards.newNote": "ملاحظة جديدة",
+  "whiteboards.blank": "انقر مرتين في أي مكان لإضافة ملاحظة.",
   "whiteboards.newIn": "ملاحظة جديدة في {section}",
   "whiteboards.tidy": "ترتيب",
   "whiteboards.dated": "إضافة مسؤول وتاريخ",
@@ -101,7 +102,6 @@
   "whiteboards.arrowMoved": "يمتد السهم الآن من «{from}» إلى «{to}».",
   "whiteboards.sectionMade": "أُنشئ القسم.",
   "whiteboards.written": "تمت الإضافة.",
-  "whiteboards.waiting": "«{name}» على الرف.",
   "whiteboards.putBack": "تمت الإعادة إلى المكان السابق.",
   "whiteboards.moving": "النقل جارٍ: حرّك بالأسهم، وضع بـEnter، وألغِ بـEsc.",
   "whiteboards.removed": {

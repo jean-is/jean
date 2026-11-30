@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Sunan sashe",
   "whiteboards.newText": "Sabon rubutu",
   "whiteboards.newNote": "Sabon bayani",
+  "whiteboards.blank": "Danna sau biyu a ko’ina don ƙara bayani.",
   "whiteboards.newIn": "Sabon bayani a {section}",
   "whiteboards.tidy": "Tsara",
   "whiteboards.dated": "Ƙara mai alhakin da kwanan wata",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Yanzu kibiyar tana tafiya daga “{from}” zuwa “{to}”.",
   "whiteboards.sectionMade": "An ƙirƙiri sashe.",
   "whiteboards.written": "An ƙara.",
-  "whiteboards.waiting": "“{name}” na kan shiryayye.",
   "whiteboards.putBack": "An mayar zuwa wurin da ya gabata.",
   "whiteboards.moving": "Ana matsarwa: kibiyoyi suna matsarwa, Enter yana ajiyewa, Esc yana mayarwa.",
   "whiteboards.removed": {

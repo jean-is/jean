@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "ชื่อส่วน",
   "whiteboards.newText": "ข้อความใหม่",
   "whiteboards.newNote": "โน้ตใหม่",
+  "whiteboards.blank": "ดับเบิลคลิกที่ใดก็ได้เพื่อเพิ่มโน้ต",
   "whiteboards.newIn": "โน้ตใหม่ใน {section}",
   "whiteboards.tidy": "จัดให้เรียบร้อย",
   "whiteboards.dated": "เพิ่มผู้รับผิดชอบและวันที่",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "ตอนนี้ลูกศรโยงจาก “{from}” ไปยัง “{to}” แล้ว",
   "whiteboards.sectionMade": "สร้างส่วนแล้ว",
   "whiteboards.written": "เพิ่มแล้ว",
-  "whiteboards.waiting": "“{name}” อยู่บนชั้นวาง",
   "whiteboards.putBack": "วางกลับที่เดิมแล้ว",
   "whiteboards.moving": "กำลังย้าย: ใช้ลูกศรเพื่อเลื่อน กด Enter เพื่อวาง กด Esc เพื่อคืนที่เดิม",
   "whiteboards.removed": {

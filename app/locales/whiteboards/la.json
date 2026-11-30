@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Nomen partis",
   "whiteboards.newText": "Textus novus",
   "whiteboards.newNote": "Nota nova",
+  "whiteboards.blank": "Bis preme ubivis ut notam addas.",
   "whiteboards.newIn": "Nota nova in parte {section}",
   "whiteboards.tidy": "Ordina",
   "whiteboards.dated": "Adde curatorem et diem",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Sagitta nunc: {from} → {to}.",
   "whiteboards.sectionMade": "Pars facta.",
   "whiteboards.written": "Additum.",
-  "whiteboards.waiting": "{name} in pluteo est.",
   "whiteboards.putBack": "Eo restitutum ubi erat.",
   "whiteboards.moving": "Movetur: sagittae id movent, Enter deponit, Escape restituit.",
   "whiteboards.removed": {

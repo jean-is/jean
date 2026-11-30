@@ -44,6 +44,7 @@
   "whiteboards.sectionName": "Назва розділу",
   "whiteboards.newText": "Новий текст",
   "whiteboards.newNote": "Нова нотатка",
+  "whiteboards.blank": "Двічі клацніть будь-де, щоб додати нотатку.",
   "whiteboards.newIn": "Нова нотатка в розділі «{section}»",
   "whiteboards.tidy": "Упорядкувати",
   "whiteboards.dated": "Додати відповідального й термін",
@@ -95,7 +96,6 @@
   "whiteboards.arrowMoved": "Тепер стрілка веде від елемента «{from}» до елемента «{to}».",
   "whiteboards.sectionMade": "Розділ створено.",
   "whiteboards.written": "Додано.",
-  "whiteboards.waiting": "«{name}» на полиці.",
   "whiteboards.putBack": "Повернуто на місце.",
   "whiteboards.moving": "Переміщення: стрілки рухають, Enter ставить, Esc повертає.",
   "whiteboards.removed": {

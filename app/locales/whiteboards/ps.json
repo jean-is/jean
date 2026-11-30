@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "د برخې نوم",
   "whiteboards.newText": "نوی متن",
   "whiteboards.newNote": "نوی یادښت",
+  "whiteboards.blank": "د یادښت د زیاتولو لپاره هر ځای دوه ځله کلیک وکړئ.",
   "whiteboards.newIn": "په {section} کې نوی یادښت",
   "whiteboards.tidy": "ترتیبول",
   "whiteboards.dated": "مسؤول او نېټه ورزیاتول",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "غشی اوس له {from} څخه تر {to} پورې ځي.",
   "whiteboards.sectionMade": "برخه جوړه شوه.",
   "whiteboards.written": "ورزیات شو.",
-  "whiteboards.waiting": "په تاخچه کې: {name}.",
   "whiteboards.putBack": "بېرته خپل ځای ته.",
   "whiteboards.moving": "لېږدول: غشي یې لېږدوي، Enter یې ږدي، Escape یې بېرته راګرځوي.",
   "whiteboards.removed": {

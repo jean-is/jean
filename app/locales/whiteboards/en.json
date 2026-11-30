@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Section’s name",
   "whiteboards.newText": "New text",
   "whiteboards.newNote": "New note",
+  "whiteboards.blank": "Double-click anywhere to add a note.",
   "whiteboards.newIn": "New note in {section}",
   "whiteboards.tidy": "Tidy",
   "whiteboards.dated": "Add an owner and a date",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "The arrow now goes from {from} to {to}.",
   "whiteboards.sectionMade": "Section made.",
   "whiteboards.written": "Added.",
-  "whiteboards.waiting": "{name} is on the shelf.",
   "whiteboards.putBack": "Put back where it was.",
   "whiteboards.moving": "Moving: the arrows move it, Enter drops it, Escape puts it back.",
   "whiteboards.removed": {

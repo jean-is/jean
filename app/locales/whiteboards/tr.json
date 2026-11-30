@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Bölümün adı",
   "whiteboards.newText": "Yeni metin",
   "whiteboards.newNote": "Yeni not",
+  "whiteboards.blank": "Not eklemek için herhangi bir yere çift tıklayın.",
   "whiteboards.newIn": "{section} bölümüne yeni not",
   "whiteboards.tidy": "Toparla",
   "whiteboards.dated": "Sorumlu ve tarih ekle",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Ok artık “{from}” öğesinden “{to}” öğesine gidiyor.",
   "whiteboards.sectionMade": "Bölüm oluşturuldu.",
   "whiteboards.written": "Eklendi.",
-  "whiteboards.waiting": "“{name}” rafta.",
   "whiteboards.putBack": "Eski yerine konuldu.",
   "whiteboards.moving": "Taşınıyor: oklar hareket ettirir, Enter bırakır, Esc geri koyar.",
   "whiteboards.removed": {

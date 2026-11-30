@@ -38,6 +38,20 @@ export function free(taken, count) {
   return { x: 0, y: (ys.at(-1) ?? 0) + h, w, h }
 }
 
+/**
+ * Where the next note goes as a person writes one after another: beside the last, toward the end of the line, four to a row from where
+ * the first was, the next row under them, past whatever lies there already; on the fine grid. @param {{ x: number, y: number }} last
+ * @param {number} start @param {Box[]} taken @returns {{ x: number, y: number }}
+ */
+export function nextTo({ x, y }, start, taken) {
+  const across = snap(NOTE.w + GAP)
+  for (let tries = 0; tries < 400; tries++) {
+    ;[x, y] = x + across >= start + 4 * across ? [start, y + snap(NOTE.h + GAP)] : [x + across, y]
+    if (!taken.some((one) => over({ x, y, ...NOTE }, one))) break
+  }
+  return { x, y }
+}
+
 /** A text's or a line's size: a text wraps at four notes wide, a title in larger words; a line is as large as its points. @param {Row} row */
 function sized(row) {
   if (kindOf(row) === 'line') {

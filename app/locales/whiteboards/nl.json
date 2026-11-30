@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Naam van de sectie",
   "whiteboards.newText": "Nieuwe tekst",
   "whiteboards.newNote": "Nieuwe notitie",
+  "whiteboards.blank": "Dubbelklik ergens om een notitie toe te voegen.",
   "whiteboards.newIn": "Nieuwe notitie in {section}",
   "whiteboards.tidy": "Opruimen",
   "whiteboards.dated": "Eigenaar en datum toevoegen",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "De pijl gaat nu van ‘{from}’ naar ‘{to}’.",
   "whiteboards.sectionMade": "Sectie gemaakt.",
   "whiteboards.written": "Toegevoegd.",
-  "whiteboards.waiting": "‘{name}’ ligt op de plank.",
   "whiteboards.putBack": "Terug op de oude plek.",
   "whiteboards.moving": "Verplaatsen: de pijltjes bewegen, Enter zet neer, Esc zet terug.",
   "whiteboards.removed": {

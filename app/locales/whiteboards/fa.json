@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "نام بخش",
   "whiteboards.newText": "متن تازه",
   "whiteboards.newNote": "یادداشت تازه",
+  "whiteboards.blank": "برای افزودن یادداشت، هر جا دوبار کلیک کنید.",
   "whiteboards.newIn": "یادداشت تازه در {section}",
   "whiteboards.tidy": "مرتب کردن",
   "whiteboards.dated": "افزودن مسئول و تاریخ",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "پیکان اکنون از «{from}» به «{to}» می‌رود.",
   "whiteboards.sectionMade": "بخش ساخته شد.",
   "whiteboards.written": "اضافه شد.",
-  "whiteboards.waiting": "«{name}» در قفسه است.",
   "whiteboards.putBack": "به جای قبلی برگشت.",
   "whiteboards.moving": "جابه‌جایی: با پیکان‌ها حرکت دهید، با Enter بگذارید، با Esc برگردانید.",
   "whiteboards.removed": {

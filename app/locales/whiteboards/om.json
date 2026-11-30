@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Maqaa kutaa",
   "whiteboards.newText": "Barreeffama haaraa",
   "whiteboards.newNote": "Yaadannoo haaraa",
+  "whiteboards.blank": "Yaadannoo dabaluuf bakka kamittuu lama cuqaasaa.",
   "whiteboards.newIn": "Yaadannoo haaraa, kutaa {section} keessatti",
   "whiteboards.tidy": "Qindeessi",
   "whiteboards.dated": "Itti gaafatamaa fi guyyaa dabali",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Xiyyi amma {from} irraa gara {to} deema.",
   "whiteboards.sectionMade": "Kutaan uumameera.",
   "whiteboards.written": "Dabalameera.",
-  "whiteboards.waiting": "Iddoo eegaa irra jira: {name}.",
   "whiteboards.putBack": "Bakka duraatti deebifameera.",
   "whiteboards.moving": "Socho'aa jira: xiyyoonni ni socholchu, Enter ni kaa'a, Escape ni deebisa.",
   "whiteboards.removed": {

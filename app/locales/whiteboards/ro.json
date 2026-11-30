@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Numele secțiunii",
   "whiteboards.newText": "Text nou",
   "whiteboards.newNote": "Notă nouă",
+  "whiteboards.blank": "Faceți dublu clic oriunde pentru a adăuga o notă.",
   "whiteboards.newIn": "Notă nouă în {section}",
   "whiteboards.tidy": "Aranjați",
   "whiteboards.dated": "Adăugați un responsabil și o dată",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Săgeata merge acum de la „{from}” la „{to}”.",
   "whiteboards.sectionMade": "Secțiune creată.",
   "whiteboards.written": "Adăugat.",
-  "whiteboards.waiting": "„{name}” e pe raft.",
   "whiteboards.putBack": "Înapoi la locul de dinainte.",
   "whiteboards.moving": "Mutare: săgețile deplasează, Enter fixează, Esc anulează.",
   "whiteboards.removed": {

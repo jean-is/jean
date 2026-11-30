@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Whiteboards (D747), in Chromium and WebKit: one made by a brain that makes tables right, beside the conversation, its sections and
-// notes where Jean's code put them, Jean's changes accepted; a note dragged into another section and one from the shelf onto the open
-// board, landing where they were dropped, for the file as for the screen; a note moved with its grip and the arrows; a section made
+// notes where Jean's code put them, Jean's changes accepted; a note dragged into another section, and one written with a double press
+// dragged onto the shelf and back onto the open board, landing where they were dropped, for the file as for the screen; an empty one
+// saying how to begin; a note moved with its grip and the arrows; a section made
 // with the bar, a line drawn and erased, arrows drawn and deleted; notes selected and asked about by id; a note deleted and brought back with ⌘Z,
 // its arrow with it, and given a colour; a Creations card dropped on it, shown and opened; pictures of it downloaded; Lanes and
 // Table in the address; table_rows reading it. In Arabic, the board runs right to left and a drop still lands where it was put.
@@ -49,17 +50,37 @@ test('a whiteboard: made by the brain, its notes dragged, moved with the keys, a
   await expect(review).toHaveCount(0)
   await expect(board.locator('.is-jean')).toHaveCount(0)
 
-  // A note dragged into another section lands there, at its place in it; one written on the shelf, dragged onto the open board, stays where it was dropped.
+  // A note dragged into another section lands there, at its place in it; one written with a double press on the open board, Enter
+  // bringing the next beside it and Escape leaving that one, is dragged onto the shelf, which shows only then, and back onto the open board,
+  // where it stays where it was dropped.
   const ideas = /** @type {{ x: number, y: number, width: number, height: number }} */ (await board.locator('.wb-area').nth(2).boundingBox())
   await drag(page, notesIn(page, 'To change').filter({ hasText: 'Too many meetings' }), { x: ideas.x + ideas.width - 60, y: ideas.y + ideas.height - 30 })
   await expect(notesIn(page, 'Ideas')).toHaveCount(2)
   await expect(notesIn(page, 'Ideas').filter({ hasText: 'Too many meetings' })).toBeVisible()
   const moved = (await rows(page)).find((row) => row.note === 'Too many meetings')
   expect(moved?.['@spot']).toMatchObject({ area: moved?.area })
-  await board.getByTitle('New note').fill('Book the offsite')
-  await board.getByTitle('New note').press('Enter')
-  await expect(board.locator('.wb-shelf .wb-note .wb-words')).toHaveText(['Book the offsite'])
   const ground = /** @type {{ x: number, y: number, width: number, height: number }} */ (await board.locator('.wb-board').boundingBox())
+  await expect(board.locator('.wb-shelf')).toBeHidden()
+  await page.mouse.dblclick(ground.x + 260, ground.y + ground.height - 200)
+  await expect(board.getByTitle('New note')).toBeFocused()
+  await page.keyboard.type('Book the offsite')
+  await page.keyboard.press('Enter')
+  await expect(board.locator('.wb-ground .wb-note .wb-words')).toHaveText(['Book the offsite'])
+  const kept = /** @type {{ x: number, y: number, width: number, height: number }} */ (await board.locator('.wb-ground .wb-note:not(.wb-draft)').boundingBox())
+  const next = /** @type {{ x: number, y: number, width: number, height: number }} */ (await board.locator('.wb-ground .wb-draft').boundingBox())
+  await expect(board.getByTitle('New note')).toBeFocused()
+  expect([next.x > kept.x + kept.width, Math.round(next.y)]).toEqual([true, Math.round(kept.y)])
+  await page.keyboard.press('Escape')
+  await expect(board.locator('.wb-draft')).toHaveCount(0)
+  const offsite = board.locator('.wb-ground .wb-note')
+  await page.mouse.move(kept.x + kept.width / 2, kept.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(kept.x + kept.width / 2 + 30, kept.y + 40, { steps: 4 })
+  const shelf = /** @type {{ x: number, y: number, width: number, height: number }} */ (await board.locator('.wb-shelf').boundingBox())
+  await page.mouse.move(shelf.x + shelf.width / 2, shelf.y + shelf.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect(board.locator('.wb-shelf .wb-note .wb-words')).toHaveText(['Book the offsite'])
+  await expect(offsite).toHaveCount(0)
   await drag(page, board.locator('.wb-shelf .wb-note'), { x: ground.x + 200, y: ground.y + ground.height - 160 })
   await expect(board.locator('.wb-ground .wb-note .wb-words')).toHaveText(['Book the offsite'])
   await expect(board.getByRole('status')).toHaveText('Book the offsite placed on the board.')
@@ -291,7 +312,34 @@ test('a whiteboard fills as Jean writes the call, its sections first, and stays 
   expect(await page.evaluate(() => import('/caps/whiteboards/whiteboards.js').then(({ writing }) => writing.value))).toBe('')
 })
 
-test('on a phone, a whiteboard opens on its lanes, one section at a time under a strip of them, and a note written goes into the one on show', async ({ page }) => {
+test('an empty whiteboard says how to begin: New note writes one in its middle, Enter the next beside it; its lanes, New note at their foot', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 })
+  await start(page)
+  await page.evaluate(() => import('/ui/caps.js').then(async ({ unlock, slots }) => { await unlock('whiteboards'); await slots('creations').find((one) => one.id === 'whiteboards')?.make() }))
+  const board = page.locator('app-whiteboard'), blank = board.locator('.wb-blank')
+  await expect(blank).toContainText('Double-click anywhere to add a note.')
+  await expect(board.locator('.wb-shelf')).toBeHidden()
+  await blank.getByRole('button', { name: 'New note' }).click()
+  await expect(blank).toHaveCount(0)
+  await page.keyboard.type('Coffee')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Tea')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(board.locator('.wb-ground .wb-note .wb-words')).toHaveText(['Coffee', 'Tea'])
+  const [coffee, tea] = /** @type {{ x: number, y: number }[]} */ (await Promise.all([0, 1].map((i) => board.locator('.wb-ground .wb-note').nth(i).boundingBox())))
+  expect([tea.x > coffee.x, Math.round(tea.y)]).toEqual([true, Math.round(coffee.y)])
+  // In the lanes, with no section yet, the notes in none have their lane, New note at its foot.
+  await board.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'Lanes' }).click()
+  await board.locator('.wb-lane.is-loose').getByRole('button', { name: 'New note' }).click()
+  await page.keyboard.type('Juice')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(board.locator('.wb-lane.is-loose .wb-words')).toContainText(['Juice'])
+  expect((await rows(page)).find((row) => row.note === 'Juice')).toMatchObject({ note: 'Juice' })
+})
+
+test('on a phone, a whiteboard opens on its lanes, one section at a time under a strip of them, and a note written at a lane’s foot goes into it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await start(page)
   await planBrain(page)
@@ -306,9 +354,14 @@ test('on a phone, a whiteboard opens on its lanes, one section at a time under a
   await strip.getByRole('button', { name: 'Ideas' }).click()
   await expect(strip.getByRole('button', { name: 'Ideas' })).toHaveAttribute('aria-current', 'true')
   await expect(board.locator('.wb-lane[data-area]').nth(2)).toBeInViewport({ ratio: 0.9 })
+  // Each lane ends with New note, which writes at its foot, Enter keeping it and bringing the next, Escape leaving that one.
+  await board.getByRole('button', { name: 'New note in Ideas' }).click()
   await board.getByTitle('New note').fill('Mob reviews')
   await board.getByTitle('New note').press('Enter')
   await expect(board.locator('.wb-lane[data-area]').nth(2).locator('.wb-words')).toHaveText(['Pair programming', 'Mob reviews'])
+  await expect(board.locator('.wb-lane[data-area]').nth(2).getByTitle('New note')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(board.getByRole('button', { name: 'New note in Ideas' })).toBeVisible()
 })
 
 test('in Arabic, a whiteboard runs right to left, and a note dropped lands where it was put (ar)', async ({ page }) => {

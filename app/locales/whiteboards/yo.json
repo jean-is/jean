@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "Orúkọ abala",
   "whiteboards.newText": "Ọ̀rọ̀ tuntun",
   "whiteboards.newNote": "Àkọsílẹ̀ tuntun",
+  "whiteboards.blank": "Tẹ lẹ́ẹ̀mejì níbikíbi láti fi àkọsílẹ̀ kún un.",
   "whiteboards.newIn": "Àkọsílẹ̀ tuntun nínú {section}",
   "whiteboards.tidy": "Tò ó",
   "whiteboards.dated": "Fi olùbójútó àti ọjọ́ kún un",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "Báyìí ọfà náà ń lọ láti “{from}” sí “{to}”.",
   "whiteboards.sectionMade": "A ti ṣe abala.",
   "whiteboards.written": "A ti fi kún un.",
-  "whiteboards.waiting": "“{name}” wà lórí pẹpẹ.",
   "whiteboards.putBack": "A ti dá a padà sí ibi tí ó wà tẹ́lẹ̀.",
   "whiteboards.moving": "Ń gbé e: àwọn ọfà ń gbé e, Enter ń fi í sílẹ̀, Esc ń dá a padà.",
   "whiteboards.removed": {

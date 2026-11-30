@@ -3,13 +3,16 @@
 // and Jean's changes counted with Accept all and Reject all (D505). As a whiteboard: one board that only pans and zooms, the same for
 // everyone (./layout.js), its sections each a <section> with its heading, a list of its notes and New note; what lies on the open ground;
 // drawn lines as pictures a person names; the bar at its foot (the pointer, Note, Text, Section, Draw, the zoom), which turns, while notes
-// are selected, into what to do with them; and under it the shelf, where notes are written and wait. A note is dragged, or moved with its
-// grip and the arrows, or by its menu, and a drop settles on the fine grid, in a section or out of every one. The notes are one Tab stop,
-// the arrows going from note to note by where they lie. What a person writes is a draft until it is left, and a note being dragged is held
-// still, whatever comes meanwhile. Under 60% the board is marked far, and notes show their first words larger.
+// are selected, into what to do with them; and under it the shelf, where notes wait, there only while some do or one is dragged. A double
+// press writes a note where it was, Enter on a new one keeps it and writes the next beside it, and an empty board says how in its middle.
+// A note is dragged, or moved with its grip and the arrows, or by its menu, and a drop settles on the fine grid, in a section or out of
+// every one. The notes are one Tab stop, the arrows going from note to note by where they lie. What a person writes is a draft until it
+// is left, and a note being dragged is held still, whatever comes meanwhile. Under 60% the board is marked far, and notes show their
+// first words larger.
 import { html, svg, nothing, render } from 'lit-html'
 import { ref } from 'lit-html/directives/ref.js'
 import { keyed } from 'lit-html/directives/keyed.js'
+import { live } from 'lit-html/directives/live.js'
 import { signal, effect, computed } from '@preact/signals-core'
 import { t, intlLocales } from '../../core/i18n.js'
 import { ulid } from '../../core/ulid.js'
@@ -22,7 +25,7 @@ import { still } from '../../ui/sheet.js'
 import { load, change, unkept, accept, reject, undoStep, reshapeTable, watched, wayOf } from '../tables/tables.js'
 import { notesOf, ownProblem, kindOf } from '../tables/table.js'
 import { fold } from '../tables/changes.js'
-import { layout, snap, arrowPath, placeOf, footOf, NOTE, GRID, HUES, WIDE } from './layout.js'
+import { layout, snap, nextTo, arrowPath, placeOf, footOf, NOTE, GRID, HEAD, HUES, WIDE } from './layout.js'
 import { all, show } from '../../ui/creations.js'
 import { save, pictureOf } from '../../ui/save.js'
 import { svgOf } from './picture.js'
@@ -34,7 +37,10 @@ import { view as tableOf } from '../tables/view.js'
 /** @typedef {import('./layout.js').Item} Item */
 /** @typedef {import('./layout.js').Area} Area */
 /** What a press on the board makes, or what it does. @typedef {'pointer' | 'note' | 'text' | 'section' | 'arrow' | 'draw' | 'erase'} Tool */
-/** What is being written, a row or a new one where it will lie: its words as typed. @typedef {{ row?: string, kind: 'note' | 'text' | 'area', area: string | null, x: number, y: number, words: string, shelf?: boolean }} Draft */
+/**
+ * What is being written, a row or a new one where it will lie: its words as typed; where the first of the notes written one after another
+ * began; with no place of its own, as one in the lanes is. @typedef {{ row?: string, kind: 'note' | 'text' | 'area', area: string | null, x: number, y: number, words: string, start?: number, shelf?: boolean }} Draft
+ */
 
 const GRIP = icon(svg`<g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></g>`)
 /** The pointer, the bar's and the others' on the board: an arrowhead with round corners and no tail, its tip at the board's point, mirrored right to left. */
@@ -329,7 +335,7 @@ customElements.define('app-whiteboard', class extends HTMLElement {
     if (this.#tool === 'arrow' || this.#from) return void (row && kind !== 'arrow' ? this.#arrow(event, board, row) : ((this.#from = this.#rejoining = null), this.draw()))
     if (this.#tool === 'draw') return this.#draw(event, board, at)
     if (this.#tool === 'erase') return void ((kind === 'line' || kind === 'arrow') && this.erase([/** @type {string} */ (row)]).then(() => kind === 'line' && this.say(t('whiteboards.erased'))))
-    if (this.#tool !== 'pointer') return void this.#make(this.#tool, at)
+    if (this.#tool !== 'pointer') return void this.#make(this.#tool, this.#tool === 'note' ? { x: at.x - NOTE.w / 2, y: at.y - NOTE.h / 2 } : at)
     if (row && event.shiftKey) return void (this.#selected.has(row) ? this.#selected.delete(row) : this.#selected.add(row), this.draw())
     if (kind === 'arrow') return this.#end(event, board, /** @type {string} */ (row), at)
     const item = row && target.closest('.wb-note, .wb-text, .wb-line, .wb-area-head')
@@ -450,13 +456,22 @@ customElements.define('app-whiteboard', class extends HTMLElement {
     this.say(into ? t('whiteboards.movedTo', { name: card.name, section: wordsOf(into.row) }) : t('whiteboards.onGround', { name: card.name }))
   }
 
-  /** What a tool makes at a place: a note or a text written there, or a section named there; the tool then back to the pointer. @param {Tool} tool @param {{ x: number, y: number }} at */
-  #make(tool, at) {
-    const into = tool === 'section' ? undefined : this.#under(at)
-    this.#draft = { kind: tool === 'section' ? 'area' : tool === 'text' ? 'text' : 'note', area: into?.row.id ?? null, x: snap(at.x - (into?.x ?? 0)), y: snap(at.y - (into?.y ?? 0)), words: '' }
+  /** What a tool makes at a place: a note or a text written there, or a section named there. @param {Tool} tool @param {{ x: number, y: number }} at @param {boolean} [now] */
+  #make(tool, at, now = false) {
+    const into = tool === 'section' ? undefined : this.#under(tool === 'note' ? { x: at.x + NOTE.w / 2, y: at.y + NOTE.h / 2 } : at), x = snap(at.x - (into?.x ?? 0))
+    this.#open({ kind: tool === 'section' ? 'area' : tool === 'text' ? 'text' : 'note', area: into?.row.id ?? null, x, y: snap(at.y - (into?.y ?? 0)), words: '', start: x }, now)
+  }
+
+  /**
+   * Something new to write, the tool back to the pointer: its field takes the keys at once (`now`) after a double press, a button or Enter,
+   * else a frame later, once the press that made it has moved the focus. @param {Draft} draft @param {boolean} [now]
+   */
+  #open(draft, now = true) {
+    this.#draft = draft
     this.#tool = 'pointer'
     this.draw()
-    requestAnimationFrame(() => /** @type {HTMLElement | null} */ (this.querySelector('.wb-draft textarea, .wb-draft input'))?.focus())
+    const focus = () => /** @type {HTMLElement | null} */ (this.querySelector('.wb-draft textarea, .wb-draft input'))?.focus()
+    now ? focus() : requestAnimationFrame(focus)
   }
 
   /** A line drawn while Draw is pressed, kept as points from its own corner, thinned, once it is finished. @param {PointerEvent} event @param {HTMLElement} board @param {{ x: number, y: number }} at */
@@ -601,8 +616,12 @@ customElements.define('app-whiteboard', class extends HTMLElement {
     requestAnimationFrame(() => { const field = /** @type {HTMLTextAreaElement | null} */ (this.querySelector('.wb-draft textarea, .wb-draft input')); field?.focus(); field?.select() })
   }
 
-  /** The draft left: its words kept where there are some, a new row made for a new one; none for one left empty. @param {boolean} [keep] */
-  async leave(keep = true) {
+  /**
+   * The draft left: its words kept where there are some, a new row made for a new one; none for one left empty. A new note kept with Enter
+   * (`next`) brings the next one to write at once, before the first is kept, so that no key is lost meanwhile: beside it on the board, under
+   * it in its lane, until one is left empty or Escape is pressed. @param {boolean} [keep] @param {boolean} [next]
+   */
+  async leave(keep = true, next = false) {
     const draft = this.#draft
     this.#draft = null
     if (!draft || !keep) return this.draw()
@@ -611,32 +630,45 @@ customElements.define('app-whiteboard', class extends HTMLElement {
     else if (!draft.row && (words || draft.kind === 'area')) {
       const set = { note: words || t('whiteboards.untitledSection'), ...(draft.kind !== 'note' && { '@kind': draft.kind }), ...(draft.kind === 'text' && { '@size': 'line' }), ...(draft.area && { area: draft.area }),
         ...(!draft.shelf && { '@spot': { area: draft.area, x: draft.x, y: draft.y } }) }
+      // What a person makes stays where they made it: the board is no longer fitted to what comes.
+      this.#held = true
+      if (next && draft.kind === 'note') this.#after(draft)
       const [row] = await this.edit([{ set }])
-      if (row) this.#at = row
+      if (row && !this.#draft) this.#at = row
       this.say(t(draft.kind === 'area' ? 'whiteboards.sectionMade' : 'whiteboards.written'))
     }
     this.draw()
   }
 
-  /** The keys while writing: Enter keeps it (never while an input method composes), Shift with Enter starts a line, Escape leaves it as it was. @param {KeyboardEvent} event */
+  /**
+   * The next note after one kept with Enter, the keys in it at once: in its lane, at its foot; on the board, beside it (layout's nextTo),
+   * brought into view. @param {Draft} draft
+   */
+  #after(draft) {
+    const { areas, items } = layout(this.#one.rows), area = areas.find((one) => one.row.id === draft.area)
+    const taken = area ? items.filter((item) => item.area === area.row.id && item.kind !== 'arrow').map((item) => ({ ...item, x: item.x - area.x, y: item.y - area.y })) : [...areas, ...items.filter((item) => !item.area && item.kind !== 'arrow')]
+    this.#open(draft.shelf ? { ...draft, words: '' } : { ...draft, area: area?.row.id ?? null, ...nextTo(draft, draft.start ?? draft.x, [{ x: draft.x, y: draft.y, ...NOTE }, ...taken]), words: '' })
+    // Out of view, or under the bar, the board brings it to the middle.
+    const now = /** @type {Draft} */ (this.#draft), room = this.querySelector('.wb-board')?.getBoundingClientRect(), box = this.querySelector('.wb-draft')?.getBoundingClientRect()
+    if (!now.shelf && room && box && (box.left < room.left || box.right > room.right || box.top < room.top || box.bottom > room.bottom - 80)) this.#go((area?.x ?? 0) + now.x + NOTE.w / 2, (area?.y ?? 0) + now.y + NOTE.h / 2)
+  }
+
+  /** The keys while writing: Enter keeps it (never while an input method composes), and a new note's brings the next; Shift with Enter starts a line, Escape leaves it as it was. @param {KeyboardEvent} event */
   writing = (event) => {
     if (event.isComposing) return
     if (event.key === 'Escape') return event.preventDefault(), event.stopPropagation(), this.leave(false)
-    if (event.key === 'Enter' && !event.shiftKey) return event.preventDefault(), this.leave()
+    if (event.key === 'Enter' && !event.shiftKey) return event.preventDefault(), this.leave(true, true)
   }
 
-  /** The shelf's field: Enter keeps a note there and leaves the keys for the next; in a section on show in the lanes, it goes there. @param {KeyboardEvent} event */
-  shelved = async (event) => {
-    const field = /** @type {HTMLTextAreaElement} */ (event.target)
-    if (event.isComposing || event.key !== 'Enter' || event.shiftKey) return
-    event.preventDefault()
-    const words = field.value.trim()
-    if (!words) return
-    field.value = ''
-    // On a phone's lanes, the section on show takes it; elsewhere it waits on the shelf.
-    const area = this.as.peek() === 'lanes' && this.#narrow() ? this.#onShow() : null
-    await this.edit([{ set: { note: words, ...(area && { area }) } }])
-    this.say(area ? t('whiteboards.movedTo', { name: words, section: wordsOf(/** @type {Row} */ (this.#row(area))) }) : t('whiteboards.waiting', { name: words }))
+  /**
+   * A double press with the pointer on the open ground or in a section, on nothing it holds and not on its head, writes a note there, its
+   * middle where it was pressed. Where it lands is told from the board's layout, since a press captures the pointer. @param {MouseEvent} event
+   */
+  doubled = (event) => {
+    if (this.#tool !== 'pointer' || this.#draft || this.#moveHere || /** @type {HTMLElement} */ (event.target).closest('button, input, textarea, [popover], .wb-blank')) return
+    const at = this.#point(event), { areas, items } = layout(this.#one.rows), inside = (/** @type {import('./layout.js').Box} */ box, h = box.h) => at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + h
+    if (items.some((item) => item.kind !== 'arrow' && inside(item)) || areas.some((area) => inside(area, HEAD))) return
+    this.#make('note', { x: at.x - NOTE.w / 2, y: at.y - NOTE.h / 2 }, true)
   }
 
   /** Whether the pane is under 30rem, where the lanes show one section at a time. */
@@ -834,8 +866,8 @@ customElements.define('app-whiteboard', class extends HTMLElement {
   /** The field a row or a new one is written in: a section's name on one line, a note's or a text's words. @param {Row} [row] */
   #field(row) {
     const draft = /** @type {Draft} */ (this.#draft), input = (/** @type {Event} */ e) => { draft.words = /** @type {HTMLInputElement} */ (e.target).value }
-    return draft.kind === 'area' ? html`<input dir="auto" title=${t('whiteboards.sectionName')} .value=${draft.words} @input=${input} @keydown=${this.writing} @blur=${() => this.leave()}>`
-      : html`<textarea dir="auto" title=${row ? t('whiteboards.write') : t(draft.kind === 'text' ? 'whiteboards.newText' : 'whiteboards.newNote')} .value=${draft.words} @input=${input} @keydown=${this.writing} @blur=${() => this.leave()}></textarea>`
+    return draft.kind === 'area' ? html`<input dir="auto" title=${t('whiteboards.sectionName')} .value=${live(draft.words)} @input=${input} @keydown=${this.writing} @blur=${() => this.leave()}>`
+      : html`<textarea dir="auto" title=${row ? t('whiteboards.write') : t(draft.kind === 'text' ? 'whiteboards.newText' : 'whiteboards.newNote')} .value=${live(draft.words)} @input=${input} @keydown=${this.writing} @blur=${() => this.leave()}></textarea>`
   }
 
   /**
@@ -868,7 +900,7 @@ customElements.define('app-whiteboard', class extends HTMLElement {
         <ul>${inArea(id).map((item) => this.#item(one, item, area, jean, areas, Number(order.get(item.row.id))))}${draft?.area === id ? this.#newOne(draft) : nothing}</ul></section>`
     }
     return html`<div class="wb-board" role="region" aria-label=${t('whiteboards.board', { name: one.table.name })} data-tool=${this.#tool} ?data-moving=${!!this.#moveHere} ?inert=${this.#before || writing.peek() === one.folder}
-        @pointerdown=${this.down} @wheel=${this.wheel} @keydown=${this.keys} @dragenter=${this.over} @dragover=${this.over} @drop=${this.landed} @pointermove=${(/** @type {PointerEvent} */ e) => this.#tell(this.#point(e))}>
+        @pointerdown=${this.down} @dblclick=${this.doubled} @wheel=${this.wheel} @keydown=${this.keys} @dragenter=${this.over} @dragover=${this.over} @drop=${this.landed} @pointermove=${(/** @type {PointerEvent} */ e) => this.#tell(this.#point(e))}>
       <div class="wb-layer" dir=${dir}>
         <div class="wb-others" aria-hidden="true"></div>
         ${areas.map(section)}
@@ -876,8 +908,14 @@ customElements.define('app-whiteboard', class extends HTMLElement {
         ${draft?.kind === 'area' ? html`<div class="wb-area wb-draft" ${placed({ x: draft.x, y: draft.y, w: WIDE, h: 160 })}><h3 class="wb-area-head">${this.#field()}</h3></div>` : nothing}
         <svg class="wb-stroke" aria-hidden="true"><path class=${this.#ink === 'ink' ? 'wb-ink' : `wb-ink wb-hue-${this.#ink}`}/></svg>
         ${this.#box ? html`<div class="wb-box" ${placed(this.#box)}></div>` : nothing}
-      </div>
+      </div>${one.rows.length || this.#draft || this.#before || writing.peek() === one.folder ? nothing : this.#blank()}
     </div>`
+  }
+
+  /** What an empty board says in its middle: how to write on it, then New note and New section, made there. */
+  #blank() {
+    return html`<div class="wb-blank"><p dir="auto">${t('whiteboards.blank')}</p><div>
+      <button type="button" class="button" @click=${() => this.#make('note', this.#middle(), true)}>${NOTE_GLYPH}${t('whiteboards.newNote')}</button><button type="button" class="button" @click=${() => this.#make('section', this.#middle(WIDE, 160), true)}>${SECTION}${t('whiteboards.untitledSection')}</button></div></div>`
   }
 
   /** A note or a text being made where a tool put it. @param {Draft} draft */
@@ -916,10 +954,10 @@ customElements.define('app-whiteboard', class extends HTMLElement {
     next?.focus()
   }
 
-  /** The middle of the view, in board units, where what the keys make goes. */
-  #middle() {
-    const room = /** @type {Element} */ (this.querySelector('.wb-board')).getBoundingClientRect()
-    return this.#point({ clientX: room.x + room.width / 2 - NOTE.w / 2, clientY: room.y + room.height / 2 - NOTE.h / 2 })
+  /** Where something of a size lies in the middle of the view, in board units: what the keys make, or the empty board's buttons. */
+  #middle(w = NOTE.w, h = NOTE.h) {
+    const room = /** @type {Element} */ (this.querySelector('.wb-board')).getBoundingClientRect(), middle = this.#point({ clientX: room.x + room.width / 2, clientY: room.y + room.height / 2 })
+    return { x: middle.x - w / 2, y: middle.y - h / 2 }
   }
 
   /** The bar while notes are selected, in the same place: how many, Ask Jean, Section around them, Move to…, Delete, Done. @param {Area[]} areas */
@@ -938,33 +976,39 @@ customElements.define('app-whiteboard', class extends HTMLElement {
   }
 
   /**
-   * The shelf, floating at the board's foot: a note to write in, then the notes that wait, the newest first, in a row that scrolls, and
-   * Group them, which asks Jean to sort them; in the lanes, where those notes have a lane of their own, its field and Group them alone.
-   * @param {Loaded} one @param {Set<string>} jean @param {boolean} [lanes]
+   * The shelf, floating at the board's foot: the notes that wait, the newest first, in a row that scrolls, and Group them, which asks Jean
+   * to sort them; while none wait, there only as a note is dragged, to be dropped on. In the lanes, where those notes have a lane of their
+   * own, Group them alone. @param {Loaded} one @param {Set<string>} jean @param {boolean} [lanes]
    */
   #shelf(one, jean, lanes = false) {
     const { shelf, areas } = layout(one.rows)
-    return html`<section class=${`wb-shelf${shelf.length && !lanes ? '' : ' is-empty'}`} aria-labelledby=${`${this.#id}-shelf`} @pointerdown=${this.down} @keydown=${this.keys}>
-      <h3 id=${`${this.#id}-shelf`} class="visually-hidden">${t('whiteboards.shelf')}</h3>
-      <textarea class="wb-new" dir="auto" rows="1" title=${t('whiteboards.newNote')} placeholder=${t('whiteboards.newNote')} @keydown=${this.shelved}></textarea>
+    if (lanes && shelf.length < 2) return nothing
+    return html`<section class=${`wb-shelf${shelf.length ? '' : ' is-empty'}`} aria-labelledby=${`${this.#id}-shelf`} @pointerdown=${this.down} @keydown=${this.keys}>
+      <h3 id=${`${this.#id}-shelf`} class=${shelf.length ? 'visually-hidden' : nothing}>${t('whiteboards.shelf')}</h3>
       ${shelf.length ? html`${lanes ? nothing : html`<ul>${shelf.map((row) => this.#item(one, { row, kind: 'note', area: null, placed: false, x: 0, y: 0, ...NOTE }, { x: 0, y: 0 }, jean, areas, -1))}</ul>`}
         ${shelf.length > 1 ? html`<button type="button" class="button" @click=${() => send(t('whiteboards.groupThem', { name: one.table.name }), { notes: [] })}>${t('whiteboards.group')}</button>` : nothing}` : nothing}
     </section>`
   }
 
-  /** The lanes: a column for each section, then one for the notes in none, those that wait and those on the open board, each a card with its menu. @param {Loaded} one @param {Set<string>} jean */
+  /**
+   * The lanes: a column for each section, then one for the notes in none, those that wait and those on the open board, there too while
+   * there are no sections; each note a card with its menu, and New note at each lane's foot. @param {Loaded} one @param {Set<string>} jean
+   */
   #lanes(one, jean) {
     const { areas, items, shelf } = layout(one.rows), number = new Intl.NumberFormat(intlLocales())
+    const foot = (/** @type {string} */ lane, /** @type {string} */ name) => this.#draft?.shelf && (this.#draft.area ?? '') === lane ? html`<li class="wb-note wb-draft">${this.#field()}</li>`
+      : html`<li><button type="button" class="button subtle wb-add" aria-label=${lane ? t('whiteboards.newIn', { section: name }) : nothing} @click=${() => this.#open({ kind: 'note', area: lane || null, x: 0, y: 0, words: '', shelf: true })}>${icons.plus}${t('whiteboards.newNote')}</button></li>`
     const loose = [...items.filter((item) => !item.area && item.kind === 'note'), ...shelf.map((row) => ({ row, kind: /** @type {const} */ ('note'), area: null, placed: false, x: 0, y: 0, ...NOTE }))]
     // On a phone, one at a time, a strip of them over them: each a button that brings its lane, the one on show marked.
-    const tabs = this.#narrow() ? html`<nav class="wb-tabs" aria-label=${t('whiteboards.showLanes')}><ul>${[...areas.map((area) => [area.row.id, wordsOf(area.row), area.hue]), ...(loose.length ? [['', t('whiteboards.shelf'), -1]] : [])].map(([id, name, hue], i) => html`<li>
+    const looseLane = loose.length > 0 || !areas.length
+    const tabs = this.#narrow() ? html`<nav class="wb-tabs" aria-label=${t('whiteboards.showLanes')}><ul>${[...areas.map((area) => [area.row.id, wordsOf(area.row), area.hue]), ...(looseLane ? [['', t('whiteboards.shelf'), -1]] : [])].map(([id, name, hue], i) => html`<li>
       <button type="button" class="button subtle" data-area=${id} aria-current=${String(i === 0)} @click=${() => this.#bring(String(id))}><span class=${hue === -1 ? 'wb-dot' : `wb-dot wb-hue-${hue}`}></span><span dir="auto">${name}</span></button></li>`)}</ul></nav>` : nothing
     return html`${tabs}<div class="wb-lanes" dir=${one.table.dir ?? 'ltr'} @keydown=${this.keys} @scroll=${this.#shown}>${areas.map((area) => {
       const notes = items.filter((item) => item.area === area.row.id && item.kind === 'note')
       return html`<section class=${`wb-lane wb-hue-${area.hue}`} data-area=${area.row.id} aria-labelledby=${`${this.#id}-lane-${area.row.id}`}><h3 id=${`${this.#id}-lane-${area.row.id}`}><span class="wb-dot"></span><span dir="auto">${wordsOf(area.row)}</span> <span class="wb-count">${number.format(notes.length)}</span></h3>
-        <ul>${notes.map((item) => this.#item(one, { ...item, x: 0, y: 0 }, { x: 0, y: 0 }, jean, areas, -1))}</ul></section>`
-    })}${loose.length ? html`<section class="wb-lane is-loose" data-area="" aria-labelledby=${`${this.#id}-lane-loose`}><h3 id=${`${this.#id}-lane-loose`}><span class="wb-dot"></span><span dir="auto">${t('whiteboards.shelf')}</span> <span class="wb-count">${number.format(loose.length)}</span></h3>
-      <ul>${loose.map((item) => this.#item(one, { ...item, x: 0, y: 0 }, { x: 0, y: 0 }, jean, areas, -1))}</ul></section>` : nothing}</div>`
+        <ul>${notes.map((item) => this.#item(one, { ...item, x: 0, y: 0 }, { x: 0, y: 0 }, jean, areas, -1))}${foot(area.row.id, wordsOf(area.row))}</ul></section>`
+    })}${looseLane ? html`<section class="wb-lane is-loose" data-area="" aria-labelledby=${`${this.#id}-lane-loose`}><h3 id=${`${this.#id}-lane-loose`}><span class="wb-dot"></span><span dir="auto">${t('whiteboards.shelf')}</span> <span class="wb-count">${number.format(loose.length)}</span></h3>
+      <ul>${loose.map((item) => this.#item(one, { ...item, x: 0, y: 0 }, { x: 0, y: 0 }, jean, areas, -1))}${foot('', '')}</ul></section>` : nothing}</div>`
   }
 })
 

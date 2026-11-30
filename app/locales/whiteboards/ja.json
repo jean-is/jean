@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "セクションの名前",
   "whiteboards.newText": "新しいテキスト",
   "whiteboards.newNote": "新しいメモ",
+  "whiteboards.blank": "どこかをダブルクリックするとメモを追加できます。",
   "whiteboards.newIn": "「{section}」に新しいメモ",
   "whiteboards.tidy": "整列",
   "whiteboards.dated": "担当と日付を追加",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "矢印は「{from}」から「{to}」へ向かうようになりました。",
   "whiteboards.sectionMade": "セクションを作りました。",
   "whiteboards.written": "追加しました。",
-  "whiteboards.waiting": "「{name}」は棚にあります。",
   "whiteboards.putBack": "元の場所に戻しました。",
   "whiteboards.moving": "移動中：矢印キーで動かし、Enter で置き、Esc で元に戻します。",
   "whiteboards.removed": {

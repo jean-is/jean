@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "የክፍሉ ስም",
   "whiteboards.newText": "አዲስ ጽሑፍ",
   "whiteboards.newNote": "አዲስ ማስታወሻ",
+  "whiteboards.blank": "ማስታወሻ ለማከል የትኛውም ቦታ ላይ ሁለት ጊዜ ጠቅ ያድርጉ።",
   "whiteboards.newIn": "በ{section} ውስጥ አዲስ ማስታወሻ",
   "whiteboards.tidy": "አስተካክል",
   "whiteboards.dated": "ኃላፊና ቀን አክል",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "ቀስቱ አሁን ከ“{from}” ወደ “{to}” ይሄዳል።",
   "whiteboards.sectionMade": "ክፍል ተፈጥሯል።",
   "whiteboards.written": "ታክሏል።",
-  "whiteboards.waiting": "“{name}”፦ በመደርደሪያው ላይ።",
   "whiteboards.putBack": "ወደ ቀድሞ ቦታው ተመልሷል።",
   "whiteboards.moving": "በማንቀሳቀስ ላይ፦ ቀስቶች ያንቀሳቅሳሉ፣ Enter ያስቀምጣል፣ Esc ይመልሳል።",
   "whiteboards.removed": {

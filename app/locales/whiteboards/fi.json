@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "Osion nimi",
   "whiteboards.newText": "Uusi teksti",
   "whiteboards.newNote": "Uusi lappu",
+  "whiteboards.blank": "Lisää lappu kaksoisnapsauttamalla mihin tahansa.",
   "whiteboards.newIn": "Uusi lappu osioon {section}",
   "whiteboards.tidy": "Siivoa",
   "whiteboards.dated": "Lisää vastuuhenkilö ja päivä",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "Nuoli kulkee nyt kohteesta ”{from}” kohteeseen ”{to}”.",
   "whiteboards.sectionMade": "Osio luotu.",
   "whiteboards.written": "Lisätty.",
-  "whiteboards.waiting": "”{name}” on hyllyllä.",
   "whiteboards.putBack": "Palautettu paikalleen.",
   "whiteboards.moving": "Siirto: nuolet liikuttavat, Enter laskee paikalleen, Esc palauttaa.",
   "whiteboards.removed": {

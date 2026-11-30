@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "অংশের নাম",
   "whiteboards.newText": "নতুন লেখা",
   "whiteboards.newNote": "নতুন নোট",
+  "whiteboards.blank": "নোট যোগ করতে যেকোনো জায়গায় দুবার ক্লিক করুন।",
   "whiteboards.newIn": "{section}-এ নতুন নোট",
   "whiteboards.tidy": "গুছিয়ে রাখুন",
   "whiteboards.dated": "দায়িত্ব ও তারিখ যোগ করুন",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "তীরটি এখন “{from}” থেকে “{to}” পর্যন্ত যায়।",
   "whiteboards.sectionMade": "অংশ তৈরি হয়েছে।",
   "whiteboards.written": "যোগ হয়েছে।",
-  "whiteboards.waiting": "“{name}” তাকে আছে।",
   "whiteboards.putBack": "আগের জায়গায় ফেরানো হয়েছে।",
   "whiteboards.moving": "সরানো চলছে: তীরচিহ্ন দিয়ে নাড়ান, Enter দিয়ে রাখুন, Esc দিয়ে ফিরিয়ে দিন।",
   "whiteboards.removed": {

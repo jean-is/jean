@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "שם האזור",
   "whiteboards.newText": "טקסט חדש",
   "whiteboards.newNote": "פתק חדש",
+  "whiteboards.blank": "לחצו פעמיים בכל מקום כדי להוסיף פתק.",
   "whiteboards.newIn": "פתק חדש באזור {section}",
   "whiteboards.tidy": "סידור",
   "whiteboards.dated": "הוספת אחריות ותאריך",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "החץ מוביל עכשיו מ־“{from}” אל “{to}”.",
   "whiteboards.sectionMade": "האזור נוצר.",
   "whiteboards.written": "ההוספה בוצעה.",
-  "whiteboards.waiting": "“{name}” על המדף.",
   "whiteboards.putBack": "חזרה למקום הקודם.",
   "whiteboards.moving": "הזזה: החצים מזיזים, Enter מניח, Esc מחזיר.",
   "whiteboards.removed": {

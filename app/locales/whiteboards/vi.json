@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "Tên phần",
   "whiteboards.newText": "Văn bản mới",
   "whiteboards.newNote": "Ghi chú mới",
+  "whiteboards.blank": "Nhấp đúp vào bất kỳ đâu để thêm ghi chú.",
   "whiteboards.newIn": "Ghi chú mới trong {section}",
   "whiteboards.tidy": "Sắp gọn",
   "whiteboards.dated": "Thêm người phụ trách và ngày",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "Giờ mũi tên đi từ “{from}” đến “{to}”.",
   "whiteboards.sectionMade": "Đã tạo phần.",
   "whiteboards.written": "Đã thêm.",
-  "whiteboards.waiting": "“{name}” đang ở trên kệ.",
   "whiteboards.putBack": "Đã đặt lại chỗ cũ.",
   "whiteboards.moving": "Đang di chuyển: phím mũi tên để dời, Enter để đặt, Esc để trả lại.",
   "whiteboards.removed": {

@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "ਭਾਗ ਦਾ ਨਾਂ",
   "whiteboards.newText": "ਨਵੀਂ ਲਿਖਤ",
   "whiteboards.newNote": "ਨਵਾਂ ਨੋਟ",
+  "whiteboards.blank": "ਨੋਟ ਜੋੜਨ ਲਈ ਕਿਤੇ ਵੀ ਡਬਲ-ਕਲਿੱਕ ਕਰੋ।",
   "whiteboards.newIn": "{section} ਵਿੱਚ ਨਵਾਂ ਨੋਟ",
   "whiteboards.tidy": "ਸਜਾਓ",
   "whiteboards.dated": "ਜ਼ਿੰਮੇਵਾਰ ਅਤੇ ਤਾਰੀਖ਼ ਜੋੜੋ",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "ਤੀਰ ਹੁਣ {from} ਤੋਂ {to} ਤੱਕ ਜਾਂਦਾ ਹੈ।",
   "whiteboards.sectionMade": "ਭਾਗ ਬਣਾਇਆ।",
   "whiteboards.written": "ਜੋੜਿਆ।",
-  "whiteboards.waiting": "{name} ਸ਼ੈਲਫ਼ ’ਤੇ ਹੈ।",
   "whiteboards.putBack": "ਜਿੱਥੇ ਸੀ ਉੱਥੇ ਵਾਪਸ ਰੱਖਿਆ।",
   "whiteboards.moving": "ਹਿਲਾਉਣਾ: ਤੀਰ ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ ਇਸਨੂੰ ਹਿਲਾਉਂਦੀਆਂ ਹਨ, Enter ਰੱਖਦਾ ਹੈ, Escape ਵਾਪਸ ਕਰਦਾ ਹੈ।",
   "whiteboards.removed": {

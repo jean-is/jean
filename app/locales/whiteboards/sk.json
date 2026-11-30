@@ -44,6 +44,7 @@
   "whiteboards.sectionName": "Názov sekcie",
   "whiteboards.newText": "Nový text",
   "whiteboards.newNote": "Nový lístok",
+  "whiteboards.blank": "Dvojitým kliknutím kdekoľvek pridáte lístok.",
   "whiteboards.newIn": "Nový lístok v sekcii {section}",
   "whiteboards.tidy": "Upratať",
   "whiteboards.dated": "Pridať zodpovednú osobu a dátum",
@@ -95,7 +96,6 @@
   "whiteboards.arrowMoved": "Šípka teraz vedie z položky „{from}“ do položky „{to}“.",
   "whiteboards.sectionMade": "Sekcia vytvorená.",
   "whiteboards.written": "Pridané.",
-  "whiteboards.waiting": "„{name}“ je na poličke.",
   "whiteboards.putBack": "Vrátené na pôvodné miesto.",
   "whiteboards.moving": "Presúvanie: šípky posúvajú, Enter položí, Esc vráti späť.",
   "whiteboards.removed": {

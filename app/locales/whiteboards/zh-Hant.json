@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "分區名稱",
   "whiteboards.newText": "新文字",
   "whiteboards.newNote": "新便利貼",
+  "whiteboards.blank": "在任意位置按兩下即可新增便利貼。",
   "whiteboards.newIn": "在「{section}」中新增便利貼",
   "whiteboards.tidy": "整理",
   "whiteboards.dated": "新增負責人和日期",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "箭頭現在從「{from}」指向「{to}」。",
   "whiteboards.sectionMade": "已建立分區。",
   "whiteboards.written": "已新增。",
-  "whiteboards.waiting": "「{name}」在待整理區。",
   "whiteboards.putBack": "已放回原處。",
   "whiteboards.moving": "正在移動：方向鍵移動，Enter 放下，Esc 放回原處。",
   "whiteboards.removed": {

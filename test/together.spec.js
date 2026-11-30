@@ -142,21 +142,27 @@ test('Ana and Bob work on a whiteboard together: what each writes on it shows on
  */
 async function written(ana, bob, folder) {
   const [anas, bobs] = [ana.locator('app-whiteboard'), bob.locator('app-whiteboard')]
-  /** The words on a board's shelf, in any order. @param {import('@playwright/test').Locator} board */
-  const shelf = (board) => board.locator('.wb-shelf .wb-note .wb-words').allTextContents().then((all) => all.sort())
-  await anas.getByTitle('New note').fill('Book the offsite')
-  await anas.getByTitle('New note').press('Enter')
-  await expect.poll(() => shelf(bobs)).toEqual(['Book the offsite'])
-  await bobs.getByTitle('New note').fill('Fewer meetings')
-  await bobs.getByTitle('New note').press('Enter')
-  await expect.poll(() => shelf(anas)).toEqual(['Book the offsite', 'Fewer meetings'])
+  /** The words on a board's open ground, in any order. @param {import('@playwright/test').Locator} board */
+  const ground = (board) => board.locator('.wb-ground .wb-note .wb-words').allTextContents().then((all) => all.sort())
+  /** A note written with a double press on the open board, low on it, as far along as `along` of its width. @param {Page} page @param {string} words @param {number} along */
+  const write = async (page, words, along) => {
+    const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('app-whiteboard .wb-board').boundingBox())
+    await page.mouse.dblclick(box.x + box.width * along, box.y + box.height - 220)
+    await page.locator('app-whiteboard').getByTitle('New note').fill(words)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+  }
+  await write(ana, 'Book the offsite', 0.25)
+  await expect.poll(() => ground(bobs)).toEqual(['Book the offsite'])
+  await write(bob, 'Fewer meetings', 0.6)
+  await expect.poll(() => ground(anas)).toEqual(['Book the offsite', 'Fewer meetings'])
   await bob.evaluate(async (folder) => {
     const { load, change } = await import('/caps/tables/tables.js')
     const one = /** @type {any} */ (await load(folder)), area = one.rows.find((/** @type {any} */ row) => row.cells['@kind'] === 'area')
     await change(one, [{ row: one.rows.find((/** @type {any} */ row) => row.cells.note === 'Fewer meetings').id, set: { area: area.id } }], 'user')
   }, folder)
   await expect(anas.locator('.wb-area .wb-note .wb-words')).toHaveText(['Shipped the beta', 'Fewer meetings'])
-  await expect.poll(() => shelf(anas)).toEqual(['Book the offsite'])
+  await expect.poll(() => ground(anas)).toEqual(['Book the offsite'])
   // Each one's pointer shows on the other's board as they move it, with their name and their face among who is here, whichever board
   // was open before Together came.
   for (const [mover, board, name] of /** @type {const} */ ([[bob, anas, 'Bob'], [ana, bobs, 'Ana']])) {

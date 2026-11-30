@@ -42,6 +42,7 @@
   "whiteboards.sectionName": "विभागाचे नाव",
   "whiteboards.newText": "नवा मजकूर",
   "whiteboards.newNote": "नवी टीप",
+  "whiteboards.blank": "टीप जोडण्यासाठी कुठेही डबल-क्लिक करा.",
   "whiteboards.newIn": "{section} मध्ये नवी टीप",
   "whiteboards.tidy": "नीट लावा",
   "whiteboards.dated": "जबाबदार आणि तारीख जोडा",
@@ -89,7 +90,6 @@
   "whiteboards.arrowMoved": "बाण आता “{from}” पासून “{to}” पर्यंत जातो.",
   "whiteboards.sectionMade": "विभाग तयार झाला.",
   "whiteboards.written": "जोडले.",
-  "whiteboards.waiting": "“{name}” कप्प्यात आहे.",
   "whiteboards.putBack": "आधीच्या जागी परत ठेवले.",
   "whiteboards.moving": "हलवणे: बाणांनी हलवा, Enter ने ठेवा, Esc ने परत करा.",
   "whiteboards.removed": {

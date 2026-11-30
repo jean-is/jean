@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Nome della sezione",
   "whiteboards.newText": "Nuovo testo",
   "whiteboards.newNote": "Nuova nota",
+  "whiteboards.blank": "Fai doppio clic in un punto qualsiasi per aggiungere una nota.",
   "whiteboards.newIn": "Nuova nota in {section}",
   "whiteboards.tidy": "Riordina",
   "whiteboards.dated": "Aggiungi responsabile e data",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Ora la freccia va da «{from}» a «{to}».",
   "whiteboards.sectionMade": "Sezione creata.",
   "whiteboards.written": "Aggiunto.",
-  "whiteboards.waiting": "«{name}» è in attesa.",
   "whiteboards.putBack": "Di nuovo al suo posto.",
   "whiteboards.moving": "Spostamento: frecce per muovere, Invio per posare, Esc per annullare.",
   "whiteboards.removed": {

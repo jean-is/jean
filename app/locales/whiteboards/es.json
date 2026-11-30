@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Nombre de la sección",
   "whiteboards.newText": "Texto nuevo",
   "whiteboards.newNote": "Nota nueva",
+  "whiteboards.blank": "Haz doble clic en cualquier sitio para añadir una nota.",
   "whiteboards.newIn": "Nota nueva en {section}",
   "whiteboards.tidy": "Ordenar",
   "whiteboards.dated": "Añadir responsable y fecha",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Ahora la flecha va de «{from}» a «{to}».",
   "whiteboards.sectionMade": "Sección creada.",
   "whiteboards.written": "Añadido.",
-  "whiteboards.waiting": "«{name}» está en la bandeja.",
   "whiteboards.putBack": "De vuelta a su sitio.",
   "whiteboards.moving": "Moviendo: flechas para mover, Intro para soltar, Esc para deshacer.",
   "whiteboards.removed": {

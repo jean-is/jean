@@ -41,6 +41,7 @@
   "whiteboards.sectionName": "Nama bahagian",
   "whiteboards.newText": "Teks baharu",
   "whiteboards.newNote": "Nota baharu",
+  "whiteboards.blank": "Klik dua kali di mana-mana untuk menambah nota.",
   "whiteboards.newIn": "Nota baharu dalam {section}",
   "whiteboards.tidy": "Kemaskan",
   "whiteboards.dated": "Tambah pemilik dan tarikh",
@@ -86,7 +87,6 @@
   "whiteboards.arrowMoved": "Anak panah kini menghala dari “{from}” ke “{to}”.",
   "whiteboards.sectionMade": "Bahagian dibuat.",
   "whiteboards.written": "Ditambah.",
-  "whiteboards.waiting": "“{name}” ada di rak.",
   "whiteboards.putBack": "Diletakkan semula di tempat asal.",
   "whiteboards.moving": "Mengalihkan: anak panah menggerakkan, Enter meletakkan, Esc mengembalikan.",
   "whiteboards.removed": {

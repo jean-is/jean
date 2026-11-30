@@ -43,6 +43,7 @@
   "whiteboards.sectionName": "Nome di a sezzione",
   "whiteboards.newText": "Testu novu",
   "whiteboards.newNote": "Nota nova",
+  "whiteboards.blank": "Cliccate duie volte induve vulete per aghjunghje una nota.",
   "whiteboards.newIn": "Nota nova in {section}",
   "whiteboards.tidy": "Rimette in ordine",
   "whiteboards.dated": "Aghjunghje un rispunsevule è una data",
@@ -92,7 +93,6 @@
   "whiteboards.arrowMoved": "Avà a freccia và da « {from} » à « {to} ».",
   "whiteboards.sectionMade": "Sezzione creata.",
   "whiteboards.written": "Aghjuntu.",
-  "whiteboards.waiting": "« {name} » hè in attesa.",
   "whiteboards.putBack": "Torna à u so locu.",
   "whiteboards.moving": "Spiazzamentu : e frecce per move, Entrata per pusà, Esc per annullà.",
   "whiteboards.removed": {
