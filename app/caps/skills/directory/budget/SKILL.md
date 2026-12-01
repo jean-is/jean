@@ -127,7 +127,7 @@ Make the budget an Excel file with `write`, and show where the money goes as a c
    - in a monthly budget, what is paid once a year divided by 12, its item saying so ("Car insurance, 1/12 of the year");
    - for a year, a "Months" sheet with a column a month;
    - numbers plain (1234.5), and the currency in the column's name ("Planned (€)"), never in a cell;
-   - when a schedule is asked too, a "Planning" sheet in the same file: a row a task with its start and end, each phase a row of its name alone, then a column per month headed by its first day (2027-01-01), left empty, where the bars draw themselves.
+   - when a schedule is asked too, a "Planning" sheet in the same file: a row a task with its phase, start and end, then a column per month headed by its first day (2027-01-01), left empty, where the bars draw themselves in each phase's colour.
 4. Name the file in the user's language, such as "Household budget 2026.xlsx".
 5. In the answer, say in a sentence what comes in, what goes out and what is left. Then draw where the money goes in a fenced block tagged `echarts`, an ECharts option in strict JSON: a ring of spending by category (`"type": "pie"`, `"radius": ["40%", "70%"]`, seven slices at most, the rest as "Other"), or bars of planned against spent. Names in the user's language; no colours, which follow the user's theme.
 6. Then give two or three suggestions drawn from their numbers (the largest category, a subscription, how much to put aside each month to reach the goal), without judging. Give no investment advice; for debts that are hard to repay, point to a free debt-advice service where the user lives.

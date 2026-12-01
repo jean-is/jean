@@ -445,30 +445,33 @@ const MARK = /^[█▓▒░■□▪●◆◇✓✔xX\s]+$/
 
 /**
  * The Gantt chart a sheet holds: a run of three columns or more headed by dates in order, each a period from its date to the next's,
- * and to their left the first two columns whose cells are dates, each row's start and end. @param {string[][]} rows
- * @returns {{ start: number, end: number, first: number, last: number, after: number, months: boolean } | null} after: the day the last period ends before
+ * and to their left the first two columns whose cells are dates, each row's start and end, and the first whose words come back, two to
+ * seven of them (a phase, a lot), its group. @param {string[][]} rows
+ * @returns {{ start: number, end: number, first: number, last: number, after: number, months: boolean, group: number, groups: string[] } | null} after: the day the last period ends before
  */
 export function timeline(rows) {
   const days = rows.length > 1 ? rows[0].map((value) => (numeric(value)?.[1] === 4 ? Number(numeric(value)?.[0]) : NaN)) : []
   const first = days.findIndex((day, i) => day < days[i + 1] && days[i + 1] < days[i + 2])
-  let last = first
-  while (days[last + 1] > days[last]) last++
+  const last = first + days.slice(first).findIndex((day, i, all) => !(all[i + 1] > day))
   const [start, end] = (rows[0] ?? []).slice(0, Math.max(first, 0)).flatMap((_, c) => (rows.slice(1).some((row) => numeric(row[c] ?? '')?.[1] === 4) && rows.slice(1).every((row) => !row[c] || numeric(row[c])?.[1] === 4) ? [c] : []))
   if (end === undefined) return null
   // A month or a quarter on in months, so that the last ends with its month; else as long as the one before.
   const months = rows[0].slice(first, last + 1).every((value) => value.endsWith('-01')), [year, month] = rows[0][last].split('-').map(Number), [, before] = rows[0][last - 1].split('-').map(Number)
-  return { start, end, first, last, months, after: months ? Date.UTC(year, month - 1 + ((month - before + 12) % 12 || 12), 1) / 864e5 + 25569 : 2 * days[last] - days[last - 1] }
+  const kinds = rows[0].slice(0, first).map((_, c) => [...new Set(rows.slice(1).map((row) => row[c] ?? '').filter(Boolean))]), group = kinds.findIndex((words, c) => c !== start && c !== end && words.length > 1 && words.length < 8 && words.length < rows.slice(1).filter((row) => row[c]).length && !numeric(words[0]))
+  return { start, end, first, last, months, group, groups: kinds[group] ?? [], after: months ? Date.UTC(year, month - 1 + ((month - before + 12) % 12 || 12), 1) / 864e5 + 25569 : 2 * days[last] - days[last - 1] }
 }
 
 /**
  * A Gantt chart's bars, drawn as Excel draws a rule's fill so that they follow the dates: a period's cell filled where its row runs then,
- * in the look's colour, or in its ink where the row starts and ends on one day (a milestone). The last period ends on a date written out.
- * @param {NonNullable<ReturnType<typeof timeline>>} plan @param {number} height
+ * in its group's colour (the look's for the first, or none), or in the ink where the row starts and ends on one day (a milestone),
+ * a gap between rows; each year's January after a line. The last period ends on a date written out.
+ * @param {NonNullable<ReturnType<typeof timeline>>} plan @param {string[]} heads the header row @param {number} height
  */
-const bars = ({ start, end, first, last, after }, height) => /** @type {[number, number, string | number][]} */ ([[first, last - 1, `${column(first + 1)}$1`], [last, last, after]]).map(([from, to, until], i) => {
-  const [s, e, at] = [`$${column(start)}2`, `$${column(end)}2`, `${column(from)}$1`], rule = (/** @type {number} */ dxf, /** @type {string} */ formula) => `<cfRule type="expression" dxfId="${dxf}" priority="${i * 2 + dxf + 1}"${dxf ? '' : ' stopIfTrue="1"'}><formula>${xml(formula)}</formula></cfRule>`
-  return `<conditionalFormatting sqref="${column(from)}2:${column(to)}${height}">${rule(0, `AND(${s}=${e},${s}<${until},${s}>=${at})`)}${rule(1, `AND(${s}<${until},${e}>=${at})`)}</conditionalFormatting>`
-}).join('')
+const bars = ({ start, end, first, last, after, group, groups }, heads, height) => /** @type {[number, number, string | number][]} */ ([[first, last - 1, `${column(first + 1)}$1`], [last, last, after]]).map(([from, to, until], i) => {
+  const [s, e, at] = [`$${column(start)}2`, `$${column(end)}2`, `${column(from)}$1`], rule = (/** @type {number} */ dxf, /** @type {string} */ formula, /** @type {number} */ k) => `<cfRule type="expression" dxfId="${dxf}" priority="${i * 9 + k + 1}"${dxf ? '' : ' stopIfTrue="1"'}><formula>${xml(formula)}</formula></cfRule>`
+  const runs = `${s}<${until},${e}>=${at}`, kinds = groups.map((words, k) => rule(k ? k + 1 : 1, `AND($${column(group)}2="${words.replace(/"/g, '""')}",${runs})`, k + 1)).join('')
+  return `<conditionalFormatting sqref="${column(from)}2:${column(to)}${height}">${rule(0, `AND(${s}=${e},${s}<${until},${s}>=${at})`, 0)}${kinds}${rule(1, `AND(${runs})`, 8)}</conditionalFormatting>`
+}).join('') + heads.flatMap((head, c) => (c > first && c <= last && head.endsWith('-01-01') ? [`${column(c)}1:${column(c)}${height}`] : [])).join(' ').replace(/.+/, (years) => `<conditionalFormatting sqref="${years}"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting>`)
 
 /** @param {Sheet[]} sheets @param {Date} [date] @param {Look} [look] @param {string} [title] */
 async function xlsx(sheets, date, look = {}, title = '') {
@@ -504,12 +507,12 @@ async function xlsx(sheets, date, look = {}, title = '') {
     const cols = widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')
     // The header stays in view as the rows scroll, and a Gantt chart's tasks as its periods do, when they leave it room;
     // a sheet in Arabic or Hebrew runs right to left.
-    const across = plan && widths.slice(0, plan.first).reduce((a, b) => a + b + 2, 0) <= 80 ? plan.first : 0
+    const across = plan && widths.slice(0, plan.first).reduce((a, b) => a + b + 2, 0) <= 120 ? plan.first : 0
     const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(across)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
     const direction = rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''
     const data = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => (r === 0 && period(c) ? `<c r="${column(c)}1" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>`
       : cell(period(c) && MARK.test(value) ? '' : value, `${column(c)}${r + 1}`, r === 0 && header, numbers, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
-    return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows.length) : ''}</worksheet>`
+    return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}</worksheet>`
   })
   const n = sheets.length
   return zip({
@@ -533,14 +536,16 @@ const xf = (format, font = 0, fill = 0, border = 0) => `<xf numFmtId="${format}"
 const argb = (colour) => `rgb="FF${colour.slice(1).toUpperCase()}"`
 /**
  * The styles: words in the look's ink and face; a head row in its colour and headings' face, on its pale fill, over a line in its colour (D664),
- * a Gantt chart's periods there as months (17) or days (16); a group's row in bold; a bar in the look's colour, a milestone in its ink. @param {Look} look
+ * a Gantt chart's periods there as months (17) or days (16); a group's row in bold; a milestone in its ink, a bar in the look's colour,
+ * or its group's among six more apart for colour blindness, each over a white line, and a year's line in grey. @param {Look} look
  */
 function sheetStyles(look) {
   const { colour, ink, soft } = look, [head, body] = faces(look), line = colour ? `<border><left/><right/><top/><bottom style="medium"><color ${argb(colour)}/></bottom><diagonal/></border>` : '', tint = colour ?? ink
-  const words = `<sz val="11"/>${ink ? `<color ${argb(ink)}/>` : ''}<name val="${xml(body)}"/>`, solid = (/** @type {string} */ fill) => `<dxf><fill><patternFill patternType="solid"><fgColor ${argb(fill)}/><bgColor ${argb(fill)}/></patternFill></fill></dxf>`
+  const edge = (/** @type {string} */ side, /** @type {string} */ style, /** @type {string} */ colour) => `<${side} style="${style}"><color ${argb(colour)}/></${side}>`
+  const words = `<sz val="11"/>${ink ? `<color ${argb(ink)}/>` : ''}<name val="${xml(body)}"/>`, solid = (/** @type {string} */ fill) => `<dxf><fill><patternFill patternType="solid"><fgColor ${argb(fill)}/><bgColor ${argb(fill)}/></patternFill></fill><border>${edge('top', 'medium', '#FFFFFF')}${edge('bottom', 'medium', '#FFFFFF')}</border></dxf>`
   return `${HEAD}<styleSheet xmlns="${SHEET}"><fonts count="3"><font>${words}</font><font><b/><sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(head)}"/></font><font><b/>${words}</font></fonts>`
     + `<fills count="${soft ? 3 : 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${soft ? `<fill><patternFill patternType="solid"><fgColor ${argb(soft)}/><bgColor indexed="64"/></patternFill></fill>` : ''}</fills><borders count="${line ? 2 : 1}"><border><left/><right/><top/><bottom/><diagonal/></border>${line}</borders>`
     + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0)}${xf(0, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(9)}${xf(10)}${xf(14)}`
     + `${xf(17, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(16, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(0, 2)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
-    + `<dxfs count="2">${solid(ink ?? '#1F2937')}${solid(colour ?? '#4472C4')}</dxfs></styleSheet>`
+    + `<dxfs count="9">${[ink ?? '#1F2937', colour ?? '#4472C4', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#8C8C8C'].map(solid).join('')}<dxf><border>${edge('left', 'thin', '#8C8C8C')}</border></dxf></dxfs></styleSheet>`
 }

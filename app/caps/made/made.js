@@ -74,7 +74,7 @@ const writeTool = {
       '.docx, a Word document, written in Markdown (headings, lists, tables, bold, links);',
       '.xlsx, any spreadsheet (a budget, a plan, a list), written as CSV, or as Markdown tables, each under a heading that names its sheet:',
       'numbers plain (1234.5), dates as 2026-10-03, formulas in English (=SUM(B2:B9));',
-      'a Gantt chart as columns for start and end, then a column per month or week headed by its first day (2027-01-01) and left empty, which fills in as bars;',
+      'a Gantt chart as columns for task, phase (a few, each over several tasks), start and end, then a column per month or week headed by its first day (2027-01-01) and left empty, which fills in as bars in each phase\'s colour;',
       'or any text file, as it is (.md, .html, .svg, .json, .ics, .tex, .py…; .csv only when asked for).',
       'Unless they ask for a file, make or offer instead: a table to keep track of something, a design to print or post, pictures for a picture or illustration. Three documents or more at once: offer helpers before the first.',
     ].join(' '),

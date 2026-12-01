@@ -209,9 +209,12 @@ test('xlsx: several sheets read back in order; a sheet in Arabic runs right to l
 test('timeline: periods headed by dates in order, three at least, and the first two columns of dates to their left, each row\'s start and end', () => {
   const head = ['Tâche', 'Début', 'Fin', '2027-01-01', '2027-02-01', '2027-03-01']
   // A month on from the last, or a quarter in quarters, or as long as the period before.
-  assert.deepEqual(timeline([head, ['Mandat', '2027-01-04', '2027-02-15', '', '', '']]), { start: 1, end: 2, first: 3, last: 5, months: true, after: 46478 })
+  assert.deepEqual(timeline([head, ['Mandat', '2027-01-04', '2027-02-15', '', '', '']]), { start: 1, end: 2, first: 3, last: 5, months: true, group: -1, groups: [], after: 46478 })
   assert.equal(timeline([['T', 'Start', 'End', '2027-10-01', '2028-01-01', '2028-04-01'], ['a', '2027-10-04', '2028-02-01']])?.after, 46935)
-  assert.deepEqual(timeline([['T', 'Start', 'End', '2027-01-04', '2027-01-11', '2027-01-18'], ['a', '2027-01-05', '2027-01-12']]), { start: 1, end: 2, first: 3, last: 5, months: false, after: 46412 })
+  assert.deepEqual(timeline([['T', 'Start', 'End', '2027-01-04', '2027-01-11', '2027-01-18'], ['a', '2027-01-05', '2027-01-12']]), { start: 1, end: 2, first: 3, last: 5, months: false, group: -1, groups: [], after: 46412 })
+  // Its group: the first column of words that come back, two to seven of them; never a column of numbers or one that never repeats.
+  const phased = [['N', 'Tâche', 'Phase', 'Début', 'Fin', ...head.slice(3)], ...[['Foncier', 'a'], ['Foncier', 'b'], ['Permis', 'c'], ['Permis', 'd']].map(([phase, task], i) => [String(i), task, phase, '2027-01-04', '2027-02-15'])]
+  assert.deepEqual(timeline(phased), { start: 3, end: 4, first: 5, last: 7, months: true, group: 2, groups: ['Foncier', 'Permis'], after: 46478 })
   // None: a budget's due dates, periods with one column of dates beside them, two periods, dates out of order, nothing.
   assert.equal(timeline([['Item', 'Due', 'Paid'], ['Rent', '2027-01-01', '2027-01-03']]), null)
   assert.equal(timeline([head, ['Mandat', 'ENIA', '2027-02-15']]), null)
@@ -232,13 +235,25 @@ test('xlsx: a Gantt chart\'s bars are its periods\' fill where each row runs, wh
   assert.match(sheet, /<c r="A2" t="s" s="7">/)
   assert.doesNotMatch(sheet, /r="[EFG][34]"/)
   assert.ok(sheet.includes('<conditionalFormatting sqref="E2:F4"><cfRule type="expression" dxfId="0" priority="1" stopIfTrue="1"><formula>AND($C2=$D2,$C2&lt;F$1,$C2&gt;=E$1)</formula></cfRule>'
-    + '<cfRule type="expression" dxfId="1" priority="2"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'))
+    + '<cfRule type="expression" dxfId="1" priority="9"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'))
   assert.match(sheet, /<conditionalFormatting sqref="G2:G4">.*AND\(\$C2&lt;46478,\$D2&gt;=G\$1\)/)
   assert.ok(sheet.indexOf('</sheetData><conditionalFormatting') > 0, 'after the cells, as Excel reads them')
   // Read back, its periods are dates, its cleared cells empty.
   assert.deepEqual(await extractPages(file.name, file.bytes), ['Sheet: Planning\nTâche\tResponsable\tDébut\tFin\t2027-01-01\t2027-02-01\t2027-03-01\n1. Tranche 1\nMandat\tENIA\t2027-01-04\t2027-02-15\nClosing T1\tENIA\t2027-03-15\t2027-03-15'])
   // A sheet without one stays as it was.
   assert.doesNotMatch((await parts((await makeFile('b.xlsx', 'Item,Due\nRent,2027-01-01', { date: DATE })).bytes))['xl/worksheets/sheet1.xml'], /conditionalFormatting|xSplit/)
+})
+
+test('xlsx: a Gantt chart\'s bars take their group\'s colour, a phase\'s or a lot\'s, and each January comes after a line', async () => {
+  const rows = [['Le "Foncier"', 'Bail', '2026-11-02', '2026-12-18'], ['Le "Foncier"', 'Acte', '2027-01-04', '2027-01-04'], ['Permis', 'Dépôt', '2026-12-01', '2027-01-29'], ['Permis', 'Purge', '2027-01-04', '2027-02-26']]
+  const csv = ['Phase,Tâche,Début,Fin,2026-11-01,2026-12-01,2027-01-01,2027-02-01', ...rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))].join('\n')
+  const sheet = (await parts((await makeFile('Plan.xlsx', csv, { date: DATE })).bytes))['xl/worksheets/sheet1.xml']
+  // A milestone first, then each group in its colour, then the rest in the first's; a group's words quoted as Excel quotes them.
+  assert.ok(sheet.includes('<conditionalFormatting sqref="E2:G5"><cfRule type="expression" dxfId="0" priority="1" stopIfTrue="1"><formula>AND($C2=$D2,$C2&lt;F$1,$C2&gt;=E$1)</formula></cfRule>'
+    + '<cfRule type="expression" dxfId="1" priority="2"><formula>AND($A2=&quot;Le &quot;&quot;Foncier&quot;&quot;&quot;,$C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule>'
+    + '<cfRule type="expression" dxfId="2" priority="3"><formula>AND($A2=&quot;Permis&quot;,$C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule>'
+    + '<cfRule type="expression" dxfId="1" priority="9"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'), sheet)
+  assert.ok(sheet.includes('<conditionalFormatting sqref="G1:G5"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting></worksheet>'))
 })
 
 // ─── Changing a file ─────────────────────────────────────────────────────────
@@ -346,8 +361,8 @@ test('xlsx: in the look, a head row in its colour and headings\' face on its pal
   const styles = async (/** @type {any} */ look) => (await parts((await makeFile('a.xlsx', 'Item,Cost\nRent,1200\n', { date: DATE, look })).bytes))['xl/styles.xml']
   const own = await styles({ colour: '#0f5d58', ink: '#222222', soft: '#eef5f4', fonts: { heading: ['Bar & Co'], body: ['Inter', 'sans-serif'] } })
   assert.match(own, /<fonts count="3"><font><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF0F5D58"\/><name val="Bar &amp; Co"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><\/fonts>/)
-  // A Gantt chart's bars in its colour, a milestone in its ink.
-  assert.match(own, /<dxfs count="2"><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF222222"\/><bgColor rgb="FF222222"\/><\/patternFill><\/fill><\/dxf><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF0F5D58"\/>/)
+  // A Gantt chart's milestones in its ink, its bars in its colour, then six more apart for colour blindness, each over a white line; a year's line in grey.
+  assert.match(own, /<dxfs count="9"><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF222222"\/><bgColor rgb="FF222222"\/><\/patternFill><\/fill><border><top style="medium"><color rgb="FFFFFFFF"\/><\/top><bottom style="medium"><color rgb="FFFFFFFF"\/><\/bottom><\/border><\/dxf><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF0F5D58"\/>/)
   assert.match(own, /<fills count="3">.*<fgColor rgb="FFEEF5F4"\/>/)
   assert.match(own, /<borders count="2">.*<bottom style="medium"><color rgb="FF0F5D58"\/><\/bottom>/)
   assert.match(own, /<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"\/>/)
