@@ -8,6 +8,8 @@ export class Element extends HTMLElement {
   #dispose
 
   connectedCallback() {
+    // What a template gave it before it was defined goes through its own setter now.
+    for (const [name, value] of Object.entries(this)) if (name in Object.getPrototypeOf(this) && !(name in HTMLElement.prototype)) delete (/** @type {any} */ (this))[name], (/** @type {any} */ (this))[name] = value
     this.#dispose = effect(() => {
       render(this.render(), this)
       this.updated()

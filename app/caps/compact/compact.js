@@ -207,18 +207,6 @@ class Compaction extends Element {
   set entry(/** @type {ToolCallInfo} */ entry) { this.#entry.value = entry }
   set record(/** @type {CompactionUpdate} */ record) { this.#record.value = record }
 
-  connectedCallback() {
-    // What it was given before it was defined.
-    const self = /** @type {any} */ (this)
-    for (const name of ['entry', 'record']) {
-      if (!Object.hasOwn(this, name)) continue
-      const value = self[name]
-      delete self[name]
-      self[name] = value
-    }
-    super.connectedCallback()
-  }
-
   render() {
     const [entry, record] = [this.#entry.value, this.#record.value]
     if (entry) return t(entry.status === 'failed' ? 'compact.failed' : entry.status === 'completed' ? 'compact.done' : 'compact.doing')

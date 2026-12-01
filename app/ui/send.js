@@ -17,6 +17,7 @@ import { removal } from './removal.js'
 import { t, useStrings, locale, languageName } from '../core/i18n.js'
 import { fileText, documentPart, splitPages, pagesThatFit, preselect, estimateTokens, estimateMessages, sourceNumber, nextSource } from '../core/files.js'
 import { getSecret } from './secrets.js'
+import { windowOf } from './prices.js'
 import { unlock, contributions, slots, FIRST_REQUEST } from './caps.js'
 import { begin, moveTo, mark, end, watched, deciding } from './trail.js'
 import {
@@ -92,20 +93,24 @@ export function seesPictures(brain) {
   return brain.api !== 'device' && (!input || input.includes('image'))
 }
 
-/** @param {BrainConfig} brain */
-function contextTokens(brain) {
-  return brain.api === 'device' ? DEVICE_CONTEXT : app.models.value[brain.id]?.find((model) => model.id === brain.model)?.contextLength ?? DEFAULT_CONTEXT
+/**
+ * How many tokens a brain reads at most: as its provider lists it, else as models.dev's catalogue says (Gemini's and
+ * OpenAI's lists don't), so a task is summed up near its window, not a quarter of the way to it (D359).
+ * @param {BrainConfig} brain @returns {Promise<number>}
+ */
+async function contextTokens(brain) {
+  return brain.api === 'device' ? DEVICE_CONTEXT : app.models.value[brain.id]?.find((model) => model.id === brain.model)?.contextLength ?? (await windowOf(brain.provider, brain.model)) ?? DEFAULT_CONTEXT
 }
 
 /**
  * Links for the files about to be sent. Each records which pages go into the context,
  * decided now against the brain's budget and then frozen (files.js): the first ones, or for a
  * brain of 32k or less, such as the device's, those that match the message (D55).
- * @param {BrainConfig} brain @param {Envelope[]} records @param {import('./state.js').Attachment[]} items @param {string} text
+ * @param {number} window the brain's, in tokens @param {Envelope[]} records @param {import('./state.js').Attachment[]} items @param {string} text
  */
-function attachedLinks(brain, records, items, text) {
-  const small = contextTokens(brain) <= DEVICE_CONTEXT
-  let budget = contextTokens(brain) * DOCUMENT_SHARE
+function attachedLinks(window, records, items, text) {
+  const small = window <= DEVICE_CONTEXT
+  let budget = window * DOCUMENT_SHARE
   /** @type {ResourceLink[]} */
   const links = []
   for (const { status, link, pages } of items) {
@@ -162,9 +167,7 @@ async function approve(toolCall, conversation) {
   const answer = await queue({ toolCall, conversation, task: held.offered })
   held.keep(answer)
   const option = /** @type {PermissionOption} */ (answer === 'allow_task' ? 'allow_once' : answer)
-  if (scope && option === 'allow_always') {
-    for (const other of app.decisions.value) if ('toolCall' in other && other.toolCall.name === toolCall.name && other.toolCall._meta?.[scope] === toolCall._meta?.[scope]) other.resolve('allow_once')
-  }
+  if (scope && option === 'allow_always') for (const other of app.decisions.value) if ('toolCall' in other && other.toolCall.name === toolCall.name && other.toolCall._meta?.[scope] === toolCall._meta?.[scope]) other.resolve('allow_once')
   // Kept, it says where it is taken back: a guard's keeps asking, and a call of no kind sets nothing. A service's
   // Always allow or Never is that service's alone, which its connection keeps and says.
   const always = ruleFromPermission(option)
@@ -233,7 +236,7 @@ async function prepare(text, brain, task, notes = [], items = app.attachments.va
   const head = frozen
     ? changeNotes(frozen.state, now, sections, tools.filter((tool) => tool.off).map((tool) => tool.spec.name))
     : [promptRecord(app.deviceId, buildSystemPrompt({ assistantName: assistantName(), uiLanguage: now.language, tools: lines.filter((line) => tools.some((tool) => tool.spec.name === line.name) || !all.some((tool) => tool.spec.name === line.name)), rules, sections, now: new Date() }), now)]
-  return [...head, ...notes, ...userRecords(text, attachedLinks(brain, records, items, text), app.deviceId)]
+  return [...head, ...notes, ...userRecords(text, attachedLinks(await contextTokens(brain), records, items, text), app.deviceId)]
 }
 
 // ─── Auto ────────────────────────────────────────────────────────────────────
@@ -628,7 +631,7 @@ async function runAgent(conversation, brain, meta, call, after, held, trail = be
     if (brain.api === 'device') await unlock('brain-local')
     // What the brain last read and wrote says how full its window is, unless a summary came since. Compaction comes in once
     // the conversation passes half of it (D359), as a request counted it or Jean estimates it, with what each call brings in.
-    const window = contextTokens(brain)
+    const window = await contextTokens(brain)
     const before = sent.findLast(({ update }) => update?.sessionUpdate === 'compaction_update' || (update?.sessionUpdate === 'tool_call' && !update.name && !update._meta?.parent && update.rawOutput?.usage))?.update
     const usage = before?.sessionUpdate === 'tool_call' ? before.rawOutput.usage : undefined
     const counted = (/** @type {import('../core/types.js').Usage | undefined} */ used) => (used?.inputTokens ?? 0) + (used?.outputTokens ?? 0)

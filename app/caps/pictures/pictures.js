@@ -327,16 +327,6 @@ class Picture extends Shown {
     else for (const [name, value] of [['type', picture.mimeType], ['name', picture.name], ['alt', String(call.rawInput?.description ?? '') || words(picture.name)], ['uri', picture.uri]]) if (this.getAttribute(name) !== value) this.setAttribute(name, value)
   }
 
-  connectedCallback() {
-    // Its call, given before the element was defined.
-    if (Object.hasOwn(this, 'call')) {
-      const call = /** @type {any} */ (this).call
-      delete (/** @type {any} */ (this)).call
-      this.call = call
-    }
-    super.connectedCallback()
-  }
-
   render() {
     const [url, name, alt, type] = [this.url.value, this.getAttribute('name') ?? '', this.getAttribute('alt') ?? '', this.getAttribute('type') ?? '']
     const making = this.#making.value
