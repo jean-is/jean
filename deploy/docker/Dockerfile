@@ -135,22 +135,22 @@ RUN sed -i 's/^worker_processes .*/worker_processes 2;/' /etc/nginx/nginx.conf \
 FROM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 AS nginx
 
 # The fixes that nginx's image doesn't have yet, for which Trivy fails CI: Alpine's musl and musl-utils 1.2.6-r3
-# (CVE-2026-107891) and zlib after 1.3.2-r0 (CVE-2026-85091), and nginx 1.30.7 (CVE-2026-113425, CVE-2026-121810,
-# CVE-2026-123007, CVE-2026-123633, CVE-2026-118899, CVE-2026-123634), nginx.org's own build from its repository for
-# the image's Alpine, whose key the image keeps and whose version its world pins, so it is added at the new one. apk
-# upgrades them in a copy of the image for the platform built, from the builder's own platform, running nothing of
-# that copy's, and Jean's image takes only their files outside etc/, where apk keeps the configuration nginx's image
-# rewrote, and apk's record of them, so that an image for another platform still runs nothing under emulation. This
-# stage and the COPY from it go once nginx's image at the digest pinned has them, which Trivy says when it scans that
-# image alone.
+# (CVE-2026-107891), zlib after 1.3.2-r0 (CVE-2026-85091), libcrypto3 and libssl3 3.5.9-r2 (CVE-2026-124709), and
+# nginx 1.30.7 (CVE-2026-113425, CVE-2026-121810, CVE-2026-123007, CVE-2026-123633, CVE-2026-118899, CVE-2026-123634),
+# nginx.org's own build from its repository for the image's Alpine, whose key the image keeps and whose version its
+# world pins, so it is added at the new one. apk upgrades them in a copy of the image for the platform built, from the
+# builder's own platform, running nothing of that copy's, and Jean's image takes only their files outside etc/, where
+# apk keeps the configuration nginx's image rewrote, and apk's record of them, so that an image for another platform
+# still runs nothing under emulation. This stage and the COPY from it go once nginx's image at the digest pinned has
+# them, which Trivy says when it scans that image alone.
 FROM --platform=$BUILDPLATFORM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 AS alpine-fixes
 USER root
 COPY --from=nginx / /target
-RUN apk --root /target upgrade --no-cache --no-scripts musl musl-utils zlib \
+RUN apk --root /target upgrade --no-cache --no-scripts musl musl-utils zlib libcrypto3 libssl3 \
  && apk --root /target --repositories-file /dev/null --no-cache --no-scripts \
       -X "https://nginx.org/packages/alpine/v$(grep -oE '^[0-9]+\.[0-9]+' /target/etc/alpine-release)/main" add nginx=1.30.7-r1 \
  && mkdir /fixes \
- && apk --root /target info -qL musl musl-utils zlib nginx | grep -v -e '^$' -e '^etc/' \
+ && apk --root /target info -qL musl musl-utils zlib libcrypto3 libssl3 nginx | grep -v -e '^$' -e '^etc/' \
   | tar -C /target -cf - -T - lib/apk/db/installed lib/apk/db/scripts.tar.gz lib/apk/db/triggers etc/apk/world \
   | tar -C /fixes -xf -
 
