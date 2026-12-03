@@ -166,3 +166,26 @@ test('an AI gateway the policy doesn’t say never trains is given nothing Googl
   expect(google.api.map(({ url }) => url.pathname)).toEqual(['/gmail/v1/users/me/profile'])
   expect(google.ai.some((body) => INBOX.some(({ subject }) => body.includes(subject)))).toBe(false)
 })
+
+test('from a language’s own address on jean.is, none chosen, Google is asked to send the person back to Jean’s one address, the one its app registers, and they come back connected, in that language at its address (D397)', async ({ page }) => {
+  const JEAN_IS = 'http://127.0.0.1:4186/'
+  // Google turns away any address but the one its app lists: Jean's root.
+  const google = await fakeGoogle(page, { jean: JEAN_IS })
+  await withPolicy(page, policy())
+  // In French, at its address, which this browser wouldn't pick.
+  await page.goto(`${JEAN_IS}fr`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.locator('#prompt')).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+Comma')
+  const dialog = page.locator('app-settings dialog[open]')
+  await dialog.locator('.settings-nav button', { hasText: 'Connexions' }).click()
+  const add = dialog.getByRole('button', { name: 'Connecter un service' })
+  await expect(dialog.locator('.connection-find').or(add)).toBeVisible()
+  if (await add.count()) await add.click()
+  await dialog.locator('.services .service').filter({ has: page.locator('strong', { hasText: /^Gmail$/ }) }).click()
+  await dialog.getByRole('button', { name: 'Connecter Gmail' }).click()
+  await expect(page.locator('.toast')).toContainText('Connexion établie : Gmail')
+  expect(google.authorized.map((url) => url.searchParams.get('redirect_uri'))).toEqual([JEAN_IS])
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  expect(new URL(page.url()).search).toBe('')
+})

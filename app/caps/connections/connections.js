@@ -401,7 +401,8 @@ export async function signIn(connection, challenge) {
     // An API names no sign-in server; its entry does (D349).
     const entry = knownFor(connection.url, app.policy, served.value)
     const metadata = await discover(connection.url, { challenge, fetch, issuer: entry?.api ? entry.app : undefined })
-    const redirectURI = location.origin + location.pathname
+    // Jean's own folder, whichever language's address it was opened at, is the one a service registers; Jean is back there in its language (D397).
+    const redirectURI = new URL('.', location.href).href
     // A service that can't register Jean takes the app the organisation registered there, or the gateway's.
     const given = entry?.clientId ?? (connection.gateway ? served.value.clients[metadata.issuer] : undefined)
     const { clientId, scope: registered } = given ? { clientId: given } : await registerClient(metadata, { redirectURI, name: BRAND.name, fetch })
@@ -410,6 +411,7 @@ export async function signIn(connection, challenge) {
     const hint = !another && new URL(metadata.issuer).host === new URL(app.policy.signIn?.issuer ?? 'x:').host && (await import('../signin/signin.js')).account.value
     const { url, pending } = await authorization(metadata, { clientId, redirectURI, another, scopes: entry?.scopes, only: entry?.only, params: { ...entry?.authorize, ...(hint && { login_hint: hint }) }, registered })
     sessionStorage.setItem(PENDING, JSON.stringify({ ...pending, connection: { ...connection, auth: 'oauth' }, route: location.hash, draft: app.draft.value }))
+    await (await import('../../ui/asked.js')).keepAskedLocale()
     location.assign(url)
   } catch (error) {
     console.warn(connection.url, error)

@@ -14,9 +14,10 @@
 // main content, its <main> the skip link's #main, the app's first screen above it in a <div> (ui/shell.js); where
 // something takes that screen's place (Creations), the room is the <main> again and the page goes, and while a
 // pane covers it (D635) it is out of the keys' way.
-import { app, effective, newConversation, newTasks, setLocale, turnPage, updateSettings, LOCALES } from './state.js'
+import { app, effective, newConversation, newTasks, setLocale, turnPage } from './state.js'
+import { keepAskedLocale } from './asked.js'
 import { homepage } from './shell.js'
-import { dir, locale, pickLocale } from '../core/i18n.js'
+import { dir } from '../core/i18n.js'
 import { yoursFirst } from './yours.js'
 import { idea, skillFor, focusComposer } from './composer.js'
 import { tiles } from './tiles.js'
@@ -206,7 +207,6 @@ export async function follow(home, shown, lang) {
   const own = document.querySelector(`link[rel="alternate"][hreflang="${home.lang}"]`)
   if (shown && own instanceof HTMLLinkElement) return history.replaceState(history.state, '', `${new URL(own.href).pathname}${location.search}${location.hash}`)
   if (shown) return
-  const asked = document.querySelector('meta[name="app-language"]')?.getAttribute('content')
-  if (asked && !location.pathname.endsWith('/') && !effective.value.settings.locale && locale.value === asked && pickLocale(LOCALES, navigator.languages) !== asked) updateSettings({ locale: asked }).catch(console.warn)
+  keepAskedLocale().catch(console.warn)
   if (!location.pathname.endsWith('/')) history.replaceState(history.state, '', `./${location.search}${location.hash}`)
 }
