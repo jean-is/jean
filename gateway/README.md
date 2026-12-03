@@ -28,7 +28,7 @@ One command serves Jean with the gateway at `/gateway` on the same address, alre
 npm run dev:gateway
 ```
 
-There, the redirect is `http://127.0.0.1:4173/`, and the apps go in `GATEWAY_CONFIG` before the command. jean.is's GitHub app is there already once `GITHUB_CLIENT_SECRET` gives its secret (`GITHUB_CLIENT_SECRET=… npm run dev:gateway`), for as long as that app's one callback is this address.
+There, the redirect is `http://127.0.0.1:4173/`, and the apps go in `GATEWAY_CONFIG` before the command. jean.is's GitHub app is there already once `GITHUB_CLIENT_SECRET` gives its secret (`GITHUB_CLIENT_SECRET=… npm run dev:gateway`), for as long as that app's one callback is this address, and jean.is's Google app, for Gmail, Calendar, Drive and Workspace, once `GOOGLE_CLIENT_SECRET` gives its, for as long as that app lists this address.
 
 ## What each service needs
 

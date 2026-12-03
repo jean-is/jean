@@ -6,7 +6,8 @@
 // address, and makes up the policy that sets it for Jean, as an organisation's would
 // (docs/enterprise.md); Connections is still found as anywhere else (D281). GATEWAY_CONFIG may add
 // its apps, or name fewer hosts. It holds jean.is's GitHub app too (D468) once GITHUB_CLIENT_SECRET
-// holds its secret, which GitHub asks for where a code is traded for tokens.
+// holds its secret, and jean.is's Google app, for Gmail, Calendar, Drive and Workspace, once
+// GOOGLE_CLIENT_SECRET holds its: each service asks for it where a code is traded for tokens.
 // With --share (npm run dev:share), a share host (host/, D361) runs beside it on SHARE_PORT (8788 by
 // default), an origin of its own as hst.ing is beside jean.is, for Jean opened from here, keeping its
 // shares in HOST_DIR (a folder of the system's temporary one by default); its viewer draws from this
@@ -50,19 +51,24 @@ const APP = resolve(ROOT, process.env.SITE || 'app')
 const EXAMPLES = join(ROOT, 'examples')
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.PORT) || 4173
-/** GitHub's app for Jean, jean.is's (D468), whose secret only GITHUB_CLIENT_SECRET gives. */
-const GITHUB = { issuer: 'https://github.com/login/oauth', tokenEndpoint: 'https://github.com/login/oauth/access_token', clientId: 'Ov23li3L3xwazOmvVYJc' }
+/** jean.is's apps (D468), each with the variable that alone gives its secret. */
+const APPS = [
+  { secret: 'GITHUB_CLIENT_SECRET', issuer: 'https://github.com/login/oauth', tokenEndpoint: 'https://github.com/login/oauth/access_token', clientId: 'Ov23li3L3xwazOmvVYJc' },
+  { secret: 'GOOGLE_CLIENT_SECRET', issuer: 'https://accounts.google.com', tokenEndpoint: 'https://oauth2.googleapis.com/token', clientId: '846553996622-t3tobivfvjpauekfr2g14p1v2afng6lg.apps.googleusercontent.com' },
+]
 /**
- * The gateway's configuration, with GitHub's app once its secret is given, unless it holds one for GitHub already.
+ * The gateway's configuration, with each of jean.is's apps whose secret is given, unless it holds one for that service already.
  * @param {import('../gateway/gateway.js').Config} config
  */
-function withGitHub (config) {
-  const secret = process.env.GITHUB_CLIENT_SECRET
-  if (!secret || config.clients?.some((client) => client.issuer === GITHUB.issuer)) return config
-  return { ...config, clients: [...config.clients ?? [], { ...GITHUB, clientSecret: secret }] }
+function withApps (config) {
+  const added = APPS.flatMap(({ secret, ...app }) => {
+    const clientSecret = process.env[secret]
+    return clientSecret && !config.clients?.some((client) => client.issuer === app.issuer) ? [{ ...app, clientSecret }] : []
+  })
+  return added.length ? { ...config, clients: [...config.clients ?? [], ...added] } : config
 }
 /** @type {import('../gateway/gateway.js').Config | null} */
-const GATEWAY = process.argv.includes('--gateway') ? withGitHub(JSON.parse(process.env.GATEWAY_CONFIG ?? '{}')) : null
+const GATEWAY = process.argv.includes('--gateway') ? withApps(JSON.parse(process.env.GATEWAY_CONFIG ?? '{}')) : null
 // For Jean wherever it is opened from here: 127.0.0.1 or localhost, on this port.
 const relay = GATEWAY && listener((request) => gateway({ ...GATEWAY, origins: [...GATEWAY.origins ?? [], new URL(request.url).origin] })(request))
 /** The share host's port, with --share; 0 without. */
@@ -412,7 +418,8 @@ function main () {
   })
   server.listen(PORT, HOST, () => {
     console.log(`Serving ${APP} at http://${HOST}:${PORT}/${GATEWAY ? `, with the gateway at http://${HOST}:${PORT}/gateway` : ''}`)
-    if (GATEWAY && !GATEWAY.clients?.some((client) => client.issuer === GITHUB.issuer)) console.log('GitHub signs in through it once GITHUB_CLIENT_SECRET holds the secret of its app (D468).')
+    const missing = APPS.filter((app) => GATEWAY && !GATEWAY.clients?.some((client) => client.issuer === app.issuer)).map((app) => app.secret)
+    if (missing.length) console.log(`jean.is's apps sign in through it once these hold their secrets (D468): ${missing.join(', ')}.`)
     if (process.argv.includes('--budgets')) watchBudgets()
   })
   if (SHARE_PORT) shareHost().catch((error) => {
