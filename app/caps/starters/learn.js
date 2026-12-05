@@ -2,8 +2,7 @@
 // Ideas under the box (D743): what shows, four at most, the project's own, then the person's everywhere, then those noticed and
 // not hidden; and what is noticed on the device, never by a brain: requests asked again, tasks that began alike (the same kind
 // as Skills is offered for, D121), three at least. Pure, under node --test.
-import { alike } from '../../core/search.js'
-import { firstWords } from '../../core/i18n.js'
+import { alike, firstWords } from '../../core/search.js'
 
 /** An idea: its words, its request with a skill it brings, or what it opens; noticed, the keys that hide it, one per task of its kind or its flow's; kept from one, its keys. @typedef {{ title: string, prompt: string, skill?: string, open?: () => unknown, keys?: string[], from?: string[] }} Idea */
 

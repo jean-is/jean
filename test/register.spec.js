@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { test, expect, start, connectFakeBrain, ask, answered, openSettings, closeSettings, chooseLanguage } from './helpers.js'
 
-const words = (/** @type {string} */ lang) => JSON.parse(readFileSync(new URL(`../app/locales/dialogs/${lang}.json`, import.meta.url), 'utf8'))
+const words = (/** @type {string} */ lang, part = 'dialogs/') => JSON.parse(readFileSync(new URL(`../app/locales/${part}${lang}.json`, import.meta.url), 'utf8'))
 /** The frozen prompt of the task on show, then its notes. @param {import('@playwright/test').Page} page */
 const told = (page) => page.evaluate(async () => {
   const records = (await import('/ui/state.js')).app.current.value?.records ?? []
@@ -57,6 +57,36 @@ test('a register chosen under the language is what the brain reads; a language�
   await expect(register).toHaveValue('old')
 })
 
+test('what Jean says beside its answers takes the register kept, from the first showing: the welcome, the box and an offer; a language’s own in it alone', async ({ page }) => {
+  await start(page)
+  const question = page.locator('.hero-question'), box = page.locator('#prompt'), casual = words('en', 'register/')
+  await expect(question).toHaveText(words('en', '')['welcome.question'])
+  const settings = await openSettings(page, words('en')['settings.general'])
+  await settings.locator('select.register').selectOption('casual')
+  await closeSettings(page)
+  await expect(question).toHaveText(casual['welcome.question.casual'])
+  await expect(box).toHaveAttribute('placeholder', casual['composer.placeholder.casual'])
+  // Kept, they are the room's first words, never the everyday ones a moment before.
+  await page.reload()
+  expect(await question.textContent()).toBe(casual['welcome.question.casual'])
+  expect(await box.getAttribute('placeholder')).toBe(casual['composer.placeholder.casual'])
+  // An offer in it too: a spreadsheet shared brings the computer's.
+  await connectFakeBrain(page)
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: 'Sales.csv', mimeType: 'text/csv', buffer: Buffer.from('month,total\nJan,10\n') })
+  await expect(page.locator('aside.offer')).toContainText(casual['cap.computer.offer.casual'])
+  await page.locator('aside.offer').getByRole('button', { name: 'No thanks' }).click()
+  // Japanese's own, in Japanese alone.
+  await openSettings(page, words('en')['settings.general'])
+  await chooseLanguage(settings, 'ja')
+  await settings.locator('select.register').selectOption('kansai')
+  await closeSettings(page)
+  await expect(question).toHaveText('なに手伝うたらええ？')
+  await openSettings(page, words('ja')['settings.general'])
+  await chooseLanguage(settings, 'en')
+  await closeSettings(page)
+  await expect(question).toHaveText(words('en', '')['welcome.question'])
+})
+
 test('by default nothing of a register is sent', async ({ page }) => {
   await start(page)
   await connectFakeBrain(page)
@@ -79,5 +109,12 @@ for (const lang of ['ar', 'ja']) {
     await expect(register.locator('option')).toHaveText(lang === 'ja' ? ['武士言葉', ...three, '関西弁'] : three)
     const [box, panel] = await Promise.all([register.boundingBox(), settings.locator('.settings-panel').boundingBox()])
     expect(box && panel && box.x >= panel.x && box.x + box.width <= panel.x + panel.width, 'the menu stays within the panel').toBe(true)
+    // The welcome and the box speak in it, within a phone's width.
+    await register.selectOption('formal')
+    await closeSettings(page)
+    const question = page.locator('.hero-question')
+    await expect(question).toHaveText(words(lang, 'register/')['welcome.question.formal'])
+    expect(await question.evaluate((element) => element.scrollWidth <= element.clientWidth && element.getBoundingClientRect().right <= innerWidth), 'the question fits').toBe(true)
+    await expect(page.locator('#prompt')).toHaveAttribute('placeholder', words(lang, 'register/')['composer.placeholder.formal'])
   })
 }

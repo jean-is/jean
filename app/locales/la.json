@@ -327,7 +327,7 @@
   "cap.people.offer": "Hoc alicui mittere qui quoque adiutore {name} utitur, et responsum eius recipere?",
   "cap.together.name": "Simul laborare",
   "cap.lock.name": "Sera",
-  "cap.lock.offer": "Opera, fasciculos et claves tuas obserare, ut tu solus ea in hoc instrumento aperire possis?",
+  "cap.lock.offer": "Opera, fasciculos et claves tuas obserare, ut nemo alius quam tu ea in hoc instrumento aperire possit?",
   "cap.lock.yes": "Seram pone",
   "cap.brain-local.name": "Cerebrum in hoc instrumento",
   "collection.allOn": "Omnia accensa sunt",

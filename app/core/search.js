@@ -2,7 +2,8 @@
 // BM25 with words split by Intl.Segmenter, so it works in every script (CJK and Thai have no spaces),
 // over an index made once: one engine for tools, past conversations, requests and documents.
 // And searching as people type: part of a word is enough, case and accents aside. And lists
-// in the order of the names they show, as the user's language sorts them.
+// in the order of the names they show, as the user's language sorts them. And a text's first words, for a title.
+import { locale } from './i18n.js'
 
 /** @type {Map<string | undefined, Intl.Segmenter>} */
 const segmenters = new Map()
@@ -12,6 +13,16 @@ export function words(text, lang) {
   let segmenter = segmenters.get(lang)
   if (!segmenter) segmenters.set(lang, (segmenter = new Intl.Segmenter(lang, { granularity: 'word' })))
   return [...segmenter.segment(text.toLowerCase())].filter((s) => s.isWordLike).map((s) => s.segment)
+}
+
+/** First words of a text, segmented in the interface's language (works for CJK and Thai). @param {string} text */
+export function firstWords(text, max = 8) {
+  let count = 0, out = ''
+  for (const { segment, isWordLike } of new Intl.Segmenter(locale.value, { granularity: 'word' }).segment(text.replace(/\s+/g, ' ').trim())) {
+    if (isWordLike && ++count > max) return out.trim() + '…'
+    out += segment
+  }
+  return out.trim()
 }
 
 /** What a text is searched by: its folded words, and a code such as C-4471 whole as well as in parts. @param {string} text */

@@ -8,7 +8,7 @@ import { app, loadModels, refreshConversations, keepRecords } from './state.js'
 import { getSecret } from './secrets.js'
 import { TIERS } from './auto.js'
 import { linkedFiles, metaRecord, openingOf, routineOf, titleOf } from '../core/events.js'
-import { firstWords } from '../core/i18n.js'
+import { firstWords } from '../core/search.js'
 import { fire } from '../core/hooks.js'
 import { contributions } from './caps.js'
 

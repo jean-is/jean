@@ -31,6 +31,11 @@ export function marked(bytes, maker, revision) {
   if (SIGNATURE.some((byte, i) => bytes[i] !== byte) || new TextDecoder().decode(bytes.subarray(12, 16)) !== 'IHDR') return bytes
   // Its type, its keyword, uncompressed, no language: then the packet.
   const body = new TextEncoder().encode(`iTXtXML:com.adobe.xmp\0\0\0\0\0${xmpOf(maker, revision)}`)
+  return withChunk(bytes, body)
+}
+
+/** A PNG with a chunk right after its IHDR, its body starting with its type. @param {Uint8Array} bytes @param {Uint8Array} body */
+export function withChunk(bytes, body) {
   // The signature and IHDR (13 bytes, with its length, type and CRC), then the chunk: its length, its body, its CRC.
   const head = 8 + 25
   const out = new Uint8Array(bytes.length + body.length + 8)

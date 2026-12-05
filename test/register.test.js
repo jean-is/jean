@@ -3,7 +3,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSystemPrompt, promptState, promptRecord, frozenPrompt, changeNotes, basePromptForBudget } from '../app/core/prompt.js'
+import { readFile } from 'node:fs/promises'
 import { registersOf, registerLine, NAMES } from '../app/ui/register.js'
+import { setLoader, useLocale, useStrings, register, t } from '../app/core/i18n.js'
 import { LOCALES } from './fixtures/locales.js'
 
 /** A language's own registers, in the menu's order, and the language each line names. */
@@ -99,4 +101,36 @@ test('a register chosen, changed or taken back in a conversation is a note, the 
   records.push(...taken)
   assert.equal(frozenPrompt(records)?.system, system)
   assert.deepEqual(changeNotes(/** @type {any} */ (frozenPrompt(records)).state, state('', true).state, state('', true).sections), [], 'and stays said')
+})
+
+test('what Jean says beside its answers takes the register kept, where its language has it: the welcome, the box and the offers', async () => {
+  setLoader(async (lang, part) => JSON.parse(await readFile(new URL(`../app/locales/${part && `${part}/`}${lang}.json`, import.meta.url), 'utf8').catch(() => 'null')))
+  await useStrings('register')
+  /** @param {string} lang @param {string} kept @param {string} key */
+  const said = async (lang, kept, key) => { await useLocale(lang); register.value = kept; return t(key) }
+  const KEYS = ['welcome.question', 'composer.placeholder', 'cap.memory.offer', 'cap.flows.inAnswer']
+  for (const lang of LOCALES) {
+    for (const key of KEYS) {
+      const [everyday, formal, casual] = [await said(lang, '', key), await said(lang, 'formal', key), await said(lang, 'casual', key)]
+      assert.equal(new Set([everyday, formal, casual]).size, 3, `${key} in ${lang}`)
+    }
+  }
+  assert.equal(await said('fr', 'formal', 'welcome.question'), 'En quoi puis-je vous être utile\u202f?')
+  assert.equal(await said('fr', 'old', 'welcome.question'), 'En quoy vous puis-je servir\u202f?')
+  // Canadian French has French's own, written as it writes, with no space before the question mark.
+  assert.equal(await said('fr-CA', 'old', 'welcome.question'), 'En quoy vous puis-je servir?')
+  // A language's own its own words, and none while the interface is in another: the everyday one there.
+  for (const [kept, lang] of [...own, ['old', 'fr-CA'], ['street', 'fr-CA']]) {
+    for (const key of KEYS) {
+      const text = await said(lang, kept, key)
+      assert.ok(!new Set([await said(lang, '', key), await said(lang, 'formal', key), await said(lang, 'casual', key)]).has(text), `${key} ${kept} in ${lang}`)
+    }
+    const other = lang === 'en' ? 'fr' : 'en'
+    assert.equal(await said(other, kept, 'welcome.question'), await said(other, '', 'welcome.question'), kept)
+  }
+  assert.match(await said('ru', 'prereform', 'welcome.question'), /ѣ/)
+  assert.match(await said('ja', 'samurai', 'welcome.question'), /ござる/)
+  // Its placeholders are its key's.
+  assert.match(await said('en', 'casual', 'cap.people.offer'), /\{name\}|Jean/)
+  register.value = ''
 })

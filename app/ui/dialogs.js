@@ -15,7 +15,7 @@ import { site } from './csp.js'
 import { t, tParts, locale, dir, intlLocales, useStrings, languageName, preferredLocales } from '../core/i18n.js'
 import { deviceVoices, listen, natural, SPEAKERS } from './voices.js'
 import { voiceMenu } from './language.js'
-import { registersOf, NAMES } from './register.js'
+import { registersOf, NAMES, follow } from './register.js'
 import { speaking } from './speech.js'
 import { icons } from './menu-icons.js'
 import { sidebarBody, keyNames, backwards } from './inbox.js'
@@ -30,6 +30,8 @@ import { styleSheet } from './sheet.js'
 // dialog imports this one. The sheet goes after ui/style.css, so its rules win a tie. Its lists to
 // pick from have the chevron that all have (ui/select.css).
 await Promise.all([useStrings('dialogs'), styleSheet('ui/dialogs.css'), styleSheet('ui/select.css')])
+// What Jean says beside its answers takes a register chosen in Settings (D776).
+follow(app.settings)
 
 /** Whether each dialog was last told to be open. @type {WeakMap<HTMLDialogElement, boolean>} */
 const told = new WeakMap()

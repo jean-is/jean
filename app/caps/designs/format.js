@@ -5,7 +5,7 @@
 // JSON at each save, in plain SVG 1.1: the ground, shapes, ornaments, pictures, QR codes, and each text part in the lines the browser
 // laid out (measured from the view, so the file looks the same where text isn't laid out). A PNG made from it
 // carries the same JSON in an iTXt chunk beside the AI's marks, so a picture sent back opens editable again. Pure.
-import { crc32 } from '../../core/zip.js'
+import { withChunk } from '../pictures/mark.js'
 import { pathsOf, inksOf } from './layout.js'
 
 /** @import { Design, Part } from './layout.js' */
@@ -94,16 +94,7 @@ export function fromSvg(svg) {
 export function withDesign(bytes, design) {
   if (SIGNATURE.some((byte, i) => bytes[i] !== byte)) return bytes
   // Its type, its keyword, uncompressed, no language and no translated keyword: then the JSON.
-  const body = new TextEncoder().encode(`iTXt${KEYWORD}\0\0\0\0\0${JSON.stringify(design)}`)
-  const head = 8 + 25
-  const out = new Uint8Array(bytes.length + body.length + 8)
-  const view = new DataView(out.buffer)
-  out.set(bytes.subarray(0, head))
-  view.setUint32(head, body.length - 4)
-  out.set(body, head + 4)
-  view.setUint32(head + 4 + body.length, crc32(body))
-  out.set(bytes.subarray(head), head + 8 + body.length)
-  return out
+  return withChunk(bytes, new TextEncoder().encode(`iTXt${KEYWORD}\0\0\0\0\0${JSON.stringify(design)}`))
 }
 
 /** The design a PNG carries, or null. @param {Uint8Array} bytes @returns {Design | null} */

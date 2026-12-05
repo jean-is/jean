@@ -15,7 +15,7 @@
   "lock.useCode": "Użyj kodu odzyskiwania",
   "lock.wrong": "To tego nie otwiera.",
   "lock.noPasskey": "Żaden klucz dostępu nie mógł tego tu zablokować. Użyj zamiast tego hasła.",
-  "lock.sealed": "Wszystko, co tu jest przechowywane, jest zaszyfrowane na tym urządzeniu. Zablokuj to, żeby tylko ty mógł to otworzyć.",
+  "lock.sealed": "Wszystko, co tu jest przechowywane, jest zaszyfrowane na tym urządzeniu. Zablokuj to, żeby nikt poza tobą nie mógł tego otworzyć.",
   "lock.withPasskey": "Zablokowane twoim kluczem dostępu. Otwiera się tylko nim lub kodem odzyskiwania.",
   "lock.withPassword": "Zablokowane twoim hasłem. Otwiera się tylko nim lub kodem odzyskiwania.",
   "lock.synced": "Twój zsynchronizowany folder przechowuje czytelne kopie.",

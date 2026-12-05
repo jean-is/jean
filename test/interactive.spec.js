@@ -479,7 +479,7 @@ test('an app keeps what it keeps in localStorage, by its name in its task, so it
   const copy = /** @type {string} */ (await current()).replace(/conversations\/([^/]+)\.jsonl$/, 'apps/$1.json')
 
   // The task deleted, what its apps kept goes with it, and the copy's stays.
-  await page.evaluate(async (path) => (await import('/ui/state.js')).removeConversation(path), task)
+  await page.evaluate(async (path) => { globalThis.confirm = () => true; await (await import('/ui/inbox.js')).deleteTask(path) }, task)
   await expect.poll(read).toEqual({})
   expect(await page.evaluate(async (path) => JSON.parse((await (await import('/ui/state.js')).app.fs.read(path)) ?? '{}'), copy)).toEqual({ format: 1, apps: { Tally: { count: '2' } } })
 })

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { LOCALES } from './fixtures/locales.js'
 import { intlLocales } from '../app/core/i18n.js'
+import { registersOf } from '../app/ui/register.js'
 import { sources, keysIn, showsDialogs, owner, PARTS as OWN } from './fixtures/keys.js'
 
 const dir = new URL('../app/locales/', import.meta.url)
@@ -17,20 +18,30 @@ const placeholders = (/** @type {unknown} */ value) => new Set(JSON.stringify(va
 const PARTS = ['', 'dialogs/', ...OWN.map((id) => `${id}/`)]
 const english = Object.fromEntries(await Promise.all(PARTS.map(async (part) => [part, await load(part, 'en.json')])))
 const others = (await readdir(dir)).filter((file) => file.endsWith('.json') && file !== 'en.json')
+// What Jean says to the person beside its answers takes the register kept (D776): the welcome's question, the box's words and
+// the offers, each in locales/register/ as `<key>.<register>`, for every register its language offers, its own among them.
+const REGISTERED = Object.keys(english['']).filter((key) => /^(welcome\.question|composer\.placeholder|cap\..+\.(offer|inAnswer))$/.test(key))
+const registered = (/** @type {string} */ lang) => REGISTERED.flatMap((key) => registersOf(lang).filter(Boolean).map((id) => `${key}.${id}`))
+/** The string a key stands for: in locales/register/, its key's in the room's catalogue. @param {string} part @param {string} key */
+const source = (part, key) => (part === 'register/' ? english[''][key.slice(0, key.lastIndexOf('.'))] : english[part][key])
+
+test('register/en.json holds what Jean says beside its answers in each of English’s registers', () => {
+  assert.ok(REGISTERED.length > 30, 'the welcome, the box and the offers')
+  assert.deepEqual(Object.keys(english['register/']).sort(), registered('en').sort())
+})
 
 for (const file of others) {
   for (const part of PARTS) {
     test(`${part}${file} matches ${part}en.json`, async () => {
-      const en = english[part]
       const catalog = await load(part, file)
-      assert.deepEqual(Object.keys(catalog).sort(), Object.keys(en).sort())
       const lang = file.slice(0, -'.json'.length)
+      assert.deepEqual(Object.keys(catalog).sort(), (part === 'register/' ? registered(lang) : Object.keys(english[part])).sort())
       const categories = new Intl.PluralRules(intlLocales(lang)).resolvedOptions().pluralCategories
       for (const [key, value] of Object.entries(catalog)) {
-        const allowed = placeholders(en[key])
+        const allowed = placeholders(source(part, key))
         for (const name of placeholders(value)) assert.ok(allowed.has(name), `${file} ${key}: unknown placeholder ${name}`)
         // A plural covers every form the language uses (Arabic has six).
-        if (typeof en[key] === 'object') for (const category of categories) assert.ok(category in value, `${file} ${key}: no "${category}" form`)
+        if (typeof source(part, key) === 'object') for (const category of categories) assert.ok(category in value, `${file} ${key}: no "${category}" form`)
         else assert.equal(typeof value, 'string', `${file} ${key}`)
       }
     })
@@ -56,7 +67,8 @@ test('the language menu offers exactly the catalogues there are', async () => {
 test('every string is used, the dialogs’ strings only by modules that show a dialog, and a capability’s own only by it', async () => {
   const room = Object.keys(english[''])
   const dialogs = Object.keys(english['dialogs/'])
-  const own = Object.fromEntries(OWN.map((id) => [id, Object.keys(english[`${id}/`])]))
+  // locales/register/'s stand for the room's, by t() (D776).
+  const own = Object.fromEntries(OWN.filter((id) => id !== 'register').map((id) => [id, Object.keys(english[`${id}/`])]))
   const all = [room, dialogs, ...Object.values(own)].flat()
   assert.equal(new Set(all).size, all.length, 'a string in two parts')
   const files = Object.entries(await sources()).map(([path, text]) => [path, text, keysIn(text, all)])

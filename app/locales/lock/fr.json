@@ -15,7 +15,7 @@
   "lock.useCode": "Utiliser le code de récupération",
   "lock.wrong": "Cela ne l’ouvre pas.",
   "lock.noPasskey": "Aucune clé d’accès n’a pu le verrouiller ici. Utilisez plutôt un mot de passe.",
-  "lock.sealed": "Tout ce qui est gardé ici est chiffré sur cet appareil. Verrouillez-le, pour que vous seul puissiez l’ouvrir.",
+  "lock.sealed": "Tout ce qui est gardé ici est chiffré sur cet appareil. Verrouillez-le, pour que personne d’autre que vous ne puisse l’ouvrir.",
   "lock.withPasskey": "Verrouillé avec votre clé d’accès. Il ne s’ouvre qu’avec elle ou votre code de récupération.",
   "lock.withPassword": "Verrouillé avec votre mot de passe. Il ne s’ouvre qu’avec lui ou votre code de récupération.",
   "lock.synced": "Votre dossier synchronisé garde des copies non verrouillées.",

@@ -3,6 +3,7 @@
 // request at work say of its plan: whether the user confirmed it, and whether it moved in a block of steps. No DOM, so
 // it runs under `node --test`.
 import { foldTurns } from '../../core/events.js'
+import { list } from '../ask/answers.js'
 
 /** @import { Envelope, PlanEntry } from '../../core/types.js' */
 
@@ -11,14 +12,6 @@ export const MOST = 12
 const LONG = 100
 export const STATUSES = /** @type {const} */ (['pending', 'in_progress', 'completed'])
 export const PRIORITIES = /** @type {const} */ (['high', 'medium', 'low'])
-
-/** A list, or the JSON of one, as small brains sometimes send it. @param {unknown} value @returns {unknown[]} */
-function list(value) {
-  if (typeof value === 'string') {
-    try { value = JSON.parse(value) } catch { return [] }
-  }
-  return Array.isArray(value) ? value : []
-}
 
 /**
  * The steps, as ACP's entries: their words, cut short, a status (pending unless said) and a priority (medium unless

@@ -119,13 +119,13 @@ export const namesRows = (head, cells) => !head.trim() || (cells.length > 1 && c
 
 /** @param {Tokens.Table} token */
 function table(token) {
-  /** @param {Tokens.TableCell} cell @param {number} index */
-  const align = (cell, index) => (token.align[index] ? `align-${token.align[index]}` : '')
+  /** @param {number} index */
+  const align = (index) => (token.align[index] ? `align-${token.align[index]}` : '')
   const heads = namesRows(token.header[0]?.text ?? '', token.rows.map((row) => row[0]?.text.trim() ?? ''))
   return html`<div class="table" tabindex="0"><table>
-    <thead><tr>${token.header.map((cell, i) => html`<th scope="col" class=${align(cell, i)}>${inline(cell.tokens)}</th>`)}</tr></thead>
-    <tbody>${token.rows.map((row) => html`<tr>${row.map((cell, i) => (i || !heads ? html`<td class=${align(cell, i)}>${inline(cell.tokens)}</td>`
-      : html`<th scope="row" class=${align(cell, i)}>${inline(cell.tokens)}</th>`))}</tr>`)}</tbody>
+    <thead><tr>${token.header.map((cell, i) => html`<th scope="col" class=${align(i)}>${inline(cell.tokens)}</th>`)}</tr></thead>
+    <tbody>${token.rows.map((row) => html`<tr>${row.map((cell, i) => (i || !heads ? html`<td class=${align(i)}>${inline(cell.tokens)}</td>`
+      : html`<th scope="row" class=${align(i)}>${inline(cell.tokens)}</th>`))}</tr>`)}</tbody>
   </table></div>`
 }
 

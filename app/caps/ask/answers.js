@@ -18,8 +18,8 @@ export const MAX_OPTIONS = 6
 /** @param {unknown} value */
 const text = (value) => (typeof value === 'string' ? value.trim() : '')
 
-/** A list, or the JSON of one, as small brains sometimes send it. @param {unknown} value @returns {unknown[]} */
-function list(value) {
+/** A list, or the JSON of one, as small brains sometimes send it (Plan's steps too). @param {unknown} value @returns {unknown[]} */
+export function list(value) {
   if (typeof value === 'string') {
     try { value = JSON.parse(value) } catch { return [] }
   }

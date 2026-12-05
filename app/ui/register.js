@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 // The register answers address the person in (D776): formal, everyday or casual in every language, and in a few languages
 // their own, above or below those: Vieux françois and Argotique, Shakespearean, Siglo de Oro, Старый слогъ, 武士言葉 and
-// 関西弁. The interface keeps its own, and the everyday one says nothing to the brain.
+// 関西弁. The everyday one says nothing to the brain. The interface keeps its own, but for what Jean says to the person beside
+// its answers: the welcome's question, the box's words and the offers, each language's in locales/register/ for every
+// register it offers.
+import { effect } from '@preact/signals-core'
+import { useStrings, register } from '../core/i18n.js'
 
 /** Each language's own registers, named in that language as a language's name is in its own (D496). */
 export const NAMES = /** @type {Record<string, string>} */ ({ old: 'Vieux françois', street: 'Argotique', shakespeare: 'Shakespearean', golden: 'Siglo de Oro', prereform: 'Старый слогъ', samurai: '武士言葉', kansai: '関西弁' })
@@ -43,3 +47,13 @@ export function registerLine(register, lang, told = false) {
   const line = register && registersOf(lang).includes(register) && LINES[register]
   return line ? `${line} What you write for the user to send or keep takes the register it needs.` : told ? EVERYDAY : ''
 }
+
+let following = false
+/**
+ * Has t() take the register kept, its strings read first, from the room's first showing with one kept or Settings' first
+ * opening; a language switched to brings them in it, as it does every part loaded. Resolves once they are in.
+ * @param {import('@preact/signals-core').ReadonlySignal<{ register?: string }>} settings
+ */
+export const follow = (settings) => new Promise((resolve) => (following ? resolve(undefined) : (following = true, effect(() => {
+  (settings.value.register ? useStrings('register') : Promise.resolve()).then(() => { register.value = settings.peek().register ?? '' }, console.warn).then(resolve)
+}))))

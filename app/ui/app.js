@@ -151,6 +151,7 @@ async function start() {
   ;/** @type {any} */ (globalThis).launchQueue?.setConsumer((/** @type {any} */ launch) => launch.files.length && import('./received.js').then((module) => module.opened(launch.files)))
 
   // First, before what jean.is has under it (D397).
+  if (app.settings.value.register) await (await import('./register.js')).follow(app.settings)
   document.body.prepend(document.createElement('app-shell'))
   root.classList.add('is-ready')
   // The box has the keyboard, but not on a touchscreen, where one would cover the welcome and can cover the box (ui/keyboard.js).

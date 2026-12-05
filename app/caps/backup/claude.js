@@ -10,7 +10,7 @@
 // instructions (`prompt_template`) and their documents (`docs`) as files, but for the example one
 // Claude starts everyone with.
 import { iso, turnsOf } from './imports.js'
-import { firstWords } from '../../core/i18n.js'
+import { firstWords } from '../../core/search.js'
 
 /** @import { Found, Shared } from './imports.js' */
 /** @import { ClaudeConversation, ClaudeMessage, ClaudeProject } from './types.js' */

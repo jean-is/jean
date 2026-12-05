@@ -6,9 +6,9 @@
 import { html, nothing } from 'lit-html'
 import { signal } from '@preact/signals-core'
 import { Element, define } from './base.js'
-import { app, effective, newConversation, openConversation, removeConversation, turnPage, setLocale, setLook, notify, chosenLook, offeredLocales, sitePage, fold, SHORTCUTS } from './state.js'
+import { app, effective, newConversation, openConversation, stopRun, removing, showRun, refreshConversations, turnPage, setLocale, setLook, notify, chosenLook, offeredLocales, sitePage, fold, SHORTCUTS } from './state.js'
 import { OWN, offeredLooks } from './looks.js'
-import { oneRowEach } from '../core/conversations.js'
+import { oneRowEach, deleteConversation } from '../core/conversations.js'
 import { serviceURL } from '../core/settings.js'
 import { loaded, slots, unlock, isDenied } from './caps.js'
 import { act } from './acts.js'
@@ -114,8 +114,14 @@ export const saveCopy = async (task) => {
   if (serviceURL('share', app.settings.value, app.policy) && app.policy.rules?.share !== 'never') unlock('share')
 }
 
-/** Deletes a task once the user says so, from its menu (D313). @param {string} path */
-export const deleteTask = async (path) => { if (confirm(t('history.confirmDelete'))) await removeConversation(path) }
+/** Deletes a task once the user says so, from its menu (D313): its answer stops, and it leaves the screen. @param {string} path */
+export async function deleteTask(path) {
+  if (!confirm(t('history.confirmDelete'))) return
+  stopRun(path)
+  if (!(await removing([{ task: path, all: true }], () => deleteConversation(app.fs, path)))) return
+  if (app.current.value?.path === path) (app.current.value = null, showRun())
+  await refreshConversations()
+}
 
 /** A box in the task's place for its new name. @param {string} menu */
 function rename(menu) {

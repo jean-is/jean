@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { setLoader, useLocale, t, tParts, dir, pickLocale, preferredLocales, languageName, firstWords, formatDuration, formatBytes, locale, intlLocales, relativeTime, LOCALES } from '../app/core/i18n.js'
+import { firstWords } from '../app/core/search.js'
+import { setLoader, useLocale, t, tParts, dir, pickLocale, preferredLocales, languageName, formatDuration, formatBytes, locale, intlLocales, relativeTime, LOCALES } from '../app/core/i18n.js'
 import { resolveRule, ruleFromPermission } from '../app/core/rules.js'
 import { buildSystemPrompt, basePromptForBudget, toChatMessages } from '../app/core/prompt.js'
 import { foldTurns, userRecord, userRecords, noteRecord, envelope, metaRecord, titleOf, openingOf, requestsOf } from '../app/core/events.js'

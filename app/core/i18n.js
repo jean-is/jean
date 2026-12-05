@@ -9,6 +9,8 @@ const RTL = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv', 'ckb'
 export const LOCALES = ['am', 'ar', 'bg', 'bn', 'br', 'co', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'fr-CA', 'gu', 'ha', 'he', 'hi', 'hr', 'hu', 'id', 'ig', 'it', 'ja', 'ko', 'la', 'mr', 'ms', 'my', 'nl', 'om', 'pa', 'pl', 'ps', 'pt', 'ro', 'ru', 'sk', 'sv', 'sw', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'yo', 'zh-Hans', 'zh-Hant', 'zu']
 
 export const locale = signal('en')
+/** The register kept: t() takes `<key>.<register>` where there is one (D776). */
+export const register = signal('')
 
 // Names and dates browsers lack (D496).
 const SPARSE = /** @type {Record<string, { name: string, intl?: string[] }>} */ ({ br: { name: 'Brezhoneg', intl: ['br', 'fr'] }, co: { name: 'Corsu', intl: ['fr'] }, ha: { name: 'Hausa' }, yo: { name: 'Èdè Yorùbá' },
@@ -60,7 +62,7 @@ export async function useStrings(part) {
 /** Translate a key. Reading `locale.value` makes callers reactive. @param {string} key @param {Record<string, string | number>} [params] */
 export function t(key, params = {}) {
   const lang = locale.value
-  let entry = catalogs.get(lang)?.[key] ?? catalogs.get('en')?.[key] ?? key
+  let entry = catalogs.get(lang)?.[`${key}.${register.value}`] ?? catalogs.get(lang)?.[key] ?? catalogs.get('en')?.[key] ?? key
   if (typeof entry === 'object') {
     const count = Number(params.count ?? 0)
     entry = entry[new Intl.PluralRules(intlLocales(lang)).select(count)] ?? entry.other ?? ''
@@ -149,14 +151,3 @@ export function relativeTime(when, now = Date.now()) {
   return rtf.format(0, 'second')
 }
 
-/** First words of a text, segmented per language (works for CJK and Thai). @param {string} text */
-export function firstWords(text, max = 8) {
-  const segmenter = new Intl.Segmenter(locale.value, { granularity: 'word' })
-  let words = 0
-  let out = ''
-  for (const { segment, isWordLike } of segmenter.segment(text.replace(/\s+/g, ' ').trim())) {
-    if (isWordLike && ++words > max) return out.trim() + '…'
-    out += segment
-  }
-  return out.trim()
-}

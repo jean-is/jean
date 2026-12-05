@@ -3,7 +3,7 @@
 import { signal, computed, batch } from '@preact/signals-core'
 import { BRAND, PAGES } from '../brand.js'
 import { DEFAULT_SETTINGS, saveSettings, applyPolicy, serviceURL, listProjects, parseFrontMatter, isLocal, usedIn } from '../core/settings.js'
-import { loadConversation, listConversations, deleteConversation, appendRecords } from '../core/conversations.js'
+import { loadConversation, listConversations, appendRecords } from '../core/conversations.js'
 import { linkedFiles, unanswered } from '../core/events.js'
 import { t, locale, useLocale, LOCALES } from '../core/i18n.js'
 import { lookId } from './looks.js'
@@ -366,17 +366,6 @@ export async function openConversation(path) {
   if (loaded && !run && unanswered(loaded.records)) sending().then((module) => { if (app.current.peek()?.path === path) module.retry() })
 }
 
-/** @param {string} path */
-export async function removeConversation(path) {
-  halt(runs.get(path))
-  if (!(await removing([{ task: path, all: true }], () => deleteConversation(app.fs, path)))) return
-  if (app.current.value?.path === path) {
-    app.current.value = null
-    showRun()
-  }
-  await refreshConversations()
-}
-
 /**
  * Keeps records at the end of a conversation, and when `shown` in the one on screen if it is that one, then fires record with each, for whoever follows them (D299):
  * hooks that only watch, told once it is kept, so they never hold it up or change it. @param {string} path @param {Envelope[]} records
@@ -406,8 +395,10 @@ export function conversationOf(signal) {
   return app.current.peek()
 }
 
+/** Stops a conversation's answer, by its path. @param {string} path */
+export const stopRun = (path) => halt(runs.get(path))
 /** Stops the answer on screen. */
-export const stop = () => halt(runs.get(app.current.peek()?.path ?? ''))
+export const stop = () => stopRun(app.current.peek()?.path ?? '')
 
 /** Stops a run. What it waits for (a card, a question, an offer) is declined, so it ends now. @param {Run | undefined} run */
 function halt(run) {
