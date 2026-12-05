@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// jean.is's pricing page, the price's one address (D428 · D464): its one button opens Jean, its two prices lead to
-// their parts, its figures are the page for IT's and the public sector's numbers in each language's own, and it says
+// jean.is's pricing page, the price's one address (D428 · D464 · D784): its one button opens Jean, its three prices
+// lead to their parts, AI included's card says it opens soon until it can be bought, its figures are the page for IT's and the public sector's numbers in each language's own, and it says
 // the homepage's four ways and the page for IT's price cards in their words. Under what the price comes to per person
 // stands a price per seat, SEAT's list price for a year, never a figure its words hold, with its maker's page and the
 // day it was read there; and whoever hosts Jean for an organisation is shown the way to a key beside the one button
@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import { BRAND } from '../app/brand.js'
 import key from '../site/enterprise-key/page.js'
 import { PRICE, SMALL } from '../site/enterprise/page.js'
-import page, { SEAT } from '../site/pricing/page.js'
+import page, { PLUS, SEAT } from '../site/pricing/page.js'
 import { THRESHOLD } from '../site/public-sector/page.js'
 import { buildSite, fill, wordsOf, xml } from '../site/site.js'
 
@@ -38,7 +38,7 @@ test('it is at /pricing in English, /fr/tarifs in French and /ko/pricing in Kore
   assert.match(files['ko/work.html'], /<a href="\.\.\/ko\/pricing">€9,900<\/a>/, 'in Korean too')
 })
 
-test('its top has one button, Open Jean, and its two prices lead to their parts, in each language’s own numbers', async () => {
+test('its top has one button, Open Jean, and its three prices lead to their parts, in each language’s own numbers', async () => {
   const files = await site()
   for (const [lang, address] of Object.entries(page.addresses)) {
     const html = files[`${address}.html`].split('<main id="main">')[1]
@@ -47,8 +47,9 @@ test('its top has one button, Open Jean, and its two prices lead to their parts,
     assert.equal(top.match(/class="button/g)?.length, 1, `${lang}: one button at the top`)
     assert.match(top, /<a class="button primary" href="(\.\/|\.\.\/fr|\.\.\/ko)">/, `${lang}: it opens Jean`)
     assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-you">[\\s\\S]*${money.format(0)}<svg class="felt-circle"`), `${lang}: a person’s price, circled`)
+    assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-plus">[\\s\\S]*<b>${money.format(PLUS.month)}</b>`), `${lang}: AI included’s`)
     assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-orgs">[\\s\\S]*<b>${money.format(PRICE)}</b>`), `${lang}: an organisation’s`)
-    for (const id of ['pricing-you', 'pricing-orgs']) assert.match(html, new RegExp(`<section id="${id}" class="site-act`), `${lang}: ${id}`)
+    for (const id of ['pricing-you', 'pricing-plus', 'pricing-orgs']) assert.match(html, new RegExp(`<section id="${id}" class="site-act`), `${lang}: ${id}`)
   }
 })
 
@@ -109,5 +110,28 @@ test('whoever hosts it for an organisation is shown the way to a key beside the 
     assert.equal(ways.length, 2, lang)
     for (const [, href] of ways) assert.ok(href.endsWith(key.addresses[lang]), `${lang}: ${href}`)
     assert.ok(ways[0].index < html.indexOf('class="site-facts') && ways[1].index > html.indexOf('id="pricing-turn"'), lang)
+  }
+})
+
+test('AI included says its price a month and a year from PLUS, in each language’s own numbers, and the title says it whole', async () => {
+  const files = await site()
+  for (const [lang, address] of Object.entries(page.addresses)) {
+    const html = files[`${address}.html`]
+    const money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+    const part = html.slice(html.indexOf('<section id="pricing-plus"'), html.indexOf('<section id="pricing-orgs"'))
+    assert.ok(part.includes(`<b>${xml(money.format(PLUS.month))}</b>`) && part.includes(xml(money.format(PLUS.year))), `${lang}: a month and a year`)
+    assert.ok(!/\{\w+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), `${lang}: every figure filled`)
+    assert.match(html, new RegExp(`<title>[^<]*${xml(money.format(PLUS.month))}[^<]*</title>`), `${lang}: in the title`)
+  }
+})
+
+test('until AI included can be bought, its card says it opens soon and has no button', async () => {
+  assert.equal(PLUS.open, false, 'once its checkout works, this test says its button')
+  const files = await site()
+  for (const [lang, address] of Object.entries(page.addresses)) {
+    const html = files[`${address}.html`]
+    const part = html.slice(html.indexOf('<section id="pricing-plus"'), html.indexOf('<section id="pricing-orgs"'))
+    assert.ok(part.includes('<p class="pricing-soon">'), lang)
+    assert.ok(!part.includes('class="button'), `${lang}: nothing to press`)
   }
 })

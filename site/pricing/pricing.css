@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT */
-/* The pricing page, over site.css: the promise beside its two prices, what each AI costs as a table that a narrow
-   window stacks, an organisation's two prices with what the price comes to per person beside a price per seat, and
+/* The pricing page, over site.css: the promise beside its three prices, what each AI costs as a table that a narrow
+   window stacks, AI included's price beside what it holds, an organisation's two prices with what the price comes to per person beside a price per seat, and
    what is not for sale.
    Logical properties only; classes start with pricing-. */
 
-/* The promise, and its two prices beside it, each leading to its part */
+/* The promise, and its three prices beside it, each leading to its part */
 .pricing-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .pricing-hero .site-hero-text { max-inline-size: none; }
 .pricing-rest { display: inline-block; }
@@ -33,6 +33,12 @@
 .pricing-way .icon { color: var(--flame); }
 /* Over its cell's own weight: the display face is bold at any, but a language it has no letters for falls back to the system's */
 .pricing-ways .pricing-pay { font: 700 1.5rem/1.15 var(--display); }
+
+/* AI included: its price, a year's and its button or a word that it opens soon, beside what it holds */
+.pricing-plus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.25rem 2.5rem; align-items: start; padding: 1.75rem; border: 1px solid var(--line-strong); border-radius: var(--site-pane); background: var(--room); }
+.pricing-plus-price { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
+.pricing-plus-price .pricing-figure { margin-block-start: 0; }
+.pricing-soon { color: var(--ink-soft); }
 
 /* An organisation's two prices, what the price comes to per person, and what is not for sale */
 .pricing-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.25rem; }
@@ -66,7 +72,8 @@
   .pricing-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (max-width: 52rem) {
-  .pricing-hero, .pricing-cards, .pricing-ticks, .pricing-seat { grid-template-columns: minmax(0, 1fr); }
+  .pricing-hero, .pricing-cards, .pricing-plus, .pricing-ticks, .pricing-seat { grid-template-columns: minmax(0, 1fr); }
+  .pricing-plus { padding: 1.25rem; }
   /* The heading's link to itself follows its words here, and would drop below a part kept whole that wraps */
   .pricing-rest { display: inline; }
   .site a.pricing-tag { padding: 1.25rem; }

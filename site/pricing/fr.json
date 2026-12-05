@@ -1,14 +1,19 @@
 {
   "title": "Tarifs de {name}",
-  "description": "Ce que coûte {name} : rien pour une personne, sans compte ni carte, et un seul prix par an pour une grande organisation, quelle que soit sa taille.",
-  "h1": "Gratuit pour vous, payé par les organisations.",
-  "h1.mark": "Gratuit pour vous,",
-  "acts": [["you", "Gratuit pour vous,"], ["orgs", "payé par les organisations."]],
-  "lede": "Pour une personne, {name} ne coûte rien, sans compte ni carte bancaire. Une organisation de {small} personnes ou plus paie un seul prix par an pour héberger sa propre copie, quelle que soit sa taille.",
-  "facts": ["Aucune version payante pour vous", "Aucun poste à compter", "Logiciel libre, sous MIT"],
-  "tags": [["Vous", "À la maison, à l’école, au travail"], ["Votre organisation", "Dès {small} personnes, pour héberger sa propre copie"]],
+  "description": "Ce que coûte {name} : rien avec votre propre IA, un petit prix par mois avec l’IA comprise, et un seul prix par an pour une grande organisation.",
+  "h1": "Gratuit avec votre IA. {plus} par mois avec la nôtre.",
+  "h1.mark": "Gratuit avec votre IA.",
+  "lede": "{name} ne coûte rien avec l’IA que vous apportez, ou celle de votre ordinateur. Vous préférez ne rien configurer ? {plus} par personne et par mois, l’IA comprise. Une organisation de {small} personnes ou plus qui héberge sa propre copie paie un seul prix par an.",
+  "facts": ["Aucun compte à créer", "Ni publicité, ni données vendues", "Logiciel libre, sous MIT"],
+  "tags": [
+    ["Vous, avec votre IA", "À la maison, à l’école, au travail"],
+    ["Vous, avec la nôtre", "L’IA comprise, rien à configurer"],
+    ["Votre organisation", "Dès {small} personnes, pour héberger sa propre copie"]
+  ],
   "tags.free": "Ni essai, ni date de fin",
+  "tags.plus": "par personne et par mois",
   "year": "HT par an",
+  "you.title": "Gratuit avec votre IA.",
   "ways.title": "L’IA qui répond a son propre prix.",
   "ways.why": "Utilisez l’IA que vous voulez, et changez-en quand vous voulez. Deux d’entre elles ne coûtent rien.",
   "ways.heads": ["L’IA qui répond", "Vous payez", "Il vous faut"],
@@ -19,6 +24,26 @@
     ["Rien de votre poche", "La connexion de votre entreprise"]
   ],
   "ways.limit": "Une IA gratuite est limitée chaque jour par son fournisseur.",
+  "plus.title": "{plus} par mois avec la nôtre.",
+  "plus.head": "L’IA est comprise.",
+  "plus.why": "Aucune clé à trouver, aucun fournisseur où s’inscrire, aucune seconde facture.",
+  "plus.per": "par personne et par mois, TTC",
+  "plus.year": "Ou {year} par an : deux mois offerts.",
+  "plus.ticks": [
+    "Assez d’IA pour le travail de tous les jours, des réponses rapides aux longues tâches",
+    "Une IA qui ne s’entraîne jamais sur ce que vous lui confiez",
+    "Un avertissement avant que l’IA du mois s’épuise, et rien de plus n’est facturé sans vous",
+    "Plus quand il le faut : un mois d’IA de plus, ou la vôtre",
+    "Pour une équipe, le même prix par personne, sur une seule facture",
+    "14 jours offerts, puis résiliable à tout moment"
+  ],
+  "plus.soon": "Bientôt ouvert. D’ici là, une IA gratuite est à un clic.",
+  "plus.buy": "Essayer 14 jours offerts",
+  "plus.limits": [
+    "L’IA comprise a une limite mensuelle, et la dépasser vous est demandé d’abord.",
+    "Là où la politique d’une organisation désigne son IA, l’IA comprise n’est pas proposée."
+  ],
+  "orgs.title": "Un seul prix pour les organisations.",
   "rule.title": "Une règle, un prix.",
   "rule.why": "Une organisation paie pour héberger sa propre copie de {name}, avec ce que demandent l’informatique, la sécurité et la conformité. Jamais par poste : {name} ne compte personne.",
   "rule.size": "Quelle que soit votre taille, jamais par poste :",
@@ -42,19 +67,22 @@
     ["Une place dans la liste", "Aucun fournisseur d’IA ne paie pour être celui que {name} propose."]
   ],
   "orgs.limits": [
-    "Le prix ne comprend aucune IA : chaque fournisseur facture à votre organisation ce que ses équipes utilisent.",
+    "Le prix ne comprend aucune IA : ses fournisseurs la facturent à votre organisation, ou chacun prend l’IA comprise.",
     "Un prix pour chaque organisation qui déploie {name}."
   ],
   "turn.body": "Rien à acheter avant d’essayer.",
   "turn.other": "Vous hébergez {name} pour une organisation ? {ask}.",
   "faq.title": "Questions",
   "faq.items": [
-    ["Utiliser {name} restera-t-il gratuit ?", "Oui. Son code est un logiciel libre sous licence MIT : ce qui est gratuit aujourd’hui ne peut pas être repris."],
-    ["Si c’est gratuit, d’où vient l’argent ?", "Des organisations de {small} personnes ou plus : chacune paie {price} HT par an pour héberger sa propre copie. Rien d’autre n’est vendu : ni publicité, ni données, ni place dans la liste."],
+    ["Utiliser {name} restera-t-il gratuit ?", "Oui, avec votre propre IA ou celle de votre ordinateur. Son code est un logiciel libre sous licence MIT : ce qui est gratuit aujourd’hui ne peut pas être repris."],
+    ["D’où vient l’argent ?", "Des personnes qui prennent l’IA comprise, à {plus} par mois, et des organisations de {small} personnes ou plus, à {price} HT par an. Rien d’autre n’est vendu : ni publicité, ni données, ni place dans la liste."],
+    ["Combien d’IA est comprise ?", "Jusqu’à {allowance} par mois aux prix de ses fournisseurs, comptés au fil de l’eau. Un mois ordinaire en utilise une petite part. Si un mois s’épuise, on vous demande d’abord : attendre le suivant, ajouter un mois d’IA, ou utiliser la vôtre."],
+    ["Pourquoi est-ce moins cher que les autres ?", "{name} fonctionne dans votre navigateur, sans serveur de notre part qui garde votre travail. Vous payez l’IA et l’entretien de {name}, rien d’autre."],
+    ["Comment une équipe paie-t-elle l’IA comprise ?", "Par carte, au mois ou à l’année, sur une seule facture pour tous. Une entreprise avec un numéro de TVA paie {plus} HT."],
     ["Une organisation peut-elle essayer avant de payer ?", "Oui : une clé d’essai de 30 jours, avec toutes les fonctions entreprise."],
-    ["Comment une organisation paie-t-elle ?", "Sur devis, puis sur facture, payable par virement à 30 jours."],
+    ["Comment une organisation paie-t-elle son prix annuel ?", "Sur devis, puis sur facture, payable par virement à 30 jours."],
     ["Que se passe-t-il quand une clé arrive à sa fin ?", "Chaque version publiée avant sa date de fin continue de fonctionner, pour toujours. Les versions suivantes demandent une nouvelle clé."],
-    ["Y a-t-il un autre prix pour les écoles, les associations ou les organismes publics ?", "Non, la même règle pour tous : gratuit en dessous de {small} personnes, {price} HT par an à partir de {small}. Pour les acheteurs publics français, quatre ans restent sous le seuil de dispense de procédure de {threshold} HT."],
-    ["Est-ce que {name} compte nos effectifs ?", "Non. {name} ne compte personne : la taille est celle que vous donnez en demandant une clé."]
+    ["Y a-t-il un autre prix pour les écoles, les associations ou les organismes publics ?", "Non, les mêmes règles pour tous : gratuit avec votre propre IA, {plus} par mois avec la nôtre, et pour une copie à soi, gratuit en dessous de {small} personnes et {price} HT par an à partir de {small}. Pour les acheteurs publics français, quatre ans restent sous le seuil de dispense de procédure de {threshold} HT."],
+    ["Est-ce que {name} compte nos effectifs ?", "Non. {name} ne compte personne : la taille d’une organisation est celle qu’elle donne en demandant une clé, et l’IA comprise est payée par chaque personne qui la prend."]
   ]
 }

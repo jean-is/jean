@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-// The pricing page, the price's one address (D428 · D464), at /pricing in English, /fr/tarifs in French and /ko/pricing
-// in Korean: free for a person, whichever AI answers, each AI's own price in a table; then an organisation's one rule,
-// what its price comes to per person beside what a price per seat does (SEAT), and what is never for sale (D749). Its
-// numbers are the page for IT's (PRICE, SMALL) and the public sector's (THRESHOLD), formatted with Intl in the page's
-// language. Its words are <lang>.json, the homepage's four ways and their catch and the page for IT's price cards and
+// The pricing page, the price's one address (D428 · D464 · D784), at /pricing in English, /fr/tarifs in French and
+// /ko/pricing in Korean: free with a person's own AI, each AI's own price in a table; then AI included, a person's price a
+// month (PLUS), its card a button once it can be bought; then an organisation's one rule, what its price comes to per
+// person beside what a price per seat does (SEAT), and what is never for sale (D749). Its numbers are PLUS, the page for
+// IT's (PRICE, SMALL) and the public sector's (THRESHOLD), formatted with Intl in the page's language. Its words are <lang>.json, the homepage's four ways and their catch and the page for IT's price cards and
 // note where it says the same; its look pricing.css, over site.css (site/site.js, D438). Only jean.is has it.
 import { CONTACT, PRICE, SMALL } from '../enterprise/page.js'
 import { THRESHOLD } from '../public-sector/page.js'
@@ -23,6 +23,17 @@ if (SIZES.some((size) => size < SMALL)) throw new Error(`site/pricing: every siz
  */
 export const SEAT = { plan: 'Claude Enterprise', month: 20, currency: 'USD', source: 'claude-pricing', url: 'https://claude.com/pricing', checked: '2026-11-16' }
 
+/**
+ * AI included (D784): a person's price a month in euros, VAT included, and a year's, two months free; the AI it holds a
+ * month at its providers' list prices, in US dollars as Jean counts what answers cost (D711); whether it can be bought
+ * yet, and the merchant of record's own checkout page where it can, never one drawn inside a page of the site (D725).
+ */
+export const PLUS = { month: 9, year: 90, allowance: 6, open: false, checkout: '' }
+if (PLUS.open && !PLUS.checkout.startsWith('https://')) throw new Error('site/pricing: AI included can be bought only at its checkout page, which PLUS.checkout names')
+
+/** A person's price a month, in a language's own numbers. @param {string} lang */
+const plusIn = (lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(PLUS.month)
+
 /** The homepage's four ways (`any.ways`), in the table's order, from no account to the company's; and which of its catch's lines (`any.catch`) this page's says. */
 const WAYS = [2, 0, 1, 3]
 const CATCH = [1, 2]
@@ -34,7 +45,7 @@ const THEIRS = Object.fromEntries(await Promise.all(Object.keys(ADDRESSES).map(a
 export default {
   addresses: ADDRESSES,
   // The name, then the heading: whole, it fits a search result.
-  title: (kit) => `${kit.say('title')} · ${kit.say('h1').replace(/\.$/, '')}`,
+  title: (kit) => `${kit.say('title')} · ${kit.say('h1', { plus: plusIn(kit.lang) }).replace(/\.$/, '')}`,
   main (kit) {
     const { lang } = kit
     const money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
@@ -42,7 +53,8 @@ export default {
     const count = new Intl.NumberFormat(lang)
     const seat = new Intl.NumberFormat(lang, { style: 'currency', currency: SEAT.currency, maximumFractionDigits: 0 })
     const day = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-    const params = { small: count.format(SMALL), price: money.format(PRICE), zero: money.format(0), threshold: money.format(THRESHOLD) }
+    const dollars = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+    const params = { small: count.format(SMALL), price: money.format(PRICE), zero: money.format(0), threshold: money.format(THRESHOLD), plus: plusIn(lang), year: money.format(PLUS.year), allowance: dollars.format(PLUS.allowance) }
     const say = (/** @type {string} */ key, more = {}) => kit.say(key, { ...params, ...more })
     const list = (/** @type {string} */ key) => kit.list(key, params)
     const table = (/** @type {string} */ key, /** @type {number} */ width) => kit.table(key, width, params)
@@ -64,8 +76,8 @@ export default {
     const open = /* html */ `<a class="button primary" href="${kit.start}">${kit.say('open')}</a>`
     // Whoever hosts it for an organisation, shown the way to a key: beside a person's way in, and again at the end.
     const other = say('turn.other').replace('{ask}', () => /* html */ `<a href="${key ?? mail}">${few[3]}</a>`)
-    const [you, organisation] = table('tags', 2)
-    // The two prices, each leading to its part: a person's circled, an organisation's with its terms.
+    const [you, ours, organisation] = table('tags', 2)
+    // The three prices, each leading to its part: a person's own AI's circled, AI included's and an organisation's with their terms.
     const tag = (/** @type {string} */ act, /** @type {string[]} */ [who, what], /** @type {string} */ figure, /** @type {string} */ terms) => /* html */ `<li><a class="pricing-tag" href="#${act}"><span class="pricing-who"><b>${who}</b><small>${what}</small></span><span class="pricing-what"><b>${figure}</b><small>${terms}</small></span></a></li>`
     // The heading's first part underlined, what follows it kept together on a line of its own where it fits.
     const [h1, mark] = [say('h1'), say('h1.mark')]
@@ -79,6 +91,7 @@ export default {
       classes: 'pricing-hero',
       aside: /* html */ `<ul class="pricing-tags">
     ${tag('pricing-you', you, felt(xml(money.format(0)), 'circle'), say('tags.free'))}
+    ${tag('pricing-plus', ours, xml(params.plus), say('tags.plus'))}
     ${tag('pricing-orgs', organisation, xml(money.format(PRICE)), say('year'))}
   </ul>`,
     })
@@ -90,6 +103,18 @@ export default {
       <tr><th scope="row"><span class="pricing-way">${ICONS.brain}${ways[WAYS[i]]}</span></th><td class="pricing-pay" data-label="${heads[1]}">${pay}</td><td data-label="${heads[2]}">${need}</td></tr>`).join('')}
     </tbody>
   </table>
+</section>`
+    // AI included: its price, a year's, and its button, or a word that it opens soon; beside them what it holds.
+    const plus = /* html */ `<section class="site-block" aria-labelledby="pricing-plus-head">
+  <header><h3 id="pricing-plus-head">${say('plus.head')}</h3><p class="site-why">${say('plus.why')}</p></header>
+  <div class="pricing-plus">
+    <div class="pricing-plus-price">
+      <p class="pricing-figure"><b>${xml(params.plus)}</b><small>${say('plus.per')}</small></p>
+      <p>${say('plus.year')}</p>
+      ${PLUS.open ? /* html */ `<a class="button primary" href="${xml(PLUS.checkout)}">${say('plus.buy')}</a>` : /* html */ `<p class="pricing-soon">${say('plus.soon')}</p>`}
+    </div>
+    <ul class="site-ticks pricing-ticks">${list('plus.ticks').map((item) => /* html */ `<li>${item}</li>`).join('')}</ul>
+  </div>
 </section>`
     const rule = /* html */ `<section class="site-block" aria-labelledby="pricing-rule">
   <header><h3 id="pricing-rule">${say('rule.title')}</h3><p class="site-why">${say('rule.why')}</p></header>
@@ -118,14 +143,15 @@ export default {
   <h3>${say('turn.body')}</h3>
   <p class="site-cta">${open}</p>
   <p class="pricing-other">${other}</p>`
-    // The promise part by part: a person's price, then an organisation's; each limit once, under the part it is about.
+    // A part for each price: a person's own AI's, AI included's, then an organisation's; each limit once, under the part
+    // it is about. Each part has its own title, since one says a price.
     return landing(kit, {
       top,
-      promise: say('h1'),
-      acts: {
-        you: { id: 'pricing-you', body: costs, catch: caught(kit.say('catch.name'), [...CATCH.map((i) => lines[i]), say('ways.limit')]) },
-        orgs: { id: 'pricing-orgs', body: `${rule}\n${sale}`, catch: caught(kit.say('catch.name'), list('orgs.limits')) },
-      },
+      acts: [
+        { id: 'pricing-you', title: say('you.title'), body: costs, catch: caught(kit.say('catch.name'), [...CATCH.map((i) => lines[i]), say('ways.limit')]) },
+        { id: 'pricing-plus', title: say('plus.title'), body: plus, catch: caught(kit.say('catch.name'), list('plus.limits')) },
+        { id: 'pricing-orgs', title: say('orgs.title'), body: `${rule}\n${sale}`, catch: caught(kit.say('catch.name'), list('orgs.limits')) },
+      ],
       turn: { id: 'pricing-turn', body: turn },
       questions: { id: 'pricing-faq', name: 'pricing-questions', title: say('faq.title'), items: table('faq.items', 2) },
     })

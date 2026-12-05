@@ -1,14 +1,19 @@
 {
   "title": "{name} pricing",
-  "description": "What {name} costs: nothing for a person, with no account and no card, and one price a year for a large organisation, whatever its size.",
-  "h1": "Free for you, paid for by organisations.",
-  "h1.mark": "Free for you,",
-  "acts": [["you", "Free for you,"], ["orgs", "paid for by organisations."]],
-  "lede": "{name} costs a person nothing, with no account and no card. An organisation of {small} people or more pays one price a year to host its own copy, whatever its size.",
-  "facts": ["No paid version for people", "No seats to count", "Open source, under MIT"],
-  "tags": [["You", "At home, at school, at work"], ["Your organisation", "From {small} people, to host its own copy"]],
+  "description": "What {name} costs: nothing with your own AI, a small price a month with the AI included, and one price a year for a large organisation.",
+  "h1": "Free with your AI. {plus} a month with ours.",
+  "h1.mark": "Free with your AI.",
+  "lede": "{name} costs nothing with the AI you bring, or the one on your computer. Rather not set anything up? {plus} a person a month, the AI included. An organisation of {small} people or more that hosts its own copy pays one price a year.",
+  "facts": ["No account to create", "No advertising, no data sold", "Open source, under MIT"],
+  "tags": [
+    ["You, with your AI", "At home, at school, at work"],
+    ["You, with ours", "The AI included, nothing to set up"],
+    ["Your organisation", "From {small} people, to host its own copy"]
+  ],
   "tags.free": "No trial, no end date",
+  "tags.plus": "a person a month",
   "year": "a year excl. VAT",
+  "you.title": "Free with your AI.",
   "ways.title": "The AI that answers has its own price.",
   "ways.why": "Use the AI you want, and change it any time. Two of them cost nothing.",
   "ways.heads": ["The AI that answers", "You pay", "You need"],
@@ -19,6 +24,26 @@
     ["Nothing yourself", "Your company’s sign-in"]
   ],
   "ways.limit": "A free AI is limited each day, by its provider.",
+  "plus.title": "{plus} a month with ours.",
+  "plus.head": "The AI is included.",
+  "plus.why": "No key to find, no provider to sign up with, no second bill.",
+  "plus.per": "a person a month, VAT included",
+  "plus.year": "Or {year} a year: two months free.",
+  "plus.ticks": [
+    "Enough AI for everyday work, quick answers and long tasks",
+    "AI that never trains on what you give it",
+    "{name} tells you before the month’s AI runs out, and nothing more is charged without you",
+    "More when you need it: another month’s AI, or your own",
+    "For a team, the same price per person, on one invoice",
+    "14 days free, then cancel any time"
+  ],
+  "plus.soon": "Opening soon. Until then, a free AI is one click away.",
+  "plus.buy": "Start 14 days free",
+  "plus.limits": [
+    "The AI included has a monthly limit, and going past it is asked first.",
+    "Where an organisation’s policy names its AI, AI included isn’t offered."
+  ],
+  "orgs.title": "One price for organisations.",
   "rule.title": "One rule, one price.",
   "rule.why": "An organisation pays to host its own copy of {name}, with what IT, security and compliance ask for. Never per seat: {name} counts no one.",
   "rule.size": "Whatever your size, never per seat:",
@@ -42,19 +67,22 @@
     ["A place in the list", "No AI provider pays to be the one {name} suggests."]
   ],
   "orgs.limits": [
-    "The price holds no AI: its providers bill your organisation for what its people use.",
+    "The price holds no AI: its providers bill your organisation, or each person takes AI included.",
     "One price for each organisation that deploys {name}."
   ],
   "turn.body": "Nothing to buy before you try.",
   "turn.other": "Hosting {name} for an organisation? {ask}.",
   "faq.title": "Questions",
   "faq.items": [
-    ["Will {name} stay free?", "Yes. Its code is open source under the MIT licence, so what is free today cannot be taken back."],
-    ["If it’s free, where does the money come from?", "From organisations of {small} people or more: each pays {price} a year to host its own copy. Nothing else is sold: no advertising, no data, no place in the list."],
+    ["Will {name} stay free?", "Yes, with your own AI or the one on your computer. Its code is open source under the MIT licence, so what is free today cannot be taken back."],
+    ["Where does the money come from?", "From people who take the AI included, at {plus} a month, and from organisations of {small} people or more, at {price} a year. Nothing else is sold: no advertising, no data, no place in the list."],
+    ["How much AI is included?", "Up to {allowance} a month at its providers’ own prices, counted as you go. An everyday month uses a fraction of it. If a month runs out, you are asked first: wait for the next, add another month’s AI, or use your own."],
+    ["Why does it cost less than the others?", "{name} runs in your browser, with no server of ours holding your work. You pay for the AI and for {name}’s upkeep, nothing else."],
+    ["How does a team pay for AI included?", "By card, monthly or yearly, on one invoice for everyone. A business with a VAT number pays {plus} excl. VAT."],
     ["Can an organisation try before it pays?", "Yes: a 30-day trial key, with every enterprise feature."],
-    ["How does an organisation pay?", "On a quote, then an invoice, payable by bank transfer within 30 days."],
+    ["How does an organisation pay its yearly price?", "On a quote, then an invoice, payable by bank transfer within 30 days."],
     ["What happens when a key ends?", "Every version released before its end date keeps working, forever. Later versions need a new key."],
-    ["Is there another price for schools, nonprofits or public bodies?", "No, the same rule for all: free under {small} people, {price} a year from {small}. For French public buyers, four years stay under the {threshold} threshold for buying without a procedure."],
-    ["Does {name} count our people?", "No. {name} counts no one: the size is the one you give when you ask for a key."]
+    ["Is there another price for schools, nonprofits or public bodies?", "No, the same rules for all: free with your own AI, {plus} a month with ours, and for a copy of its own, free under {small} people and {price} a year from {small}. For French public buyers, four years stay under the {threshold} threshold for buying without a procedure."],
+    ["Does {name} count our people?", "No. {name} counts no one: an organisation’s size is the one it gives when it asks for a key, and AI included is paid by each person who takes it."]
   ]
 }
