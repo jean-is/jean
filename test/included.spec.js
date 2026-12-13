@@ -21,7 +21,7 @@ async function gateway(page, plans = {}) {
     seen.keys.push(headers.authorization)
     const [, europe = '', path] = /^\/(eu\/)?v1(.*)$/.exec(new URL(route.request().url()).pathname) ?? []
     seen.at.push(europe ? 'europe' : 'world')
-    if (path === '/models') return route.fulfill({ json: { data: (europe ? ['google/gemini-3.5-flash-lite', 'google/gemini-3.5-flash', 'google/gemini-4-carbon'] : ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5']).map((id) => ({ id })) } })
+    if (path === '/models') return route.fulfill({ json: { data: (europe ? ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'] : ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5']).map((id) => ({ id })) } })
     if (seen.cap) return route.fulfill({ status: 402, json: { error: { code: 402, message: `${seen.cap}: refused.` } } })
     return route.fulfill({ response: await route.fetch({ url: `${BRAIN_URL}${path}` }) })
   })
@@ -177,11 +177,11 @@ async function startFree(page) {
 test.describe('in Paris', () => {
   test.use({ timezoneId: 'Europe/Paris' })
 
-  test('AI included answers from Europe alone, Gemini 3.5 Flash its everyday version, until the person switches it off', async ({ page }) => {
+  test('AI included answers from Europe alone, Gemini 3.8 Flash its everyday version, until the person switches it off', async ({ page }) => {
     await withPolicy(page, { urls: { inference: GATEWAY } })
     const seen = await gateway(page, { '': () => ({ format: 1, free: true, plans: true, europe: true }) })
     await startFree(page)
-    expect(await brainOf(page)).toMatchObject({ baseURL: 'https://inference.test/eu/v1', api: 'openai', model: 'google/gemini-3.5-flash' })
+    expect(await brainOf(page)).toMatchObject({ baseURL: 'https://inference.test/eu/v1', api: 'openai', model: 'google/gemini-3.8-flash' })
     expect(new Set(seen.at)).toEqual(new Set(['europe']))
     const settings = await openSettings(page, 'Brains')
     const europe = settings.getByRole('switch', { name: /Keep requests in Europe/ })
@@ -252,7 +252,7 @@ test.describe('in New York, then held', () => {
     await page.route((url) => url.pathname === '/policy.json', (route) => route.fulfill({ json: { urls: { inference: GATEWAY }, region: 'europe' } }))
     seen.at.length = 0
     await page.reload()
-    await expect.poll(() => brainOf(page)).toMatchObject({ baseURL: 'https://inference.test/eu/v1', api: 'openai', model: 'google/gemini-3.5-flash' })
+    await expect.poll(() => brainOf(page)).toMatchObject({ baseURL: 'https://inference.test/eu/v1', api: 'openai', model: 'google/gemini-3.8-flash' })
     await expect.poll(() => seen.at).toContain('europe')
   })
 })

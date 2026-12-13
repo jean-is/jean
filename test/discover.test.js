@@ -379,7 +379,7 @@ test('Auto: each step any brain connected, how much it thinks, and a mix that cl
   // AI included's (D784), and from Europe, at its gateway's /eu/, Gemini's on Vertex AI.
   const included = (/** @type {string} */ at) => stepsOf({ brains: [{ id: 'i', provider: 'openrouter', api: 'openai', baseURL: `https://inference.example/${at}`, model: '', included: 'free' }] }).map((brain) => brain?.model)
   assert.deepEqual(included('v1'), ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5'])
-  assert.deepEqual(included('eu/v1'), ['google/gemini-3.5-flash-lite', 'google/gemini-3.5-flash', 'google/gemini-4-carbon'])
+  assert.deepEqual(included('eu/v1'), ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'])
   // Which is where the device's time zone is in Europe: the EU's, the EEA's, the UK's and Switzerland's, islands and outermost regions among them.
   for (const zone of ['Europe/Paris', 'Europe/London', 'Europe/Zurich', 'Atlantic/Canary', 'Asia/Nicosia', 'Indian/Reunion', 'America/Guadeloupe']) assert.ok(europeanZone(zone), zone)
   for (const zone of ['America/New_York', 'Asia/Tokyo', 'Africa/Lagos', 'America/Montreal', 'UTC', '']) assert.ok(!europeanZone(zone), zone)

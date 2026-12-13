@@ -534,7 +534,7 @@ test('a plan’s page lists every version its program offers, Fast, Smart and Be
 test('the person’s own kinds of message, in their words under Who answers: Intuition finds a message of one, whose brain answers the rest of the task (D777)', { tag: '@chromium' }, async ({ page }) => {
   await start(page)
   // A brain in the cloud, which the fake brain answers for, and Intuition stood in for: a message about a contract is of the kind that says so.
-  await page.route('https://api.openai.example/v1/**', async (route) => (route.request().url().endsWith('/models') ? route.fulfill({ json: { data: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6-sol'].map((id) => ({ id })) } })
+  await page.route('https://api.openai.example/v1/**', async (route) => (route.request().url().endsWith('/models') ? route.fulfill({ json: { data: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6-sol'].map((id) => ({ id })) } })
     : route.fulfill({ response: await route.fetch({ url: route.request().url().replace('https://api.openai.example', BRAIN_URL.replace(/\/v1$/, '')) }) })))
   await page.evaluate(async () => {
     const { updateSettings } = await import('/ui/state.js')
@@ -560,9 +560,9 @@ test('the person’s own kinds of message, in their words under Who answers: Int
   // Above the steps it wins over, Add under it.
   await expect(brains.locator('.auto-steps > li').first()).toHaveAccessibleName('Contracts and law')
   await expect(brains.locator('.auto-steps > li').nth(1).getByRole('button')).toHaveAccessibleName('Add a kind of message')
-  await kind.getByTitle('Brain').selectOption({ label: 'gpt-6.2-astra' })
+  await kind.getByTitle('Brain').selectOption({ label: 'gpt-6.3-astra' })
   await kind.getByTitle('Thinking').selectOption('high')
-  expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.kinds)).toMatchObject([{ about: 'Contracts and law', brain: 'cloud', model: 'gpt-6.2-astra', effort: 'high' }])
+  expect(await page.evaluate(async () => (await import('/ui/state.js')).app.settings.value.kinds)).toMatchObject([{ about: 'Contracts and law', brain: 'cloud', model: 'gpt-6.3-astra', effort: 'high' }])
   await closeSettings(page)
   /** The brain the last answer asked, as its entry keeps it. */
   const asked = () => page.evaluate(async () => {
@@ -576,11 +576,11 @@ test('the person’s own kinds of message, in their words under Who answers: Int
   // A message about a contract: the kind's brain, at its version and thinking, said under the answer in the person's words.
   await ask(page, 'Can you check this contract clause?')
   await expect(page.locator('.msg-jean:not(.is-streaming)')).toHaveCount(2)
-  expect(await asked()).toEqual({ model: 'gpt-6.2-astra', effort: 'high', reason: 'kind' })
+  expect(await asked()).toEqual({ model: 'gpt-6.3-astra', effort: 'high', reason: 'kind' })
   // The rest of the task keeps it, whatever it is about.
   await ask(page, 'Thanks!')
   await expect(page.locator('.msg-jean:not(.is-streaming)')).toHaveCount(3)
-  expect(await asked()).toEqual({ model: 'gpt-6.2-astra', effort: 'high', reason: 'kind' })
+  expect(await asked()).toEqual({ model: 'gpt-6.3-astra', effort: 'high', reason: 'kind' })
   // Removed, it is gone.
   await openSettings(page, 'Brains')
   await brains.getByRole('button', { name: 'Adjust' }).click()

@@ -74,7 +74,7 @@ const SIGNING = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
  * @typedef {{ api: string, account: Record<string, string>, models: Record<string, Price> }} Europe  Vertex AI's European
  *   multi-region, for /eu/v1. api: the project there (https://aiplatform.eu.rep.googleapis.com/v1/projects/<project>/locations/eu);
  *   account: a service account's key, as Google gives it, allowed Vertex AI; models: the versions answered there, as Vertex
- *   names them (`google/gemini-3.5-flash` in OpenAI's shape, `claude-haiku-5-5` in Anthropic's), each also in `models` or
+ *   names them (`google/gemini-3.8-flash` in OpenAI's shape, `claude-haiku-5-5` in Anthropic's), each also in `models` or
  *   `free.models` for who may use it
  * @typedef {{ input: number, output: number, window?: number }} Price  US dollars a million tokens read and written there, a
  *   cache written counting 1.25 times what's read, a cache read 0.1 times; window: the most a request may read, in tokens

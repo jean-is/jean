@@ -28,8 +28,8 @@ export const TIERS = /** @type {Record<string, string[]>} */ ({
   // AI included's (D784): OpenRouter's cheapest that do the work, within its month's cap.
   included: ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5'],
   // From Europe, Gemini's on Vertex AI's European multi-region, as its OpenAI-compatible address names them.
-  includedEurope: ['google/gemini-3.5-flash-lite', 'google/gemini-3.5-flash', 'google/gemini-4-carbon'],
-  openai: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra'],
+  includedEurope: ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'],
+  openai: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'],
   gemini: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-carbon'],
   vertex: ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'],
   // Mistral's Medium is retired and its Large costs less than it did: Best is the brain as it is, Large unless the person changed it.
