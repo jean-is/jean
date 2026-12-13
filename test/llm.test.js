@@ -1071,14 +1071,20 @@ describe('listModels', () => {
     assert.equal(listed.calls.length, 1)
   })
 
-  test('a key is checked where the model list is public, and nowhere else', async () => {
+  test('a key is checked where the model list is public, at the provider’s own address, and nowhere else', async () => {
     const huggingface = { id: 'h', provider: 'huggingface', api: 'openai', baseURL: PROVIDERS.huggingface.baseURL, model: '' }
     const refused = mockFetch(() => Response.json({ error: 'Invalid username or password.' }, { status: 401 }))
     await rejectsWith(checkKey({ brain: huggingface, apiKey: 'hf_wrong', fetch: refused.fetch }), { code: 'auth' })
     assert.equal(refused.calls[0].url, 'https://huggingface.co/api/whoami-v2')
     const untouched = mockFetch(() => Response.json({}))
     await checkKey({ brain: brains.openai, apiKey: 'sk', fetch: untouched.fetch })
+    // A brain at an address of its own, as Jean's inference gateway is (D784), holds that address's key, never sent to the provider's.
+    const gateway = { id: 'g', provider: 'openrouter', api: 'openai', baseURL: 'https://inference.example/v1', model: '', included: 'free' }
+    await checkKey({ brain: /** @type {any} */ (gateway), apiKey: 'secret', fetch: untouched.fetch })
     assert.equal(untouched.calls.length, 0)
+    const openrouter = mockFetch(() => Response.json({ data: {} }))
+    await checkKey({ brain: { ...gateway, baseURL: `${PROVIDERS.openrouter.baseURL}/`, included: undefined }, apiKey: 'sk-or', fetch: openrouter.fetch })
+    assert.equal(openrouter.calls[0].url, 'https://openrouter.ai/api/v1/key')
   })
 
   test('Anthropic', async () => {

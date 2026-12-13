@@ -129,6 +129,7 @@
   "brain.connected": "Brein verbonden",
   "brain.manage": "Brein controleren",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI inbegrepen",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

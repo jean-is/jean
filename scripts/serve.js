@@ -31,6 +31,9 @@
 // and Jean alone served while they can't be made (a page of site/ half written); with
 // --gateway or --share too (npm run dev:gateway -- --home), index.html names their policy, as jean.is's does. The request
 // service (requests/) answers /keys as on jean.is, printing each request rather than mailing it.
+// With INFERENCE_CONFIG (inference/serve.js's, with an OpenRouter key and Stripe's test keys), Jean's inference gateway
+// answers /inference/ and the policy names it (D784), its state in memory; `stripe listen --forward-to
+// localhost:<port>/inference/webhook` brings it Stripe's events.
 // With --csp-reports, each page's own policy (its <meta>) comes again as a report-only header that
 // sends what it blocks to /csp-reports, where GET lists them: every browser says what the policy
 // refused, without a hook into it (test/csp.spec.js). A `csp` cookie names whose they are.
@@ -75,15 +78,19 @@ const relay = GATEWAY && listener((request) => gateway({ ...GATEWAY, origins: [.
 const SHARE_PORT = process.argv.includes('--share') ? Number(process.env.SHARE_PORT) || 8788 : 0
 /** The relay's port, with --relay; 0 without. */
 const RELAY_PORT = process.argv.includes('--relay') ? Number(process.env.RELAY_PORT) || 8791 : 0
+/** With INFERENCE_CONFIG, Jean's inference gateway, for Jean at either name it is opened from here. */
+const INFERENCE = process.env.INFERENCE_CONFIG ? /** @type {import('../inference/inference.js').Config} */ (JSON.parse(process.env.INFERENCE_CONFIG)) : null
+const inferring = INFERENCE && Promise.all([import('../inference/inference.js'), import('../host/serve.js')]).then(([{ inference }, { listener: hosted }]) => hosted(/** @type {any} */ (inference({ ...INFERENCE,
+  origins: [...INFERENCE.origins ?? [], `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`] }, { state: { format: 1, accounts: {} }, save: async () => {} })), false))
 /** Whether this server's policy names anything, for Jean to read it. */
-const POLICY = Boolean(GATEWAY || SHARE_PORT || RELAY_PORT)
+const POLICY = Boolean(GATEWAY || SHARE_PORT || RELAY_PORT || INFERENCE)
 /**
  * The addresses this server's policy names for Jean opened at `at` (its host and port): the gateway
  * there, the share host and the relay on the same name. @param {string} at
  */
 const named = (at) => {
   const { hostname } = new URL(`http://${at}`)
-  return { ...(GATEWAY && { gateway: `http://${at}/gateway` }), ...(SHARE_PORT && { share: `http://${hostname}:${SHARE_PORT}/` }), ...(RELAY_PORT && { relay: `http://${hostname}:${RELAY_PORT}/` }) }
+  return { ...(GATEWAY && { gateway: `http://${at}/gateway` }), ...(SHARE_PORT && { share: `http://${hostname}:${SHARE_PORT}/` }), ...(RELAY_PORT && { relay: `http://${hostname}:${RELAY_PORT}/` }), ...(INFERENCE && { inference: `http://${at}/inference/` }) }
 }
 /** With --home, jean.is's own pages, made as build:web makes them for it. */
 const HOME = process.argv.includes('--home')
@@ -164,6 +171,7 @@ export async function handle (req, res) {
   const { pathname } = new URL(req.url ?? '/', 'http://localhost')
   if (relay && pathname === '/gateway') return relay(req, res)
   if (desk && pathname === '/keys') return (await desk)(req, res)
+  if (inferring && pathname.startsWith('/inference/')) return (await inferring)(req, res)
   if (reports && pathname === '/csp-reports') return cspReports(req, res, reports)
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Method not allowed')
   if (HOME) {

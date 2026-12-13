@@ -61,6 +61,7 @@ const KNOWN = /** @type {Record<string, string>} */ ({
   'app/caps/machine/machine.js SECRET': 'computer-bridge',
   'app/caps/machine/machine.js brain.id': 'brain', // a plan's: the bridge's key
   'app/caps/signin/signin.js brain.id': 'brain', // an oidc brain's: the organisation's token
+  'app/caps/included/included.js brain.id': 'brain', // Jean's inference gateway's: the secret it made, which the person's own devices share (D784)
   'app/caps/signin/signin.js id': 'signin',
   'app/caps/profiles/profiles.js id': 'brain', // into a child's profile
   'app/caps/connections/connections.js connection.id': 'connection',

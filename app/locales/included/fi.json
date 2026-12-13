@@ -1,0 +1,21 @@
+{
+  "included.name": "Tekoäly mukana",
+  "included.text": "Pyyntösi kulkevat palvelun kautta, joka ei säilytä niistä yhtäkään, palveluntarjoajille, jotka eivät myöskään säilytä mitään. Ilmaiseksi saat vähän joka päivä; tilauksella saat tekoälyä koko kuukaudeksi, eikä lasku koskaan kasva.",
+  "included.europe": "Pidä pyynnöt Euroopassa",
+  "included.europeText": "Niihin vastaavat vain palvelimet Euroopassa.",
+  "included.subscribe": "Tekoäly mukana, {price} kuukaudessa",
+  "included.manage": "Maksu ja laskut",
+  "included.invite": "Kutsu työtoveri",
+  "included.invited": "Kutsu kopioitu. Sen avaaja saa omat aivot sinun laskullesi, kun tilauksessasi on vapaa paikka.",
+  "included.waiting": "Maksu vastaanotettu. Aivojasi valmistellaan…",
+  "included.ready": "Tekoäly mukana -tilaus on valmis.",
+  "included.late": "Aivosi eivät ole vielä valmiit. Valitse Tekoäly mukana uudelleen muutaman minuutin päästä.",
+  "included.failed": "Maksupalvelu ei vastannut. Yritä hetken päästä uudelleen.",
+  "included.full": "Tiimisi tilauksessa ei ole enää vapaita paikkoja. Pyydä sen maksajaa lisäämään yksi.",
+  "included.day": "Tämän päivän ilmainen tekoäly on käytetty. Se palaa huomenna.",
+  "included.busy": "Ilmainen tekoäly on loppunut tältä päivältä kaikilta. Se palaa huomenna.",
+  "included.plan": "Täällä ei ole ilmaista tekoälyä. Tekoäly mukana -tilaus maksaa {price} kuukaudessa, ensimmäiset 14 päivää ilmaiseksi.",
+  "included.limit": "Tämän kuun tekoäly on käytetty. Se palaa {date}.",
+  "included.more": "Lisää kuukauden tekoäly, {price}",
+  "included.other": "Käytä toisia aivoja"
+}

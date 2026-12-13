@@ -245,6 +245,12 @@
         }
       }
     },
+    "region": {
+      "enum": [
+        "europe",
+        "world"
+      ]
+    },
     "mix": {
       "enum": [
         "less",
@@ -466,6 +472,9 @@
         },
         "support": {
           "$ref": "#/$defs/contact"
+        },
+        "inference": {
+          "$ref": "#/$defs/link"
         },
         "siteIcon": {
           "$ref": "#/$defs/link"
@@ -1774,6 +1783,13 @@
                   }
                 }
               },
+              "region": {
+                "enum": [
+                  "europe",
+                  "world",
+                  null
+                ]
+              },
               "mix": {
                 "enum": [
                   "less",
@@ -2175,6 +2191,16 @@
                     "anyOf": [
                       {
                         "$ref": "#/$defs/contact"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "inference": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/link"
                       },
                       {
                         "type": "null"

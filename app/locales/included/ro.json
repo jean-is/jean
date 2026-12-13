@@ -1,0 +1,21 @@
+{
+  "included.name": "AI inclusă",
+  "included.text": "Solicitările dvs. trec printr-un serviciu care nu păstrează niciuna dintre ele, spre furnizori care nici ei nu păstrează nimic. Gratuit primiți puțin în fiecare zi; un abonament vă dă cât ajunge pentru o lună, iar factura nu crește niciodată.",
+  "included.europe": "Solicitările rămân în Europa",
+  "included.europeText": "Le răspund doar servere din Europa.",
+  "included.subscribe": "AI inclusă, {price} pe lună",
+  "included.manage": "Plată și facturi",
+  "included.invite": "Invitați un coleg",
+  "included.invited": "Invitație copiată. Cine o deschide primește propriul creier pe factura dvs., cât timp abonamentul dvs. are un loc liber.",
+  "included.waiting": "Plată primită. Vă pregătim creierul…",
+  "included.ready": "AI inclusă este gata.",
+  "included.late": "Creierul dvs. nu este încă gata. Alegeți din nou AI inclusă peste câteva minute.",
+  "included.failed": "Serviciul de plată nu a răspuns. Încercați din nou peste puțin timp.",
+  "included.full": "Abonamentul echipei dvs. nu mai are niciun loc liber. Cereți persoanei care îl plătește să adauge unul.",
+  "included.day": "AI gratuită de azi s-a epuizat. Revine mâine.",
+  "included.busy": "AI gratuită s-a epuizat pentru azi, pentru toată lumea. Revine mâine.",
+  "included.plan": "Aici nu există AI gratuită. AI inclusă costă {price} pe lună, primele 14 zile gratuit.",
+  "included.limit": "Utilizarea AI pe această lună s-a epuizat. Revine pe {date}.",
+  "included.more": "Adăugați o lună de AI, {price}",
+  "included.other": "Folosiți alt creier"
+}

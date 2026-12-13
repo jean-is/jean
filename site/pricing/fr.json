@@ -30,8 +30,9 @@
   "plus.per": "par personne et par mois, TTC",
   "plus.year": "Ou {year} par an : deux mois offerts.",
   "plus.ticks": [
+    "Un peu d’IA gratuite chaque jour, sans compte ni clé, avant de payer quoi que ce soit",
     "Assez d’IA pour le travail de tous les jours, des réponses rapides aux longues tâches",
-    "Une IA qui ne s’entraîne jamais sur ce que vous lui confiez",
+    "Une IA qui ne garde rien de ce que vous lui confiez, et ne s’entraîne jamais dessus",
     "Un avertissement avant que l’IA du mois s’épuise, et rien de plus n’est facturé sans vous",
     "Plus quand il le faut : un mois d’IA de plus, ou la vôtre",
     "Pour une équipe, le même prix par personne, sur une seule facture",

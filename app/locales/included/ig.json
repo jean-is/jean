@@ -1,0 +1,21 @@
+{
+  "included.name": "Atụmatụ nwere AI",
+  "included.text": "Arịrịọ gị na-agafe na sevisi na-anaghị edebe nke ọ bụla n’ime ha, gaa n’aka ndị na-enye ọrụ na-anaghịkwa edebe ihe ọ bụla. N’efu, ị na-enweta ntakịrị kwa ụbọchị; atụmatụ na-enye nke otu ọnwa, ụgwọ anaghịkwa arị elu mgbe ọ bụla.",
+  "included.europe": "Ka arịrịọ nọrọ n’Europe",
+  "included.europeText": "Naanị sava ndị dị n’Europe na-aza ha.",
+  "included.subscribe": "Atụmatụ nwere AI, {price} kwa ọnwa",
+  "included.manage": "Ịkwụ ụgwọ na akwụkwọ ụgwọ",
+  "included.invite": "Kpọọ onye ọrụ ibe",
+  "included.invited": "E depụtala òkù ahụ. Onye ọ bụla meghere ya ga-enweta ụbụrụ nke ya n’akwụkwọ ụgwọ gị, ma ọ bụrụhaala na atụmatụ gị nwere ohere maka ya.",
+  "included.waiting": "Anatala ụgwọ. A na-akwado ụbụrụ gị…",
+  "included.ready": "Atụmatụ nwere AI adịla njikere.",
+  "included.late": "Ụbụrụ gị adịbeghị njikere. Họrọ Atụmatụ nwere AI ọzọ n’ime nkeji ole na ole.",
+  "included.failed": "Sevisi ịkwụ ụgwọ azaghị. Nwaa ọzọ n’oge na-adịghị anya.",
+  "included.full": "Atụmatụ otu gị enweghịzi ohere. Gwa onye na-akwụ ụgwọ ya ka ọ gbakwunye otu.",
+  "included.day": "AI n’efu nke taa agwụla. Ọ ga-alọta echi.",
+  "included.busy": "AI n’efu nke taa agwụla maka onye ọ bụla. Ọ ga-alọta echi.",
+  "included.plan": "Enweghị AI n’efu ebe a. Atụmatụ nwere AI bụ {price} kwa ọnwa, ụbọchị 14 mbụ bụkwa n’efu.",
+  "included.limit": "AI nke ọnwa a agwụla. Ọ ga-alọta na {date}.",
+  "included.more": "Tinye AI nke otu ọnwa, {price}",
+  "included.other": "Jiri ụbụrụ ọzọ"
+}

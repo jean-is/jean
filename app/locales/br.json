@@ -138,6 +138,7 @@
   "brain.connected": "Empenn kevreet",
   "brain.manage": "Gwiriañ an empenn",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "IA enlakaet",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

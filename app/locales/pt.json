@@ -132,6 +132,7 @@
   "brain.connected": "Cérebro ligado",
   "brain.manage": "Verificar o cérebro",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "IA incluída",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

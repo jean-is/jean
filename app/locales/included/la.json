@@ -1,0 +1,21 @@
+{
+  "included.name": "IA inclusa",
+  "included.text": "Petitiones tuae per servitium transeunt quod nullam earum servat, ad societates quae ne ipsae quidem quicquam servant. Gratis cotidie paulum datur; pactio usum totius mensis praebet, nec summa solvenda umquam crescit.",
+  "included.europe": "Petitiones in Europa tenere",
+  "included.europeText": "Soli servitores in Europa positi eis respondent.",
+  "included.subscribe": "IA inclusa, {price} in mensem",
+  "included.manage": "Solutio et rationes",
+  "included.invite": "Collegam invita",
+  "included.invited": "Invitatio exscripta est. Qui eam aperit, cerebrum suum in ratione tua accipit, dum pactio tua locum vacuum habet.",
+  "included.waiting": "Pecunia accepta. Cerebrum tuum paratur…",
+  "included.ready": "IA inclusa parata est.",
+  "included.late": "Cerebrum tuum nondum paratum est. Paucis minutis post IA inclusam iterum elige.",
+  "included.failed": "Servitium solutionis non respondit. Mox iterum tempta.",
+  "included.full": "Pactio turmae tuae nullum locum vacuum iam habet. Roga qui eam solvit ut unum addat.",
+  "included.day": "IA gratuita hodierna consumpta est. Cras redit.",
+  "included.busy": "IA gratuita hodie omnibus consumpta est. Cras redit.",
+  "included.plan": "Hic nulla IA gratuita est. IA inclusa {price} in mensem constat, primis 14 diebus gratis.",
+  "included.limit": "IA huius mensis consumpta est. Redit {date}.",
+  "included.more": "Mensem IA adde, {price}",
+  "included.other": "Alio cerebro utere"
+}

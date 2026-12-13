@@ -238,8 +238,11 @@ function go(to) {
   requestAnimationFrame(() => /** @type {HTMLElement | null} */ (document.querySelector(to ? '#source-title' : `[data-page="${from}"]`))?.focus())
 }
 
-/** Whether a brain searches the web itself, its provider's own search declared in place of web_search (D91). @param {BrainConfig | null | undefined} brain */
-const searchesItself = (brain) => Boolean(brain && !denied('brain') && !isLocal(brain) && cloudAllowed() && (brain.api === 'anthropic' || brain.provider === 'openrouter'))
+/**
+ * Whether a brain searches the web itself, its provider's own search declared in place of web_search (D91); never Jean's
+ * inference gateway's, which keeps OpenRouter's own tools out of its zero data retention (D784). @param {BrainConfig | null | undefined} brain
+ */
+const searchesItself = (brain) => Boolean(brain && !brain.included && !denied('brain') && !isLocal(brain) && cloudAllowed() && (brain.api === 'anthropic' || brain.provider === 'openrouter'))
 
 /**
  * Who searches where, in whole sentences, for the brains here: the brain that answers (Auto's in the cloud) by

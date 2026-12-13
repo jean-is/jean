@@ -126,6 +126,7 @@
   "brain.connected": "大腦已連線",
   "brain.manage": "檢查大腦",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "含 AI 方案",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

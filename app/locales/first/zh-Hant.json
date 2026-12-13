@@ -3,6 +3,7 @@
   "first.text": "{name} 需要一個大腦來思考：也就是寫出回答的服務。最快的方式是免費的。",
   "first.free": "免費開始",
   "first.freeText": "在 OpenRouter 網站上註冊免費帳號，然後回到這裡。",
+  "first.includedText": "不需要帳號，也不需要金鑰：每天免費，有一定上限。想用更多，含 AI 方案每月 {price}。",
   "first.also": "同時為這台電腦取得一個私密大腦",
   "first.alsoText": "{size}，在背景下載，用於應該留在這台電腦上的內容。",
   "first.plans": "我已經在用 ChatGPT、Claude、Gemini 或 Copilot",

@@ -129,6 +129,7 @@
   "brain.connected": "አንጎል ተገናኝቷል",
   "brain.manage": "አንጎሉን ይፈትሹ",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI የተካተተበት ዕቅድ",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

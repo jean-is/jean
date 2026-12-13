@@ -126,6 +126,7 @@
   "brain.connected": "Ejikọọla ụbụrụ",
   "brain.manage": "Lelee ụbụrụ",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Atụmatụ nwere AI",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

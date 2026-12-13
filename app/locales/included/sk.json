@@ -1,0 +1,21 @@
+{
+  "included.name": "AI v cene",
+  "included.text": "Vaše požiadavky idú cez službu, ktorá si žiadnu z nich neuchováva, k poskytovateľom, ktorí si tiež nič neuchovávajú. Zadarmo dostanete každý deň trochu; predplatné vám dá na celý mesiac a účet nikdy nerastie.",
+  "included.europe": "Ponechať požiadavky v Európe",
+  "included.europeText": "Odpovedajú na ne len servery v Európe.",
+  "included.subscribe": "AI v cene, {price} mesačne",
+  "included.manage": "Platba a faktúry",
+  "included.invite": "Pozvať niekoho z tímu",
+  "included.invited": "Pozvánka skopírovaná. Kto ju otvorí, dostane vlastný mozog na vašu faktúru, kým má vaše predplatné voľné miesto.",
+  "included.waiting": "Platba prijatá. Pripravujeme váš mozog…",
+  "included.ready": "Predplatné AI v cene je pripravené.",
+  "included.late": "Váš mozog ešte nie je pripravený. O pár minút znova zvoľte AI v cene.",
+  "included.failed": "Platobná služba neodpovedala. Skúste to o chvíľu.",
+  "included.full": "Predplatné vášho tímu už nemá voľné miesto. Požiadajte toho, kto ho platí, aby jedno pridal.",
+  "included.day": "Bezplatná AI na dnes je vyčerpaná. Vráti sa zajtra.",
+  "included.busy": "Bezplatná AI na dnes je vyčerpaná pre všetkých. Vráti sa zajtra.",
+  "included.plan": "Bezplatná AI tu nie je k dispozícii. AI v cene stojí {price} mesačne, prvých 14 dní zadarmo.",
+  "included.limit": "AI na tento mesiac je vyčerpaná. Vráti sa {date}.",
+  "included.more": "Pridať mesiac AI, {price}",
+  "included.other": "Použiť iný mozog"
+}

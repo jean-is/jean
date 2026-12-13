@@ -4,7 +4,8 @@
 // beside it the device's brain where it can run, downloaded while the cloud's answers; then two doors, to the plan or
 // key the user already has and to a choice of what matters. Never offered: its strings and look come with it, once,
 // before any brain (D97). Not precached: offline, what it offers can't be had but for a brain on this computer, which
-// Settings › Brains has in its place (D667).
+// Settings › Brains has in its place (D667). Where the policy names Jean's inference gateway, its free AI is the one way
+// first, at once, in OpenRouter's place, which What matters keeps with the line saying Jean has no tie to it (D784).
 import { html, nothing } from 'lit-html'
 import { signal } from '@preact/signals-core'
 import { Element, define } from '../../ui/base.js'
@@ -12,10 +13,12 @@ import { unlock } from '../../ui/caps.js'
 import { app, effective, updateSettings, notify } from '../../ui/state.js'
 import { close, head, openSettings } from '../../ui/dialogs.js'
 import { ways, fit, progressOf, checkDevice, useDevice, signUp } from '../../ui/brain-pages.js'
+import { INCLUDED } from '../../ui/auto.js'
+import { serviceURL } from '../../core/settings.js'
 import { focusComposer } from '../../ui/composer.js'
 import { ulid } from '../../core/ulid.js'
 import { BRAND } from '../../brand.js'
-import { t, formatBytes, useStrings } from '../../core/i18n.js'
+import { t, formatBytes, intlLocales, useStrings } from '../../core/i18n.js'
 import { icons } from '../../ui/menu-icons.js'
 import { styleSheet } from '../../ui/sheet.js'
 
@@ -52,16 +55,21 @@ const go = (to) => () => { screen.value = to }
 /** A door to another screen. @param {'choose' | 'plans'} to */
 const door = (to) => html`<li><button class="item" @click=${go(to)}><span class="item-text"><strong>${t(`first.${to}`)}</strong><small>${t(`first.${to}Text`)}</small></span>${icons.arrow}</button></li>`
 const back = () => html`<button class="button subtle first-back" @click=${go('start')}>${icons.back}${t('first.back')}</button>`
+/** Jean has no tie to OpenRouter, said where it is offered. */
+const neutral = () => html`<p class="hint">${t('first.neutral', { name: BRAND.name })}</p>`
+const included = () => serviceURL('inference', app.settings.value, app.policy)
 
 function start() {
-  const device = fit()
+  const device = fit(), gateway = included()
+  const price = new Intl.NumberFormat(intlLocales(), { style: 'currency', currency: INCLUDED.currency, maximumFractionDigits: 0 }).format(INCLUDED.month)
   return html`${head(t('first.title'))}<p class="lede">${t('first.text', { name: BRAND.name })}</p>
-    <button class="button primary first-free" @click=${() => { if (also.value) sessionStorage.setItem('app.private', '1'); signUp() }}>${t('first.free')} ${icons.external}</button>
-    <p class="hint first-where">${t('first.freeText')}</p>
+    <button class=${`button primary first-free${gateway ? ' first-included' : ''}`} @click=${() => { if (also.value) sessionStorage.setItem('app.private', '1'); return gateway ? import('../included/included.js').then((module) => module.begin()) : signUp() }}>
+      ${t('first.free')} ${gateway ? nothing : icons.external}</button>
+    <p class="hint first-where">${t(gateway ? 'first.includedText' : 'first.freeText', { price })}</p>
     ${device ? html`<label class="first-also" for="first-also"><input id="first-also" type="checkbox" .checked=${also.value} @change=${(/** @type {Event} */ e) => { also.value = /** @type {HTMLInputElement} */ (e.target).checked }}>
       <span class="item-text"><strong>${t('first.also')}</strong><small>${t('first.alsoText', { size: formatBytes(device.GEMMA.bytes) })}</small></span></label>` : nothing}
     <ul class="list first-doors">${door('plans')}${door('choose')}</ul>
-    <p class="hint">${t('first.neutral', { name: BRAND.name })}</p>`
+    ${gateway ? nothing : neutral()}`
 }
 
 /** What matters: private, where the device can, at once, or the best; the button says what each does. */
@@ -74,7 +82,8 @@ function choose() {
       <span class="item-text"><strong>${t(`first.${id}`)}</strong><small>${id === 'private' && !device ? t('first.privateNo') : t(`first.${id}Text`, { size })}</small></span></label></div>`)}</div>
     ${device?.download.value.state === 'failed' ? html`<p class="status is-error" role="alert">${t('brain.device.failed')}</p>` : nothing}
     ${(choice.value === 'private' && device && progressOf(device)) || html`<div class="row"><button class="button primary" @click=${act}>
-      ${t(choice.value === 'private' ? 'brain.device.action' : choice.value === 'now' ? 'first.free' : 'first.next', { size })}</button></div>`}`
+      ${t(choice.value === 'private' ? 'brain.device.action' : choice.value === 'now' ? 'first.free' : 'first.next', { size })}</button></div>`}
+    ${included() ? neutral() : nothing}`
 }
 
 /** The plans and keys the user already has, and a brain of their own computer's, as Settings › Brains offers them. */

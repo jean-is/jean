@@ -1,0 +1,21 @@
+{
+  "included.name": "Termasuk AI",
+  "included.text": "Permintaan Anda melewati layanan yang tidak menyimpan satu pun darinya, menuju penyedia yang juga tidak menyimpan apa pun. Versi gratis memberi sedikit setiap hari; paket memberi jatah sebulan, dan tagihannya tidak pernah membengkak.",
+  "included.europe": "Permintaan tetap di Eropa",
+  "included.europeText": "Hanya server di Eropa yang menjawabnya.",
+  "included.subscribe": "Termasuk AI, {price} per bulan",
+  "included.manage": "Pembayaran dan faktur",
+  "included.invite": "Undang rekan kerja",
+  "included.invited": "Undangan disalin. Siapa pun yang membukanya mendapat otak sendiri dalam tagihan Anda, selama paket Anda masih punya kursi kosong.",
+  "included.waiting": "Pembayaran diterima. Otak Anda sedang disiapkan…",
+  "included.ready": "Paket Termasuk AI sudah siap.",
+  "included.late": "Otak Anda belum siap. Pilih Termasuk AI lagi beberapa menit lagi.",
+  "included.failed": "Layanan pembayaran tidak menjawab. Coba lagi sebentar lagi.",
+  "included.full": "Paket tim Anda tidak punya kursi tersisa. Minta orang yang membayarnya untuk menambah satu.",
+  "included.day": "AI gratis hari ini sudah habis. AI akan tersedia lagi besok.",
+  "included.busy": "AI gratis hari ini sudah habis untuk semua orang. AI akan tersedia lagi besok.",
+  "included.plan": "Di sini tidak ada AI gratis. Paket Termasuk AI harganya {price} per bulan, dengan 14 hari pertama gratis.",
+  "included.limit": "AI bulan ini sudah habis. AI akan tersedia lagi pada {date}.",
+  "included.more": "Tambah AI sebulan, {price}",
+  "included.other": "Gunakan otak lain"
+}

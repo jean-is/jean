@@ -7,7 +7,7 @@
 import { html, nothing } from 'lit-html'
 import { signal } from '@preact/signals-core'
 import { Element, define } from './base.js'
-import { app, effective, activeBrain, brainsHere, updateSettings, loadModels, cloudAllowed } from './state.js'
+import { app, effective, activeBrain, brainsHere, updateSettings, loadModels, cloudAllowed, serviceName } from './state.js'
 import { useBrain, keepOnDevice } from './brains.js'
 import { openSettings } from './dialogs.js'
 import { TIERS, isLocal, stepsOf } from './auto.js'
@@ -67,7 +67,7 @@ export function choices(priced = false, records = []) {
       behind: [short(step.model), where(step)].filter(Boolean).join(' · ') }] : [])),
     ...brains.filter((brain) => !steps.some((step) => step?.id === brain.id && step.model === brain.model)).map((brain) => (brain.api === 'device'
       ? { icon: icons['brain-device'], label: t('brain.device.title'), behind: t('brain.device.private'), brain, model: brain.model }
-      : { icon: isLocal(brain) ? icons['brain-device'] : icons.cloud, label: short(brain.model), behind: t(`provider.${brain.provider}`), brain, model: brain.model })),
+      : { icon: isLocal(brain) ? icons['brain-device'] : icons.cloud, label: short(brain.model), behind: serviceName(brain), brain, model: brain.model })),
   ]
 }
 

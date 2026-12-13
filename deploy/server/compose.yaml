@@ -71,5 +71,21 @@ services:
       - ./code:/code:ro
       - ./requests-data:/data
 
+  # Jean's inference gateway, AI included's (D784): free AI and plans' requests passed to OpenRouter, Stripe's events,
+  # its state in inference-data/ (plans' members by their secret's hash, what they used this month), never a request.
+  inference:
+    <<: *node
+    command: node /code/inference/serve.js
+    environment:
+      HOST: 0.0.0.0
+      INFERENCE_DIR: /data
+      INFERENCE_PROXIED: "1"
+    env_file:
+      - path: inference.env
+        required: false
+    volumes:
+      - ./code:/code:ro
+      - ./inference-data:/data
+
 volumes:
   caddy:

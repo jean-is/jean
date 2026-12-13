@@ -7,7 +7,7 @@
 import { html, nothing } from 'lit-html'
 import { live } from 'lit-html/directives/live.js'
 import { signal, effect, untracked } from '@preact/signals-core'
-import { app, effective, activeBrain, brainsHere, updateSettings, cloudAllowed, showError, notify, sitePage } from './state.js'
+import { app, effective, activeBrain, brainsHere, updateSettings, cloudAllowed, showError, notify, sitePage, serviceName } from './state.js'
 import { connectBrain, continueWithBrain, addBrain, removeBrain, useBrain, setVersion, setEffort, setStep, setKind, keepBrain, startOpenRouter, leave, keepOnDevice } from './brains.js'
 import { isLocal, TIERS, MIXES, EFFORTS, stepsOf, secondOpinion } from './auto.js'
 import { unlock, isDenied, loaded, slots } from './caps.js'
@@ -357,11 +357,11 @@ const theirs = (brain) => !!app.policy.brains?.some((/** @type {BrainConfig} */ 
 const head = (title, line = nothing, back = '') => html`<button class="back button subtle" @click=${() => go(back)}>${icons.back} ${t(back ? 'brain.add' : 'settings.brains')}</button>
   <header class="brain-head"><div><h2 tabindex="-1">${title}</h2>${line === nothing ? nothing : html`<p class="lede">${line}</p>`}</div></header>`
 
-/** A brain's icon, name and where it runs: this device, this computer, or the cloud, a service's with its logo. @param {BrainConfig} brain */
+/** A brain's icon, name and where it runs: this device, this computer, or the cloud, a service's with its logo, AI included's without OpenRouter's. @param {BrainConfig} brain */
 function describe(brain) {
   if (brain.api === 'device') return { icon: icons['brain-device'], name: t('provider.device'), where: t('brain.device.private') }
-  const name = brain.provider === 'custom' ? new URL(brain.baseURL).host : t(`provider.${brain.provider}`)
-  return isLocal(brain) ? { icon: icons['brain-device'], name, where: t('picker.local') } : { icon: KEYED.includes(brain.provider) ? logo(brain.provider) : icons.cloud, name, where: t('brain.cloud') }
+  const name = brain.provider === 'custom' ? new URL(brain.baseURL).host : serviceName(brain)
+  return isLocal(brain) ? { icon: icons['brain-device'], name, where: t('picker.local') } : { icon: KEYED.includes(brain.provider) && !brain.included ? logo(brain.provider) : icons.cloud, name, where: t('brain.cloud') }
 }
 
 /** Where a brain runs, and the projects it is kept to (D194). @param {BrainConfig} brain */

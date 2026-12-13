@@ -3,8 +3,9 @@
 # Brings Jean's services on this server to a commit (README.md beside this file). CI sends the code as a tar on
 # standard input, through a key that may run nothing but this script: `command="sudo -n /srv/jean/update",restrict`
 # before it in ubuntu's authorized_keys. The tar holds exactly gateway/, requests/, host/ and relay/ as code/ keeps
-# them; anything else is refused. The code in place is kept as code.previous/, the four services are recreated on the new
-# code and asked whether they answer, and if one doesn't, the previous code comes back and they are recreated on it.
+# them, and inference/ once the server runs Jean's inference gateway (D784); anything else is refused. The code in place
+# is kept as code.previous/, the services are recreated on the new code and asked whether they answer, and if one doesn't,
+# the previous code comes back and they are recreated on it.
 # Installed as /srv/jean/update, root's, mode 755; CI can't change it.
 set -eu
 cd /srv/jean
@@ -18,6 +19,8 @@ new=$(mktemp -d /srv/jean/code.new.XXXXXX)
 trap 'rm -rf "$new"' EXIT
 tar -C "$new" --no-same-owner --no-same-permissions -xf -
 found=$(cd "$new" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ')
+# The inference gateway comes only once CI is told the server has its inference.env (its variable INFERENCE).
+case " $found " in *' inference/serve.js '*) expected="$expected inference/inference.js inference/serve.js"; services="$services inference" ;; esac
 want=$(printf '%s\n' $expected | sort | tr '\n' ' ')
 [ "$found" = "$want" ] || [ "$found" = "$(without 'relay/journal.js')" ] || [ "$found" = "$(without 'relay/(colleagues|journal).js')" ] || [ "$found" = "$(without 'relay/(colleagues|journal|store).js')" ] || { echo "update: the code sent holds $found, not $want" >&2; exit 1; }
 printf '{"type":"module"}\n' > "$new/package.json"
@@ -26,7 +29,7 @@ chmod -R u=rwX,go=rX "$new"
 # Whether each service answers on its own port, from inside its container, within ten seconds.
 answers () {
   for name in $services; do
-    case $name in gateway) port=8787 ;; share) port=8788 ;; requests) port=8789 ;; relay) port=8791 ;; esac
+    case $name in gateway) port=8787 ;; share) port=8788 ;; requests) port=8789 ;; relay) port=8791 ;; inference) port=8792 ;; esac
     tries=10
     until docker compose exec -T "$name" wget -qO- "http://127.0.0.1:$port/" 2>/dev/null | grep -q '"format":1'; do
       tries=$((tries - 1))

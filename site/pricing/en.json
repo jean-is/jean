@@ -30,8 +30,9 @@
   "plus.per": "a person a month, VAT included",
   "plus.year": "Or {year} a year: two months free.",
   "plus.ticks": [
+    "A little free every day, with no account and no key, before you pay anything",
     "Enough AI for everyday work, quick answers and long tasks",
-    "AI that never trains on what you give it",
+    "AI that keeps nothing of what you give it, and never trains on it",
     "{name} tells you before the month’s AI runs out, and nothing more is charged without you",
     "More when you need it: another month’s AI, or your own",
     "For a team, the same price per person, on one invoice",

@@ -129,6 +129,7 @@
   "brain.connected": "Hjernen er forbundet",
   "brain.manage": "Tjek hjernen",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI inkluderet",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

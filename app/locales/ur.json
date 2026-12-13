@@ -129,6 +129,7 @@
   "brain.connected": "دماغ جڑ گیا",
   "brain.manage": "دماغ جانچیں",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI سمیت پلان",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

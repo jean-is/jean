@@ -1,0 +1,21 @@
+{
+  "included.name": "KI inklusive",
+  "included.text": "Deine Anfragen laufen über einen Dienst, der nichts davon speichert, zu Anbietern, die ebenfalls nichts speichern. Kostenlos gibt es jeden Tag ein wenig; ein Abo gibt dir einen Monat KI, und die Rechnung steigt nie.",
+  "included.europe": "Anfragen in Europa halten",
+  "included.europeText": "Nur Server in Europa beantworten sie.",
+  "included.subscribe": "KI inklusive, {price} im Monat",
+  "included.manage": "Zahlung und Rechnungen",
+  "included.invite": "Teammitglied einladen",
+  "included.invited": "Einladung kopiert. Wer sie öffnet, bekommt ein eigenes Gehirn auf deine Rechnung, solange dein Abo einen Platz dafür frei hat.",
+  "included.waiting": "Zahlung erhalten. Dein Gehirn wird vorbereitet…",
+  "included.ready": "KI inklusive ist bereit.",
+  "included.late": "Dein Gehirn ist noch nicht bereit. Wähle in ein paar Minuten noch einmal KI inklusive.",
+  "included.failed": "Der Zahlungsdienst hat nicht geantwortet. Versuche es gleich noch einmal.",
+  "included.full": "Das Abo deines Teams hat keinen Platz mehr frei. Bitte die Person, die es bezahlt, einen hinzuzufügen.",
+  "included.day": "Die kostenlose KI für heute ist aufgebraucht. Morgen ist sie wieder da.",
+  "included.busy": "Die kostenlose KI ist für heute aufgebraucht, für alle. Morgen ist sie wieder da.",
+  "included.plan": "Hier gibt es keine kostenlose KI. KI inklusive kostet {price} im Monat, die ersten 14 Tage sind kostenlos.",
+  "included.limit": "Die KI dieses Monats ist aufgebraucht. Am {date} ist sie wieder da.",
+  "included.more": "Einen Monat KI dazu, {price}",
+  "included.other": "Ein anderes Gehirn nutzen"
+}

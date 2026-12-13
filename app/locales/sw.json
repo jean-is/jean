@@ -129,6 +129,7 @@
   "brain.connected": "Ubongo umeunganishwa",
   "brain.manage": "Kagua ubongo",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Pamoja na AI",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

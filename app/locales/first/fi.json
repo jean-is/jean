@@ -3,6 +3,7 @@
   "first.text": "{name} tarvitsee aivot ajatellakseen: palvelun, joka kirjoittaa vastaukset. Nopein tapa on ilmainen.",
   "first.free": "Aloita ilmaiseksi",
   "first.freeText": "Ilmainen tili OpenRouterin sivustolla, sitten takaisin tänne.",
+  "first.includedText": "Ei tiliä eikä avainta: ilmaiseksi joka päivä, tiettyyn rajaan asti. Enemmän saat Tekoäly mukana -tilauksella, {price} kuukaudessa.",
   "first.also": "Hanki myös yksityiset aivot tälle tietokoneelle",
   "first.alsoText": "{size}, ladataan taustalla, sitä varten, minkä pitää pysyä tällä tietokoneella.",
   "first.plans": "Käytän jo ChatGPT:tä, Claudea, Geminiä tai Copilotia",

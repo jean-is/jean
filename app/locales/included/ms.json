@@ -1,0 +1,21 @@
+{
+  "included.name": "Termasuk AI",
+  "included.text": "Permintaan anda melalui perkhidmatan yang tidak menyimpan satu pun daripadanya, lalu ke penyedia yang juga tidak menyimpan apa-apa. Versi percuma memberi sedikit setiap hari; pelan memberi bekalan sebulan, dan bil tidak pernah meningkat.",
+  "included.europe": "Kekalkan permintaan di Eropah",
+  "included.europeText": "Hanya pelayan di Eropah yang menjawabnya.",
+  "included.subscribe": "Termasuk AI, {price} sebulan",
+  "included.manage": "Pembayaran dan invois",
+  "included.invite": "Jemput rakan sekerja",
+  "included.invited": "Jemputan disalin. Sesiapa yang membukanya mendapat otak sendiri atas invois anda, selagi pelan anda ada tempat kosong.",
+  "included.waiting": "Bayaran diterima. Otak anda sedang disediakan…",
+  "included.ready": "Pelan Termasuk AI sudah sedia.",
+  "included.late": "Otak anda belum sedia. Pilih Termasuk AI sekali lagi dalam beberapa minit.",
+  "included.failed": "Perkhidmatan pembayaran tidak menjawab. Cuba lagi sebentar nanti.",
+  "included.full": "Pelan pasukan anda tiada tempat kosong lagi. Minta orang yang membayarnya menambah satu.",
+  "included.day": "AI percuma untuk hari ini sudah habis. Ia kembali esok.",
+  "included.busy": "AI percuma sudah habis untuk hari ini, bagi semua orang. Ia kembali esok.",
+  "included.plan": "Tiada AI percuma di sini. Termasuk AI berharga {price} sebulan, 14 hari pertama percuma.",
+  "included.limit": "AI bulan ini sudah habis. AI akan kembali pada {date}.",
+  "included.more": "Tambah AI sebulan, {price}",
+  "included.other": "Guna otak lain"
+}

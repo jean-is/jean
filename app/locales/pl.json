@@ -135,6 +135,7 @@
   "brain.connected": "Mózg połączony",
   "brain.manage": "Sprawdź mózg",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI w cenie",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

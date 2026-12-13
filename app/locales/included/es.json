@@ -1,0 +1,21 @@
+{
+  "included.name": "IA incluida",
+  "included.text": "Tus solicitudes pasan por un servicio que no guarda ninguna y llegan a proveedores que tampoco guardan nada. Gratis tienes un poco cada día; un plan te da un mes de IA, y la factura nunca sube.",
+  "included.europe": "Mantener las solicitudes en Europa",
+  "included.europeText": "Solo las responden servidores en Europa.",
+  "included.subscribe": "IA incluida, {price} al mes",
+  "included.manage": "Pago y facturas",
+  "included.invite": "Invitar a un colega",
+  "included.invited": "Invitación copiada. Quien la abra tendrá su propio cerebro en tu factura, mientras tu plan tenga un lugar libre.",
+  "included.waiting": "Pago recibido. Preparando tu cerebro…",
+  "included.ready": "La IA incluida está lista.",
+  "included.late": "Tu cerebro aún no está listo. Vuelve a elegir IA incluida en unos minutos.",
+  "included.failed": "El servicio de pago no respondió. Vuelve a intentarlo en un momento.",
+  "included.full": "El plan de tu equipo no tiene lugares libres. Pide a quien lo paga que añada uno.",
+  "included.day": "La IA gratis de hoy se agotó. Vuelve mañana.",
+  "included.busy": "La IA gratis se agotó por hoy, para todos. Vuelve mañana.",
+  "included.plan": "Aquí no hay IA gratis. La IA incluida cuesta {price} al mes, con los primeros 14 días gratis.",
+  "included.limit": "La IA de este mes se agotó. Vuelve el {date}.",
+  "included.more": "Añadir un mes de IA, {price}",
+  "included.other": "Usar otro cerebro"
+}

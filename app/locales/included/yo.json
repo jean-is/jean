@@ -1,0 +1,21 @@
+{
+  "included.name": "Ètò pẹ̀lú AI",
+  "included.text": "Àwọn ìbéèrè yín ń kọjá láàárín iṣẹ́ kan tí kì í tọ́jú ìkankan nínú wọn, lọ sọ́dọ̀ àwọn olùpèsè tí àwọn náà kì í tọ́jú nǹkankan. Lọ́fẹ̀ẹ́, ẹ ó rí díẹ̀ gbà lójoojúmọ́; pẹ̀lú ètò kan, ẹ ó rí AI tó tó fún oṣù kan gbà, owó tí ẹ ó san kò sì ní pọ̀ sí i láéláé.",
+  "included.europe": "Kí àwọn ìbéèrè dúró sí Yúróòpù",
+  "included.europeText": "Àwọn sáfà ní Yúróòpù nìkan ló ń dá wọn lóhùn.",
+  "included.subscribe": "Ètò pẹ̀lú AI, {price} lóṣù",
+  "included.manage": "Ìsanwó àti àwọn ìwé ìbéèrè owó",
+  "included.invite": "Ẹ pe alábàáṣiṣẹ́pọ̀ kan",
+  "included.invited": "A ti da ìpè náà kọ. Ẹnikẹ́ni tí ó bá ṣí i yóò ní ọpọlọ tirẹ̀ lórí ìwé ìbéèrè owó yín, níwọ̀n ìgbà tí ètò yín bá ní àyè fún un.",
+  "included.waiting": "A ti gba ìsanwó. À ń ṣètò ọpọlọ yín…",
+  "included.ready": "Ètò pẹ̀lú AI ti ṣetán.",
+  "included.late": "Ọpọlọ yín kò tíì ṣetán. Ẹ yan Ètò pẹ̀lú AI lẹ́ẹ̀kan sí i ní ìṣẹ́jú díẹ̀.",
+  "included.failed": "Iṣẹ́ ìsanwó kò dáhùn. Ẹ gbìyànjú lẹ́ẹ̀kan sí i láìpẹ́.",
+  "included.full": "Ètò ẹgbẹ́ yín kò ní àyè mọ́. Ẹ ní kí ẹni tí ń sanwó rẹ̀ fi àyè kan kún un.",
+  "included.day": "AI ọ̀fẹ́ ti òní ti tán. Yóò padà lọ́la.",
+  "included.busy": "AI ọ̀fẹ́ ti tán fún òní, fún gbogbo ènìyàn. Yóò padà lọ́la.",
+  "included.plan": "Kò sí AI ọ̀fẹ́ níbí. Ètò pẹ̀lú AI jẹ́ {price} lóṣù, ọjọ́ 14 àkọ́kọ́ sì jẹ́ ọ̀fẹ́.",
+  "included.limit": "AI oṣù yìí ti tán. Yóò padà ní {date}.",
+  "included.more": "Ẹ fi AI oṣù kan kún un, {price}",
+  "included.other": "Ẹ lo ọpọlọ mìíràn"
+}

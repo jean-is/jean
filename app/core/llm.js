@@ -164,10 +164,14 @@ export async function listModels({ brain, apiKey, signal, fetch = globalThis.fet
     : { id: m.id.replace(/^models\//, ''), name: m.name, contextLength: m.context_length, pricing: m.pricing ? { prompt: Number(m.pricing.prompt), completion: Number(m.pricing.completion) } : undefined, input: m.architecture?.input_modalities, output: m.architecture?.output_modalities }))
 }
 
-/** Throws an 'auth' LLMError when the provider refuses the key; listing models can't tell where the list is public. @param {Connection} options */
+/**
+ * Throws an 'auth' LLMError when the provider refuses the key; listing models can't tell where the list is public. Only at
+ * the provider's own address: a brain at another, as Jean's inference gateway is (D784), holds that address's key, which
+ * the provider never sees. @param {Connection} options
+ */
 export async function checkKey({ brain, apiKey, signal, fetch = globalThis.fetch }) {
-  const url = PROVIDERS[brain.provider]?.keyCheck
-  if (url) await fetchOrThrow(fetch, url, { headers: { authorization: `Bearer ${apiKey}` } }, signal)
+  const { keyCheck, baseURL } = PROVIDERS[brain.provider] ?? {}
+  if (keyCheck && brain.baseURL.replace(/\/+$/, '') === baseURL) await fetchOrThrow(fetch, keyCheck, { headers: { authorization: `Bearer ${apiKey}` } }, signal)
 }
 
 /** fetch() with every failure mapped to an LLMError. Also used by oauth.js. @param {typeof globalThis.fetch} fetch @param {string} url @param {RequestInit} init @param {AbortSignal} [signal] */
@@ -190,8 +194,8 @@ function openaiRequest({ brain, apiKey, system, messages, tools = [], maxTokens,
   /** @type {OpenAIRequestBody} */
   const body = { model: brain.model, stream: true, messages: openaiMessages(system, messages, { systemNotes, brain }), ...(brain.provider === 'openrouter' && { provider: UNKEPT }) }
   if (tools.length) {
-    // OpenRouter runs the brain's own web search itself, and cites pages in annotations.
-    body.tools = tools.map(({ name, description, parameters, native }) => (native && brain.provider === 'openrouter'
+    // OpenRouter runs the brain's own web search itself, and cites pages in annotations; never through Jean's gateway (D784).
+    body.tools = tools.map(({ name, description, parameters, native }) => (native && brain.provider === 'openrouter' && !brain.included
       ? { type: 'openrouter:web_search', parameters: { max_uses: 3 } } : { type: 'function', function: { name, description, parameters } }))
   }
   // OpenAI's own API rejects max_tokens on its reasoning models; other servers only know max_tokens.

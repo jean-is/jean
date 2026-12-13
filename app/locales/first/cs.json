@@ -3,6 +3,7 @@
   "first.text": "{name} potřebuje k přemýšlení mozek: službu, která píše odpovědi. Nejrychlejší cesta je zdarma.",
   "first.free": "Začít zdarma",
   "first.freeText": "Bezplatný účet na webu OpenRouter, pak zpět sem.",
+  "first.includedText": "Bez účtu a bez klíče: každý den zdarma, do určitého limitu. Pro víc je tu předplatné AI v ceně za {price} měsíčně.",
   "first.also": "Získat také soukromý mozek pro tento počítač",
   "first.alsoText": "{size}, stažené na pozadí, pro to, co má zůstat v tomto počítači.",
   "first.plans": "Už používám ChatGPT, Claude, Gemini nebo Copilot",

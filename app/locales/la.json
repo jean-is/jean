@@ -132,6 +132,7 @@
   "brain.connected": "Cerebrum conexum",
   "brain.manage": "Cerebrum inspice",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "IA inclusa",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

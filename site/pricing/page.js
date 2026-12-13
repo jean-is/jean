@@ -25,11 +25,11 @@ export const SEAT = { plan: 'Claude Enterprise', month: 20, currency: 'USD', sou
 
 /**
  * AI included (D784): a person's price a month in euros, VAT included, and a year's, two months free; the AI it holds a
- * month at its providers' list prices, in US dollars as Jean counts what answers cost (D711); whether it can be bought
- * yet, and the merchant of record's own checkout page where it can, never one drawn inside a page of the site (D725).
+ * month at its providers' list prices, in US dollars as Jean counts what answers cost (D711); and whether it can be bought
+ * yet. Its button opens Jean (?included=buy), which goes on to Stripe's own page, never one drawn inside a page of the
+ * site (D725), so that what pays is tied to the Jean that answers (app/caps/included/).
  */
-export const PLUS = { month: 9, year: 90, allowance: 6, open: false, checkout: '' }
-if (PLUS.open && !PLUS.checkout.startsWith('https://')) throw new Error('site/pricing: AI included can be bought only at its checkout page, which PLUS.checkout names')
+export const PLUS = { month: 9, year: 90, allowance: 6, open: false }
 
 /** A person's price a month, in a language's own numbers. @param {string} lang */
 const plusIn = (lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(PLUS.month)
@@ -111,7 +111,7 @@ export default {
     <div class="pricing-plus-price">
       <p class="pricing-figure"><b>${xml(params.plus)}</b><small>${say('plus.per')}</small></p>
       <p>${say('plus.year')}</p>
-      ${PLUS.open ? /* html */ `<a class="button primary" href="${xml(PLUS.checkout)}">${say('plus.buy')}</a>` : /* html */ `<p class="pricing-soon">${say('plus.soon')}</p>`}
+      ${PLUS.open ? /* html */ `<a class="button primary" href="${kit.start}?included=buy">${say('plus.buy')}</a>` : /* html */ `<p class="pricing-soon">${say('plus.soon')}</p>`}
     </div>
     <ul class="site-ticks pricing-ticks">${list('plus.ticks').map((item) => /* html */ `<li>${item}</li>`).join('')}</ul>
   </div>

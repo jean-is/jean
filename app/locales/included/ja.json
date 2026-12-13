@@ -1,0 +1,21 @@
+{
+  "included.name": "AI 込み",
+  "included.text": "リクエストは、内容を一切保存しないサービスを経由して、同じく何も保存しない提供元に届きます。無料なら毎日少しずつ、プランなら 1 か月分使えて、請求額が膨らむことはありません。",
+  "included.europe": "リクエストをヨーロッパ内にとどめる",
+  "included.europeText": "ヨーロッパのサーバーだけが応答します。",
+  "included.subscribe": "AI 込み、月 {price}",
+  "included.manage": "お支払いと請求書",
+  "included.invite": "同僚を招待",
+  "included.invited": "招待をコピーしました。開いた人は、プランに空きがある限り、こちらの請求で自分専用の頭脳を使えます。",
+  "included.waiting": "お支払いを受け付けました。頭脳を準備しています…",
+  "included.ready": "AI 込みプランの準備ができました。",
+  "included.late": "頭脳の準備がまだできていません。数分後にもう一度「AI 込み」を選んでください。",
+  "included.failed": "決済サービスから応答がありません。少ししてからもう一度お試しください。",
+  "included.full": "チームのプランに空きがありません。支払っている人に追加を頼んでください。",
+  "included.day": "今日の無料 AI を使い切りました。明日また使えるようになります。",
+  "included.busy": "今日の無料 AI は、すべての利用者の分がなくなりました。明日また使えるようになります。",
+  "included.plan": "ここでは無料の AI は使えません。「AI 込み」は月 {price} で、最初の 14 日間は無料です。",
+  "included.limit": "今月の AI を使い切りました。{date} に再び使えるようになります。",
+  "included.more": "1 か月分の AI を追加（{price}）",
+  "included.other": "別の頭脳を使う"
+}

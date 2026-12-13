@@ -1,0 +1,21 @@
+{
+  "included.name": "Tare da AI",
+  "included.text": "Buƙatunka suna wucewa ta wani sabis da ba ya ajiye ko ɗaya daga cikinsu, zuwa ga masu bayar da sabis waɗanda su ma ba sa ajiye komai. A kyauta, ana samun kaɗan kowace rana; da shiri, ana samun na wata guda, kuma lissafin kuɗi ba zai taɓa ƙaruwa ba.",
+  "included.europe": "Buƙatu su tsaya a Turai",
+  "included.europeText": "Sabobi a Turai kaɗai ke amsa su.",
+  "included.subscribe": "Tare da AI, {price} a wata",
+  "included.manage": "Biyan kuɗi da takardun kuɗi",
+  "included.invite": "Gayyaci abokin aiki",
+  "included.invited": "An kwafi gayyatar. Duk wanda ya buɗe ta zai sami ƙwaƙwalwa tasa a kan takardar kuɗinka, muddin shirinka yana da gurbi.",
+  "included.waiting": "An karɓi kuɗin. Ana shirya ƙwaƙwalwarka…",
+  "included.ready": "Shirin Tare da AI ya shirya.",
+  "included.late": "Ƙwaƙwalwarka ba ta shirya ba tukuna. Sake zaɓar Tare da AI nan da 'yan mintuna.",
+  "included.failed": "Sabis ɗin biyan kuɗi bai amsa ba. Sake gwadawa nan da ɗan lokaci.",
+  "included.full": "Shirin ƙungiyarka ba shi da sauran gurbi. Roƙi wanda ke biyan kuɗinsa ya ƙara ɗaya.",
+  "included.day": "AI kyauta na yau ya ƙare. Zai dawo gobe.",
+  "included.busy": "AI kyauta na yau ya ƙare ga kowa da kowa. Zai dawo gobe.",
+  "included.plan": "Babu AI kyauta a nan. Shirin Tare da AI {price} ne a wata, kuma kwanaki 14 na farko kyauta ne.",
+  "included.limit": "AI na wannan wata ya ƙare. Zai dawo a ranar {date}.",
+  "included.more": "Ƙara AI na wata ɗaya, {price}",
+  "included.other": "Yi amfani da wata ƙwaƙwalwa"
+}

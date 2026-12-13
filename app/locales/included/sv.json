@@ -1,0 +1,21 @@
+{
+  "included.name": "AI inkluderad",
+  "included.text": "Dina förfrågningar går via en tjänst som inte sparar någon av dem, till leverantörer som inte heller sparar något. Gratis får du lite varje dag; med en plan får du en hel månads AI, och räkningen växer aldrig.",
+  "included.europe": "Håll förfrågningar i Europa",
+  "included.europeText": "Bara servrar i Europa besvarar dem.",
+  "included.subscribe": "AI inkluderad, {price} i månaden",
+  "included.manage": "Betalning och fakturor",
+  "included.invite": "Bjud in en kollega",
+  "included.invited": "Inbjudan kopierad. Den som öppnar den får en egen hjärna på din faktura, så länge din plan har en ledig plats.",
+  "included.waiting": "Betalningen har tagits emot. Din hjärna förbereds…",
+  "included.ready": "AI inkluderad är redo.",
+  "included.late": "Din hjärna är inte redo än. Välj AI inkluderad igen om några minuter.",
+  "included.failed": "Betaltjänsten svarade inte. Försök igen om en stund.",
+  "included.full": "Ditt teams plan har inga lediga platser kvar. Be den som betalar för den att lägga till en.",
+  "included.day": "Dagens gratis AI är slut. Den kommer tillbaka i morgon.",
+  "included.busy": "Gratis AI är slut för i dag, för alla. Den kommer tillbaka i morgon.",
+  "included.plan": "Det finns ingen gratis AI här. AI inkluderad kostar {price} i månaden, de första 14 dagarna gratis.",
+  "included.limit": "Månadens AI är slut. Den kommer tillbaka den {date}.",
+  "included.more": "Lägg till en månads AI, {price}",
+  "included.other": "Använd en annan hjärna"
+}

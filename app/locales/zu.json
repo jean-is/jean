@@ -129,6 +129,7 @@
   "brain.connected": "Ingqondo ixhunyiwe",
   "brain.manage": "Hlola ingqondo",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Uhlelo olune-AI",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

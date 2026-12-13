@@ -1,0 +1,21 @@
+{
+  "included.name": "Kasama ang AI",
+  "included.text": "Dumadaan ang mga hiling mo sa isang serbisyong hindi nagtatabi ng alinman sa mga ito, papunta sa mga provider na wala ring itinatabi. Sa libre, may kaunti ka bawat araw; sa isang plan, may AI ka para sa isang buong buwan, at hindi kailanman lumalaki ang bill.",
+  "included.europe": "Manatili sa Europa ang mga hiling",
+  "included.europeText": "Mga server lang sa Europa ang sumasagot sa mga ito.",
+  "included.subscribe": "Kasama ang AI, {price} kada buwan",
+  "included.manage": "Bayad at mga invoice",
+  "included.invite": "Mag-imbita ng kasamahan",
+  "included.invited": "Nakopya ang imbitasyon. Ang sinumang magbukas nito ay magkakaroon ng sariling utak sa invoice mo, habang may bakanteng puwesto pa ang plan mo.",
+  "included.waiting": "Natanggap ang bayad. Inihahanda ang utak mo…",
+  "included.ready": "Handa na ang plan mong Kasama ang AI.",
+  "included.late": "Hindi pa handa ang utak mo. Piliin muli ang Kasama ang AI makalipas ang ilang minuto.",
+  "included.failed": "Hindi sumagot ang serbisyo ng pagbabayad. Subukang muli maya-maya.",
+  "included.full": "Wala nang bakanteng puwesto sa plan ng team mo. Hilingin sa nagbabayad nito na magdagdag ng isa.",
+  "included.day": "Naubos na ang libreng AI ngayong araw. Babalik ito bukas.",
+  "included.busy": "Naubos na ang libreng AI ngayong araw, para sa lahat. Babalik ito bukas.",
+  "included.plan": "Walang libreng AI dito. {price} kada buwan ang Kasama ang AI, at libre ang unang 14 na araw.",
+  "included.limit": "Naubos na ang AI ngayong buwan. Babalik ito sa {date}.",
+  "included.more": "Magdagdag ng AI para sa isang buwan, {price}",
+  "included.other": "Gumamit ng ibang utak"
+}

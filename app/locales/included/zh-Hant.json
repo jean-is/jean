@@ -1,0 +1,21 @@
+{
+  "included.name": "含 AI 方案",
+  "included.text": "你的請求會經過一個不保留任何請求的服務，送到同樣什麼都不保留的服務供應商。免費每天可以用一點；方案則提供整整一個月的 AI，帳單絕不會越來越高。",
+  "included.europe": "請求只在歐洲處理",
+  "included.europeText": "只有位於歐洲的伺服器會回答。",
+  "included.subscribe": "含 AI 方案，每月 {price}",
+  "included.manage": "付款與發票",
+  "included.invite": "邀請同事",
+  "included.invited": "邀請已複製。只要你的方案還有空位，開啟它的人就會得到專屬的大腦，費用列在你的發票上。",
+  "included.waiting": "已收到付款。正在準備你的大腦…",
+  "included.ready": "含 AI 方案已準備就緒。",
+  "included.late": "你的大腦還沒準備好。請過幾分鐘再選一次「含 AI 方案」。",
+  "included.failed": "付款服務沒有回應。請稍後再試。",
+  "included.full": "你團隊的方案已經沒有空位。請負責付款的人再加一個。",
+  "included.day": "今天的免費 AI 已用完，明天恢復。",
+  "included.busy": "今天所有人的免費 AI 都已用完，明天恢復。",
+  "included.plan": "這裡沒有免費 AI。含 AI 方案每月 {price}，前 14 天免費。",
+  "included.limit": "本月的 AI 已用完，將於 {date} 恢復。",
+  "included.more": "再加一個月的 AI，{price}",
+  "included.other": "使用其他大腦"
+}

@@ -90,6 +90,7 @@ const LOADERS = /** @type {Record<string, () => Promise<unknown>>} */ ({
   'natural-voice': () => import('../caps/natural-voice/natural-voice.js'),
   split: () => import('../caps/split/split.js'),
   report: () => import('../caps/report/report.js'),
+  included: () => import('../caps/included/included.js'),
 })
 
 /** Widgets (D196), loaded when an answer holds one, never at the start. */

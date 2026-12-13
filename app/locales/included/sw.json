@@ -1,0 +1,21 @@
+{
+  "included.name": "Pamoja na AI",
+  "included.text": "Maombi yako hupitia huduma isiyohifadhi hata moja kati yake, kwenda kwa watoa huduma ambao nao hawahifadhi chochote. Bila kulipa, unapata kidogo kila siku; ukiwa na mpango, unapata AI ya mwezi mzima, na bili haiongezeki kamwe.",
+  "included.europe": "Weka maombi ndani ya Ulaya",
+  "included.europeText": "Ni seva zilizo Ulaya pekee zinazoyajibu.",
+  "included.subscribe": "Pamoja na AI, {price} kwa mwezi",
+  "included.manage": "Malipo na ankara",
+  "included.invite": "Alika mwenzako wa kazi",
+  "included.invited": "Mwaliko umenakiliwa. Atakayeufungua atapata ubongo wake mwenyewe kwenye ankara yako, mradi mpango wako una nafasi iliyo wazi.",
+  "included.waiting": "Malipo yamepokelewa. Tunaandaa ubongo wako…",
+  "included.ready": "Mpango wa Pamoja na AI uko tayari.",
+  "included.late": "Ubongo wako bado haujawa tayari. Chagua Pamoja na AI tena baada ya dakika chache.",
+  "included.failed": "Huduma ya malipo haikujibu. Jaribu tena baada ya muda mfupi.",
+  "included.full": "Mpango wa timu yako hauna nafasi iliyobaki. Muombe anayeulipia aongeze moja.",
+  "included.day": "AI ya bure ya leo imekwisha. Itarudi kesho.",
+  "included.busy": "AI ya bure imekwisha kwa leo, kwa kila mtu. Itarudi kesho.",
+  "included.plan": "Hakuna AI ya bure hapa. Mpango wa Pamoja na AI ni {price} kwa mwezi, na siku 14 za kwanza ni bure.",
+  "included.limit": "AI ya mwezi huu imekwisha. Itarudi tarehe {date}.",
+  "included.more": "Ongeza AI ya mwezi mmoja, {price}",
+  "included.other": "Tumia ubongo mwingine"
+}

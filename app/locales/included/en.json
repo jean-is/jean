@@ -1,0 +1,21 @@
+{
+  "included.name": "AI included",
+  "included.text": "Your requests go through a service that keeps none of them, to providers that keep nothing either. Free gives a little each day; a plan gives a month’s worth, and the bill never grows.",
+  "included.europe": "Keep requests in Europe",
+  "included.europeText": "Only servers in Europe answer them.",
+  "included.subscribe": "AI included, {price} a month",
+  "included.manage": "Payment and invoices",
+  "included.invite": "Invite a colleague",
+  "included.invited": "Invitation copied. Whoever opens it gets a brain of their own on your invoice, while your plan has a seat for them.",
+  "included.waiting": "Payment received. Getting your brain ready…",
+  "included.ready": "AI included is ready.",
+  "included.late": "Your brain isn’t ready yet. Choose AI included again in a few minutes.",
+  "included.failed": "The payment service didn’t answer. Try again in a moment.",
+  "included.full": "Your team’s plan has no seat left. Ask whoever pays for it to add one.",
+  "included.day": "Today’s free AI is used up. It comes back tomorrow.",
+  "included.busy": "Free AI is used up for today, for everyone. It comes back tomorrow.",
+  "included.plan": "There’s no free AI here. AI included is {price} a month, the first 14 days free.",
+  "included.limit": "This month’s AI is used up. It comes back on {date}.",
+  "included.more": "Add a month’s AI, {price}",
+  "included.other": "Use another brain"
+}

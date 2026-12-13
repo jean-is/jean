@@ -126,6 +126,7 @@
   "brain.connected": "Đã kết nối bộ não",
   "brain.manage": "Kiểm tra bộ não",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Gói kèm AI",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

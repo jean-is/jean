@@ -126,6 +126,7 @@
   "brain.connected": "Otak disambungkan",
   "brain.manage": "Semak otak",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Termasuk AI",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

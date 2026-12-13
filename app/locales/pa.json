@@ -129,6 +129,7 @@
   "brain.connected": "ਦਿਮਾਗ਼ ਜੁੜ ਗਿਆ",
   "brain.manage": "ਦਿਮਾਗ਼ ਜਾਂਚੋ",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI ਸਮੇਤ ਪਲਾਨ",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

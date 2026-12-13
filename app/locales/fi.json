@@ -129,6 +129,7 @@
   "brain.connected": "Aivot yhdistetty",
   "brain.manage": "Tarkista aivot",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Tekoäly mukana",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

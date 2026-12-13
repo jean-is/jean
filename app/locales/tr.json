@@ -129,6 +129,7 @@
   "brain.connected": "Beyin bağlandı",
   "brain.manage": "Beyni kontrol et",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "Yapay zekâ dahil",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

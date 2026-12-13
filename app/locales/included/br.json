@@ -1,0 +1,21 @@
+{
+  "included.name": "IA enlakaet",
+  "included.text": "Tremen a ra ho koulennoù dre ur servij na vir hini ebet anezho, betek pourvezerien na vir netra kennebeut. Digoust ho peus un tammig bemdez ; ur c’houmanant a ro ur miz IA, ha ne gresk biken ar fakturenn.",
+  "included.europe": "Ar goulennoù a chom en Europa",
+  "included.europeText": "Servijerioù en Europa hepken a respont dezho.",
+  "included.subscribe": "IA enlakaet, {price} ar miz",
+  "included.manage": "Paeamant ha fakturennoù",
+  "included.invite": "Pediñ ur c’henlabourer",
+  "included.invited": "Eilet eo ar bedadenn. An hini a zigor anezhi a resev un empenn dezhañ e-unan war ho fakturenn, keit ha ma vo ul lec’h dieub en ho koumanant.",
+  "included.waiting": "Resevet eo ar paeamant. O prientiñ hoc’h empenn…",
+  "included.ready": "Prest eo an IA enlakaet.",
+  "included.late": "N’eo ket prest hoc’h empenn c’hoazh. Dibabit IA enlakaet en-dro a-benn un nebeud munutennoù.",
+  "included.failed": "N’en deus ket respontet ar servij paeañ. Klaskit en-dro a-benn ur pennadig.",
+  "included.full": "N’eus lec’h dieub ebet ken e koumanant ho skipailh. Goulennit gant an hini a bae anezhañ ouzhpennañ unan.",
+  "included.day": "Implijet eo bet holl IA digoust hiziv. Distreiñ a raio warc’hoazh.",
+  "included.busy": "Echu eo an IA digoust evit hiziv, evit an holl. Distreiñ a raio warc’hoazh.",
+  "included.plan": "N’eus IA digoust ebet amañ. An IA enlakaet a goust {price} ar miz, gant ar 14 devezh kentañ digoust.",
+  "included.limit": "Implijet eo bet holl IA ar miz-mañ. Distreiñ a raio d’an {date}.",
+  "included.more": "Ouzhpennañ ur miz IA, {price}",
+  "included.other": "Implijout un empenn all"
+}

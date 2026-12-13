@@ -129,6 +129,7 @@
   "brain.connected": "مغز وصل شد",
   "brain.manage": "بررسی مغز",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "اشتراک هوش مصنوعی",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

@@ -115,10 +115,13 @@ export const chipLabel = computed(() => {
   return effective.value.settings.auto ? t('auto.name') : brain.api === 'device' ? t('provider.device') : brain.model.split('/').at(-1)
 })
 
+/** A brain's service by its name: AI included for Jean's inference gateway, which answers through OpenRouter (D784). @param {Pick<BrainConfig, 'provider' | 'included'>} brain */
+export const serviceName = (brain) => t(`provider.${brain.included ? 'included' : brain.provider}`)
+
 /** @param {BrainConfig} brain */
 export function brainLabel(brain) {
   if (brain.api === 'device') return t('provider.device')
-  return `${t(`provider.${brain.provider}`)} · ${brain.model.split('/').at(-1)}`
+  return `${serviceName(brain)} · ${brain.model.split('/').at(-1)}`
 }
 
 /** Where on-device weights (brain, dictation) are downloaded from. */

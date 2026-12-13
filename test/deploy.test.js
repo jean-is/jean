@@ -21,12 +21,18 @@ const uploadAndServe = async (options) => {
 describe('deploy', () => {
   it('sends Jean’s server every module its services have, which its update script expects, taking what older commits sent too', async () => {
     const [ci, update] = await Promise.all([readFile('.github/workflows/ci.yml', 'utf8'), readFile('deploy/server/update.sh', 'utf8')])
-    const archived = String(/git archive HEAD ([^|]+)\|/.exec(ci)?.[1]).trim().split(/\s+/)
+    const line = String(/git archive HEAD ([^|]+)\|/.exec(ci)?.[1])
+    // Jean's inference gateway (D784), sent once the environment says the server runs it, and then expected too.
+    const inference = String(/\$\{INFERENCE:\+([^}]+)\}/.exec(line)?.[1]).trim().split(/\s+/)
+    const archived = line.replace(/\$\{INFERENCE:\+[^}]+\}/, '').trim().split(/\s+/)
     const copied = String(/cp ((?:dist\/host\/\S+ )+)stage\/host\//.exec(ci)?.[1]).trim().split(/\s+/).map((one) => one.replace(/^dist\//, ''))
     const expected = String(/^expected='([^']+)'/m.exec(update)?.[1]).split(' ')
     const modules = (await Promise.all(['gateway', 'relay', 'requests'].map(async (dir) => (await readdir(dir)).filter((name) => name.endsWith('.js')).map((name) => `${dir}/${name}`)))).flat()
     assert.deepEqual(archived.toSorted(), modules.toSorted(), 'CI sends each module of the gateway, the relay and the request service')
     assert.deepEqual([...archived, ...copied].toSorted(), expected.toSorted(), 'the update script expects what CI sends')
+    assert.deepEqual(inference.toSorted(), (await readdir('inference')).filter((name) => name.endsWith('.js')).map((name) => `inference/${name}`).toSorted(), 'and each module of the inference gateway')
+    assert.deepEqual(String(/expected="\$expected ([^"]+)"/.exec(update)?.[1]).split(' '), inference, 'which the script then expects too')
+    assert.match(ci, /tar -C stage -cf - gateway host relay requests \$\{INFERENCE:\+inference\} \|/)
     // Its own `without`, as the server runs it, for what commits from before the journals, the colleagues and the stores sent.
     const without = (/** @type {string} */ pattern) => execFileSync('sh', ['-c', `${/^expected=.*$/m.exec(update)?.[0]}\n${/^without \(\).*$/m.exec(update)?.[0]}\nwithout '${pattern}'`]).toString().trim().split(' ').toSorted()
     assert.deepEqual(without('relay/journal.js'), expected.filter((one) => one !== 'relay/journal.js').toSorted())

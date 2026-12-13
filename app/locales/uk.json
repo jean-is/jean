@@ -135,6 +135,7 @@
   "brain.connected": "Мозок під'єднано",
   "brain.manage": "Перевірити мозок",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "ШІ включено",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

@@ -335,8 +335,8 @@ jobs:
   # service, the share host and the relay on Jean's server at the same commit, sent as a tar through a key that
   # may run nothing but the server's update script (deploy/server/update.sh). Everything that names a
   # place or opens one comes from the environment jean.is, which only main can use: its variables
-  # DEPLOY_TO, BUNNY_PULL_ZONE, POLICY, ADDRESS, KEYS, SERVER (user@address) and SERVER_HOST_KEYS (its
-  # known_hosts lines), and its secrets BUNNY_STORAGE_KEY, BUNNY_API_KEY and SERVER_KEY. Both builds name the version the
+  # DEPLOY_TO, BUNNY_PULL_ZONE, POLICY, ADDRESS, KEYS, SERVER (user@address), SERVER_HOST_KEYS (its
+  # known_hosts lines) and INFERENCE (set once the server runs the inference gateway, D784), and its secrets BUNNY_STORAGE_KEY, BUNNY_API_KEY and SERVER_KEY. Both builds name the version the
   # release job gave, as the render package published and the share host's viewer must alike.
   deploy:
     needs: [check, audit, e2e, release]
@@ -376,15 +376,16 @@ jobs:
           npm run host
           mkdir -p stage/host ~/.ssh
           cp dist/host/host.js dist/host/serve.js dist/host/sites.js dist/host/viewer.json dist/host/package.json stage/host/
-          git archive HEAD gateway/gateway.js gateway/serve.js relay/colleagues.js relay/journal.js relay/relay.js relay/serve.js relay/store.js requests/requests.js requests/serve.js | tar -x -C stage
+          git archive HEAD gateway/gateway.js gateway/serve.js relay/colleagues.js relay/journal.js relay/relay.js relay/serve.js relay/store.js requests/requests.js requests/serve.js ${INFERENCE:+inference/inference.js inference/serve.js} | tar -x -C stage
           printf '%s\n' "$SERVER_HOST_KEYS" > ~/.ssh/known_hosts
           install -m 600 /dev/null ~/.ssh/deploy && printf '%s\n' "$SERVER_KEY" > ~/.ssh/deploy
-          tar -C stage -cf - gateway host relay requests | ssh -T -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 "$SERVER"
+          tar -C stage -cf - gateway host relay requests ${INFERENCE:+inference} | ssh -T -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 "$SERVER"
         env:
           VERSION: ${{ needs.release.outputs.version }}
           SERVER: ${{ vars.SERVER }}
           SERVER_HOST_KEYS: ${{ vars.SERVER_HOST_KEYS }}
           SERVER_KEY: ${{ secrets.SERVER_KEY }}
+          INFERENCE: ${{ vars.INFERENCE }}
 
   # The smoke tests in ten parts side by side, rather than fifty minutes on one runner: both engines' specs packed by how long
   # each took here (test/parts.js), so that every part takes as long, where Playwright's own --shard, by how many tests, had

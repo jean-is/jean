@@ -1,0 +1,21 @@
+{
+  "included.name": "UI u cijeni",
+  "included.text": "Vaši zahtjevi prolaze kroz uslugu koja ne čuva nijedan od njih, do pružatelja koji također ništa ne čuvaju. Besplatno dobivate pomalo svaki dan; pretplata daje količinu za cijeli mjesec, a račun nikad ne raste.",
+  "included.europe": "Zadrži zahtjeve u Europi",
+  "included.europeText": "Na njih odgovaraju samo poslužitelji u Europi.",
+  "included.subscribe": "UI u cijeni, {price} mjesečno",
+  "included.manage": "Plaćanje i računi",
+  "included.invite": "Pozovite nekoga iz tima",
+  "included.invited": "Pozivnica je kopirana. Tko je otvori, dobiva vlastiti mozak na vaš račun, dok god vaša pretplata ima slobodno mjesto.",
+  "included.waiting": "Plaćanje je primljeno. Pripremamo vaš mozak…",
+  "included.ready": "Pretplata UI u cijeni je spremna.",
+  "included.late": "Vaš mozak još nije spreman. Za nekoliko minuta ponovno odaberite UI u cijeni.",
+  "included.failed": "Usluga plaćanja nije odgovorila. Pokušajte ponovno za trenutak.",
+  "included.full": "Pretplata vašeg tima nema više slobodnih mjesta. Zamolite osobu koja je plaća da doda jedno.",
+  "included.day": "Današnja besplatna UI je potrošena. Vraća se sutra.",
+  "included.busy": "Besplatna UI za danas je potrošena, i to za sve. Vraća se sutra.",
+  "included.plan": "Ovdje nema besplatne UI. Pretplata UI u cijeni stoji {price} mjesečno, a prvih 14 dana je besplatno.",
+  "included.limit": "UI za ovaj mjesec je potrošena. Vraća se {date}.",
+  "included.more": "Dodajte mjesec UI-ja, {price}",
+  "included.other": "Upotrijebite drugi mozak"
+}

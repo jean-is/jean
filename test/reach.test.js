@@ -60,12 +60,16 @@ const searched = anthropicSSE([
 ])
 
 describe('the brain’s own web search', () => {
-  test('Anthropic: declared as the server tool, dynamic filtering from Claude 4.6 on', async () => {
+  test('Anthropic: declared as the server tool, dynamic filtering from Claude 4.6 on; Jean’s own through the gateway (D784)', async () => {
     for (const [model, type] of [['claude-opus-5-5', 'web_search_20260209'], ['claude-haiku-4-5', 'web_search_20250305']]) {
       const { fetch, calls } = mockFetch(() => sse(searched))
       await collect(streamChat({ brain: { ...anthropic, model }, messages: [{ role: 'user', content: 'Tides?' }], tools: [search], fetch }))
       assert.deepEqual(calls[0].body.tools, [{ type, name: 'web_search', max_uses: 5 }])
     }
+    const { fetch, calls } = mockFetch(() => sse(searched))
+    await collect(streamChat({ brain: { ...anthropic, model: 'claude-haiku-5-5', included: 'free' }, messages: [{ role: 'user', content: 'Tides?' }], tools: [search], fetch }))
+    assert.equal(calls[0].body.tools[0].name, 'web_search')
+    assert.equal(calls[0].body.tools[0].type, undefined)
   })
 
   test('Anthropic: its citations come out as sources; search blocks are kept whole for replay', async () => {
@@ -95,7 +99,7 @@ describe('the brain’s own web search', () => {
     assert.deepEqual(calls[1].body.tools, [{ name: 'web_search', description: 'Search the web.', input_schema: search.parameters, eager_input_streaming: true }])
   })
 
-  test('OpenRouter: its own search tool, and url_citation annotations as sources', async () => {
+  test('OpenRouter: its own search tool, and url_citation annotations as sources; Jean’s own through the gateway (D784)', async () => {
     const chunks = [
       { choices: [{ index: 0, delta: { content: 'Sunny tomorrow.' } }] },
       { choices: [{ index: 0, delta: { annotations: [{ type: 'url_citation', url_citation: { url: 'https://weather.example', title: 'Forecast', content: 'Sunny' } }] } }] },
@@ -105,6 +109,9 @@ describe('the brain’s own web search', () => {
     const events = await collect(streamChat({ brain: openrouter, messages: [{ role: 'user', content: 'Weather?' }], tools: [search], fetch }))
     assert.deepEqual(calls[0].body.tools, [{ type: 'openrouter:web_search', parameters: { max_uses: 3 } }])
     assert.deepEqual(events[1], { type: 'cite', sources: [{ title: 'Forecast', url: 'https://weather.example', quote: 'Sunny' }] })
+    const included = mockFetch(() => sse(openaiSSE(chunks)))
+    await collect(streamChat({ brain: { ...openrouter, included: 'free' }, messages: [{ role: 'user', content: 'Weather?' }], tools: [search], fetch: included.fetch }))
+    assert.equal(included.calls[0].body.tools[0].type, 'function')
   })
 
   test('other servers get it as a function, answered by Jean (Wikipedia)', async () => {

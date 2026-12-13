@@ -1,0 +1,21 @@
+{
+  "included.name": "Uhlelo olune-AI",
+  "included.text": "Izicelo zakho zidlula ensizeni engagcini nesisodwa sazo, ziye kubahlinzeki nabo abangagcini lutho. Mahhala uthola okuncane nsuku zonke; uhlelo lukunika i-AI yenyanga yonke, futhi isikweletu asikhuli neze.",
+  "included.europe": "Izicelo zihlale eYurophu",
+  "included.europeText": "Amaseva aseYurophu kuphela aziphendulayo.",
+  "included.subscribe": "Uhlelo olune-AI, {price} ngenyanga",
+  "included.manage": "Inkokhelo nama-invoyisi",
+  "included.invite": "Mema osebenza naye",
+  "included.invited": "Isimemo sikopishiwe. Noma ubani osivulayo uthola ingqondo yakhe ku-invoyisi yakho, uma nje uhlelo lwakho lusenendawo yakhe.",
+  "included.waiting": "Inkokhelo yamukelwe. Silungisa ingqondo yakho…",
+  "included.ready": "Uhlelo olune-AI selulungile.",
+  "included.late": "Ingqondo yakho ayikalungi. Khetha Uhlelo olune-AI futhi emizuzwini embalwa.",
+  "included.failed": "Insiza yokukhokha ayiphendulanga. Zama futhi ngemuva kwesikhashana.",
+  "included.full": "Uhlelo lwethimba lakho alusenayo indawo. Cela okhokhelayo ukuthi engeze eyodwa.",
+  "included.day": "I-AI yamahhala yanamuhla isiphelile. Izobuya kusasa.",
+  "included.busy": "I-AI yamahhala isiphelile namuhla, kubo bonke abantu. Izobuya kusasa.",
+  "included.plan": "Ayikho i-AI yamahhala lapha. Uhlelo olune-AI lubiza {price} ngenyanga, izinsuku zokuqala ezingu-14 zimahhala.",
+  "included.limit": "I-AI yale nyanga isiphelile. Izobuya ngo-{date}.",
+  "included.more": "Engeza i-AI yenyanga eyodwa, {price}",
+  "included.other": "Sebenzisa enye ingqondo"
+}

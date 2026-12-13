@@ -129,6 +129,7 @@
   "brain.connected": "মস্তিষ্ক সংযুক্ত হয়েছে",
   "brain.manage": "মস্তিষ্ক যাচাই করুন",
   "provider.openrouter": "OpenRouter",
+  "provider.included": "AI সহ প্ল্যান",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

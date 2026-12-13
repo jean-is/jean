@@ -1,0 +1,21 @@
+{
+  "included.name": "AI w cenie",
+  "included.text": "Twoje prośby przechodzą przez usługę, która żadnej z nich nie zachowuje, do dostawców, którzy też niczego nie zachowują. Za darmo dostajesz trochę każdego dnia; plan daje zapas na cały miesiąc, a rachunek nigdy nie rośnie.",
+  "included.europe": "Prośby zostają w Europie",
+  "included.europeText": "Odpowiadają na nie tylko serwery w Europie.",
+  "included.subscribe": "AI w cenie, {price} miesięcznie",
+  "included.manage": "Płatności i faktury",
+  "included.invite": "Zaproś kogoś z zespołu",
+  "included.invited": "Zaproszenie skopiowane. Kto je otworzy, dostanie własny mózg na twoją fakturę, dopóki w twoim planie jest wolne miejsce.",
+  "included.waiting": "Płatność otrzymana. Przygotowujemy twój mózg…",
+  "included.ready": "Plan AI w cenie jest gotowy.",
+  "included.late": "Twój mózg nie jest jeszcze gotowy. Za kilka minut wybierz ponownie AI w cenie.",
+  "included.failed": "Usługa płatności nie odpowiedziała. Spróbuj ponownie za chwilę.",
+  "included.full": "W planie twojego zespołu nie ma już wolnych miejsc. Poproś osobę, która za niego płaci, o dodanie miejsca.",
+  "included.day": "Darmowe AI na dziś się wyczerpało. Wróci jutro.",
+  "included.busy": "Darmowe AI na dziś wyczerpało się dla wszystkich. Wróci jutro.",
+  "included.plan": "Tutaj nie ma darmowego AI. AI w cenie kosztuje {price} miesięcznie, pierwsze 14 dni za darmo.",
+  "included.limit": "AI na ten miesiąc się wyczerpało. Wróci {date}.",
+  "included.more": "Dodaj miesiąc AI, {price}",
+  "included.other": "Użyj innego mózgu"
+}

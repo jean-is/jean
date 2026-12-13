@@ -3,6 +3,7 @@
   "first.text": "{name} behöver en hjärna för att tänka: en tjänst som skriver svaren. Det snabbaste sättet är gratis.",
   "first.free": "Börja gratis",
   "first.freeText": "Ett gratis konto på OpenRouters webbplats, sedan tillbaka hit.",
+  "first.includedText": "Inget konto och ingen nyckel: gratis varje dag, upp till en gräns. Vill du ha mer kostar AI inkluderad {price} i månaden.",
   "first.also": "Skaffa också en privat hjärna för den här datorn",
   "first.alsoText": "{size}, nedladdad i bakgrunden, för det som ska stanna på den här datorn.",
   "first.plans": "Jag använder redan ChatGPT, Claude, Gemini eller Copilot",

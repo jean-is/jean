@@ -12,7 +12,7 @@ import { bm25, words } from '../app/core/search.js'
 import { KEV, pack, answers, render } from '../app/core/decide.js'
 import { documentPart, sourceNumber } from '../app/core/files.js'
 import { openaiMessages } from '../app/core/llm.js'
-import { chooseBrain, chooseEffort, isLocal, tierFor, stepsOf, startedWith, secondOpinion, ownKind, MIXES } from '../app/ui/auto.js'
+import { chooseBrain, chooseEffort, isLocal, tierFor, stepsOf, startedWith, secondOpinion, ownKind, MIXES, europeanZone } from '../app/ui/auto.js'
 import { REFLEXES, CAPABILITIES, kindsAsked, kindsFound } from '../app/ui/questions.js'
 
 const brain = { id: 'b', provider: /** @type {const} */ ('custom'), api: /** @type {const} */ ('openai'), baseURL: 'http://x', model: 'm' }
@@ -376,6 +376,13 @@ test('Auto: each step any brain connected, how much it thinks, and a mix that cl
   const plan = (/** @type {'claudecode' | 'antigravity'} */ provider) => stepsOf({ brains: [{ id: 'p', provider, api: 'anthropic', baseURL: 'http://127.0.0.1:41000/v1', model: listed[provider][0] }], has: (_, model) => listed[provider].includes(model) }).map((brain) => brain?.model)
   assert.deepEqual(plan('claudecode'), ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'])
   assert.deepEqual(plan('antigravity'), ['gemini-3.8-flash', 'gemini-4-hydrogen', undefined])
+  // AI included's (D784), and from Europe, at its gateway's /eu/, Gemini's on Vertex AI.
+  const included = (/** @type {string} */ at) => stepsOf({ brains: [{ id: 'i', provider: 'openrouter', api: 'openai', baseURL: `https://inference.example/${at}`, model: '', included: 'free' }] }).map((brain) => brain?.model)
+  assert.deepEqual(included('v1'), ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5'])
+  assert.deepEqual(included('eu/v1'), ['google/gemini-3.5-flash-lite', 'google/gemini-3.5-flash', 'google/gemini-4-carbon'])
+  // Which is where the device's time zone is in Europe: the EU's, the EEA's, the UK's and Switzerland's, islands and outermost regions among them.
+  for (const zone of ['Europe/Paris', 'Europe/London', 'Europe/Zurich', 'Atlantic/Canary', 'Asia/Nicosia', 'Indian/Reunion', 'America/Guadeloupe']) assert.ok(europeanZone(zone), zone)
+  for (const zone of ['America/New_York', 'Asia/Tokyo', 'Africa/Lagos', 'America/Montreal', 'UTC', '']) assert.ok(!europeanZone(zone), zone)
   // A step the user set is any brain and version, whoever makes it; one whose brain isn't here gives way to the usual.
   const steps = [{ brain: 'g', model: 'gemini-3.5-flash-lite', effort: /** @type {const} */ ('low') }, null, { brain: 'q', model: 'kimi-k3', effort: /** @type {const} */ ('high') }]
   assert.deepEqual(stepsOf({ brains: [claude, gemini, groq], preferred: 'c', steps }).map((brain) => brain && `${brain.id}:${brain.model}`), ['g:gemini-3.5-flash-lite', 'c:claude-sonnet-5-5', 'q:kimi-k3'])

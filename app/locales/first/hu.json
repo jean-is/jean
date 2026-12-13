@@ -3,6 +3,7 @@
   "first.text": "{name} egy agyat igényel a gondolkodáshoz: egy szolgáltatást, amely megírja a válaszokat. A leggyorsabb út ingyenes.",
   "first.free": "Kezdés ingyen",
   "first.freeText": "Ingyenes fiók az OpenRouter webhelyén, aztán vissza ide.",
+  "first.includedText": "Fiók és kulcs nélkül: minden nap ingyen, egy határig. Ha többre van szükséged, a „Benne az MI” havi {price}.",
   "first.also": "Egy privát agyat is kérek ehhez a számítógéphez",
   "first.alsoText": "{size}, a háttérben letöltve, ahhoz, aminek ezen a számítógépen kell maradnia.",
   "first.plans": "Már használom a ChatGPT-t, a Claude-ot, a Geminit vagy a Copilotot",

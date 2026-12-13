@@ -3,6 +3,7 @@
   "first.text": "Aplikaciji {name} potreban je mozak za razmišljanje: usluga koja piše odgovore. Najbrži je način besplatan.",
   "first.free": "Počnite besplatno",
   "first.freeText": "Besplatan račun na web-mjestu OpenRoutera, zatim natrag ovamo.",
+  "first.includedText": "Bez računa i bez ključa: besplatno svaki dan, do određene granice. Za više od toga, pretplata UI u cijeni stoji {price} mjesečno.",
   "first.also": "Nabavi i privatni mozak za ovo računalo",
   "first.alsoText": "{size}, preuzima se u pozadini, za ono što treba ostati na ovom računalu.",
   "first.plans": "Već koristim ChatGPT, Claude, Gemini ili Copilot",

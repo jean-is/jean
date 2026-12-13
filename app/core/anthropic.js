@@ -98,10 +98,10 @@ function anthropicRequest({ brain, apiKey, system, messages, tools = [], maxToke
     headers['anthropic-beta'] = [headers['anthropic-beta'], FALLBACK_BETA].filter(Boolean).join(',')
   }
   body.messages = toAnthropic(messages, brain.model)
-  // The brain's own web search runs on Anthropic's side: with dynamic filtering from Claude 4.6 on.
+  // The brain's own web search runs on Anthropic's side, with dynamic filtering from Claude 4.6 on; never through Jean's gateway (D784).
   const search = { type: ADAPTIVE_THINKING.test(brain.model) ? 'web_search_20260209' : 'web_search_20250305', name: 'web_search', max_uses: 5 }
   if (tools.length) {
-    body.tools = tools.map((t) => (t.native === 'web_search' && !searchOff ? search
+    body.tools = tools.map((t) => (t.native === 'web_search' && !searchOff && !brain.included ? search
       : { name: t.name, description: t.description, input_schema: t.parameters, eager_input_streaming: true }))
   }
   return { url: endpoint(brain, '/messages'), headers, body }

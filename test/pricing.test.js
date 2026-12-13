@@ -11,6 +11,7 @@ import { BRAND } from '../app/brand.js'
 import key from '../site/enterprise-key/page.js'
 import { PRICE, SMALL } from '../site/enterprise/page.js'
 import page, { PLUS, SEAT } from '../site/pricing/page.js'
+import { INCLUDED } from '../app/ui/auto.js'
 import { THRESHOLD } from '../site/public-sector/page.js'
 import { buildSite, fill, wordsOf, xml } from '../site/site.js'
 
@@ -123,6 +124,10 @@ test('AI included says its price a month and a year from PLUS, in each languageâ
     assert.ok(!/\{\w+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), `${lang}: every figure filled`)
     assert.match(html, new RegExp(`<title>[^<]*${xml(money.format(PLUS.month))}[^<]*</title>`), `${lang}: in the title`)
   }
+})
+
+test('Jean asks for what the pricing page says AI included costs', () => {
+  assert.deepEqual(INCLUDED, { month: PLUS.month, currency: 'EUR' })
 })
 
 test('until AI included can be bought, its card says it opens soon and has no button', async () => {

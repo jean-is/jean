@@ -1,0 +1,21 @@
+{
+  "included.name": "含 AI 套餐",
+  "included.text": "你的请求会经过一个不保留任何请求的服务，送到同样什么都不保留的服务商。免费每天可以用一点；套餐则提供整整一个月的 AI，账单绝不会越涨越多。",
+  "included.europe": "请求只在欧洲处理",
+  "included.europeText": "只有位于欧洲的服务器会回答。",
+  "included.subscribe": "含 AI 套餐，每月 {price}",
+  "included.manage": "付款与发票",
+  "included.invite": "邀请同事",
+  "included.invited": "邀请已复制。只要你的套餐还有空位，打开它的人就会得到一个属于自己的大脑，费用记在你的发票上。",
+  "included.waiting": "已收到付款。正在准备你的大脑…",
+  "included.ready": "含 AI 套餐已就绪。",
+  "included.late": "你的大脑还没准备好。请过几分钟再选一次“含 AI 套餐”。",
+  "included.failed": "支付服务没有响应。请稍后重试。",
+  "included.full": "你团队的套餐已没有空位。请让付费的人再加一个。",
+  "included.day": "今天的免费 AI 已用完，明天恢复。",
+  "included.busy": "今天所有人的免费 AI 都已用完，明天恢复。",
+  "included.plan": "这里没有免费 AI。含 AI 套餐每月 {price}，前 14 天免费。",
+  "included.limit": "本月的 AI 已用完，将于 {date} 恢复。",
+  "included.more": "再加一个月的 AI，{price}",
+  "included.other": "使用其他大脑"
+}
