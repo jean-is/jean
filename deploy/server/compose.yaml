@@ -71,8 +71,8 @@ services:
       - ./code:/code:ro
       - ./requests-data:/data
 
-  # Jean's inference gateway, AI included's (D784): free AI and plans' requests passed to OpenRouter, Stripe's events,
-  # its state in inference-data/ (plans' members by their secret's hash, what they used this month), never a request.
+  # Jean's inference gateway, Jean Cloud's (D784): free AI's and credits' requests passed to Vertex AI, Stripe's events,
+  # its state in inference-data/ (credits left and spent, by each secret's hash), never a request.
   inference:
     <<: *node
     command: node /code/inference/serve.js

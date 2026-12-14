@@ -129,7 +129,7 @@
   "brain.connected": "Ο εγκέφαλος συνδέθηκε",
   "brain.manage": "Έλεγχος εγκεφάλου",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI συμπεριλαμβάνεται",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

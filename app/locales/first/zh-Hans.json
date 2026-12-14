@@ -3,7 +3,7 @@
   "first.text": "{name} 需要一个大脑来思考，也就是一个写出回答的服务。最快的办法是免费的。",
   "first.free": "免费开始",
   "first.freeText": "在 OpenRouter 网站上注册一个免费账号，然后回到这里。",
-  "first.includedText": "无需账号，也无需密钥：每天免费，有一定限额。想用更多，含 AI 套餐每月 {price}。",
+  "first.includedText": "无需账号，也无需密钥：先送免费积分，之后每天还可以免费用一点。更多积分 {price} 起。",
   "first.also": "同时为这台电脑获取一个私密大脑",
   "first.alsoText": "{size}，在后台下载，用于应当留在这台电脑上的内容。",
   "first.plans": "我已经在用 ChatGPT、Claude、Gemini 或 Copilot",

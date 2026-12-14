@@ -3,7 +3,7 @@
   "first.text": "Umsizi {name} udinga ingqondo ukuze acabange: insiza ebhala izimpendulo. Indlela esheshayo yamahhala.",
   "first.free": "Qala mahhala",
   "first.freeText": "I-akhawunti yamahhala kusayithi le-OpenRouter, bese ubuyela lapha.",
-  "first.includedText": "Ngaphandle kwe-akhawunti nokhiye: mahhala nsuku zonke, kuze kube umkhawulo othile. Ukuze uthole okwengeziwe, Uhlelo olune-AI lubiza {price} ngenyanga.",
+  "first.includedText": "Ngaphandle kwe-akhawunti nokhiye: amakhredithi amahhala okuqala, bese kuba okuncane kwamahhala nsuku zonke. Amanye amakhredithi kusukela ku-{price}.",
   "first.also": "Thola nengqondo eyimfihlo yale khompyutha",
   "first.alsoText": "{size}, kulandwa ngemuva, kokufanele kuhlale kule khompyutha.",
   "first.plans": "Sengivele ngisebenzisa i-ChatGPT, Claude, Gemini noma Copilot",

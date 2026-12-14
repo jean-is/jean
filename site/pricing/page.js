@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The pricing page, the price's one address (D428 · D464 · D784), at /pricing in English, /fr/tarifs in French and
-// /ko/pricing in Korean: free with a person's own AI, each AI's own price in a table; then AI included, a person's price a
-// month (PLUS), its card a button once it can be bought; then an organisation's one rule, what its price comes to per
+// /ko/pricing in Korean: free with a person's own AI, each AI's own price in a table; then Jean Cloud, credits bought as
+// they're spent (PLUS), its card a button once they can be bought; then an organisation's one rule, what its price comes to per
 // person beside what a price per seat does (SEAT), and what is never for sale (D749). Its numbers are PLUS, the page for
 // IT's (PRICE, SMALL) and the public sector's (THRESHOLD), formatted with Intl in the page's language. Its words are <lang>.json, the homepage's four ways and their catch and the page for IT's price cards and
 // note where it says the same; its look pricing.css, over site.css (site/site.js, D438). Only jean.is has it.
@@ -24,15 +24,13 @@ if (SIZES.some((size) => size < SMALL)) throw new Error(`site/pricing: every siz
 export const SEAT = { plan: 'Claude Enterprise', month: 20, currency: 'USD', source: 'claude-pricing', url: 'https://claude.com/pricing', checked: '2026-11-16' }
 
 /**
- * AI included (D784): a person's price a month in euros, VAT included, and a year's, two months free; the AI it holds a
- * month at its providers' list prices, in US dollars as Jean counts what answers cost (D711); and whether it can be bought
- * yet. Its button opens Jean (?included=buy), which goes on to Stripe's own page, never one drawn inside a page of the
- * site (D725), so that what pays is tied to the Jean that answers (app/caps/included/).
+ * Jean Cloud (D784): a hundred credits' price in euros, VAT included, and the least bought at once; the AI a hundred
+ * credits buy at its providers' list prices, in US dollars as Jean counts what answers cost (D711), the gateway's `credit`
+ * a hundred times (inference/); and whether they can be bought yet. Its button opens Jean (?included=buy), which goes on
+ * to Stripe's own page, never one drawn inside a page of the site (D725), so that what pays is tied to the Jean that
+ * answers (app/caps/included/).
  */
-export const PLUS = { month: 9, year: 90, allowance: 6, open: false }
-
-/** A person's price a month, in a language's own numbers. @param {string} lang */
-const plusIn = (lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(PLUS.month)
+export const PLUS = { hundred: 1, least: 5, value: 0.67, open: false }
 
 /** The homepage's four ways (`any.ways`), in the table's order, from no account to the company's; and which of its catch's lines (`any.catch`) this page's says. */
 const WAYS = [2, 0, 1, 3]
@@ -45,7 +43,7 @@ const THEIRS = Object.fromEntries(await Promise.all(Object.keys(ADDRESSES).map(a
 export default {
   addresses: ADDRESSES,
   // The name, then the heading: whole, it fits a search result.
-  title: (kit) => `${kit.say('title')} · ${kit.say('h1', { plus: plusIn(kit.lang) }).replace(/\.$/, '')}`,
+  title: (kit) => `${kit.say('title')} · ${kit.say('h1').replace(/\.$/, '')}`,
   main (kit) {
     const { lang } = kit
     const money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
@@ -53,8 +51,8 @@ export default {
     const count = new Intl.NumberFormat(lang)
     const seat = new Intl.NumberFormat(lang, { style: 'currency', currency: SEAT.currency, maximumFractionDigits: 0 })
     const day = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-    const dollars = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-    const params = { small: count.format(SMALL), price: money.format(PRICE), zero: money.format(0), threshold: money.format(THRESHOLD), plus: plusIn(lang), year: money.format(PLUS.year), allowance: dollars.format(PLUS.allowance) }
+    const dollars = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const params = { small: count.format(SMALL), price: money.format(PRICE), zero: money.format(0), threshold: money.format(THRESHOLD), hundred: money.format(PLUS.hundred), least: money.format(PLUS.least), credits: count.format(100), value: dollars.format(PLUS.value) }
     const say = (/** @type {string} */ key, more = {}) => kit.say(key, { ...params, ...more })
     const list = (/** @type {string} */ key) => kit.list(key, params)
     const table = (/** @type {string} */ key, /** @type {number} */ width) => kit.table(key, width, params)
@@ -77,7 +75,7 @@ export default {
     // Whoever hosts it for an organisation, shown the way to a key: beside a person's way in, and again at the end.
     const other = say('turn.other').replace('{ask}', () => /* html */ `<a href="${key ?? mail}">${few[3]}</a>`)
     const [you, ours, organisation] = table('tags', 2)
-    // The three prices, each leading to its part: a person's own AI's circled, AI included's and an organisation's with their terms.
+    // The three prices, each leading to its part: a person's own AI's circled, Jean Cloud's and an organisation's with their terms.
     const tag = (/** @type {string} */ act, /** @type {string[]} */ [who, what], /** @type {string} */ figure, /** @type {string} */ terms) => /* html */ `<li><a class="pricing-tag" href="#${act}"><span class="pricing-who"><b>${who}</b><small>${what}</small></span><span class="pricing-what"><b>${figure}</b><small>${terms}</small></span></a></li>`
     // The heading's first part underlined, what follows it kept together on a line of its own where it fits.
     const [h1, mark] = [say('h1'), say('h1.mark')]
@@ -91,7 +89,7 @@ export default {
       classes: 'pricing-hero',
       aside: /* html */ `<ul class="pricing-tags">
     ${tag('pricing-you', you, felt(xml(money.format(0)), 'circle'), say('tags.free'))}
-    ${tag('pricing-plus', ours, xml(params.plus), say('tags.plus'))}
+    ${tag('pricing-plus', ours, xml(params.hundred), say('tags.plus'))}
     ${tag('pricing-orgs', organisation, xml(money.format(PRICE)), say('year'))}
   </ul>`,
     })
@@ -104,13 +102,13 @@ export default {
     </tbody>
   </table>
 </section>`
-    // AI included: its price, a year's, and its button, or a word that it opens soon; beside them what it holds.
+    // Jean Cloud: a hundred credits' price, the least bought, and its button, or a word that it opens soon; beside them what it holds.
     const plus = /* html */ `<section class="site-block" aria-labelledby="pricing-plus-head">
   <header><h3 id="pricing-plus-head">${say('plus.head')}</h3><p class="site-why">${say('plus.why')}</p></header>
   <div class="pricing-plus">
     <div class="pricing-plus-price">
-      <p class="pricing-figure"><b>${xml(params.plus)}</b><small>${say('plus.per')}</small></p>
-      <p>${say('plus.year')}</p>
+      <p class="pricing-figure"><b>${xml(params.hundred)}</b><small>${say('plus.per')}</small></p>
+      <p>${say('plus.least')}</p>
       ${PLUS.open ? /* html */ `<a class="button primary" href="${kit.start}?included=buy">${say('plus.buy')}</a>` : /* html */ `<p class="pricing-soon">${say('plus.soon')}</p>`}
     </div>
     <ul class="site-ticks pricing-ticks">${list('plus.ticks').map((item) => /* html */ `<li>${item}</li>`).join('')}</ul>
@@ -143,7 +141,7 @@ export default {
   <h3>${say('turn.body')}</h3>
   <p class="site-cta">${open}</p>
   <p class="pricing-other">${other}</p>`
-    // A part for each price: a person's own AI's, AI included's, then an organisation's; each limit once, under the part
+    // A part for each price: a person's own AI's, Jean Cloud's, then an organisation's; each limit once, under the part
     // it is about. Each part has its own title, since one says a price.
     return landing(kit, {
       top,

@@ -126,7 +126,7 @@
   "brain.connected": "A ti so ọpọlọ pọ̀",
   "brain.manage": "Ṣàyẹ̀wò ọpọlọ",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "Ètò pẹ̀lú AI",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

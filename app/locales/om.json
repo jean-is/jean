@@ -129,7 +129,7 @@
   "brain.connected": "Sammuun walqabateera",
   "brain.manage": "Sammuu ilaali",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "Karoora AI waliin",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

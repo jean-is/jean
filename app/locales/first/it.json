@@ -3,7 +3,7 @@
   "first.text": "{name} ha bisogno di un cervello per pensare: un servizio che scrive le risposte. Il modo più rapido è gratuito.",
   "first.free": "Inizia gratis",
   "first.freeText": "Un account gratuito sul sito di OpenRouter, poi di nuovo qui.",
-  "first.includedText": "Senza account né chiave: gratis ogni giorno, fino a un certo limite. Per avere di più, l’IA inclusa costa {price} al mese.",
+  "first.includedText": "Senza account né chiave: crediti gratis per iniziare, poi un po’ gratis ogni giorno. Altri crediti da {price}.",
   "first.also": "Prendi anche un cervello privato per questo computer",
   "first.alsoText": "{size}, scaricato in background, per ciò che deve restare su questo computer.",
   "first.plans": "Uso già ChatGPT, Claude, Gemini o Copilot",

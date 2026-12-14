@@ -129,7 +129,7 @@
   "brain.connected": "మెదడు అనుసంధానమైంది",
   "brain.manage": "మెదడును తనిఖీ చేయి",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI సహిత ప్లాన్",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

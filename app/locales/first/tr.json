@@ -3,7 +3,7 @@
   "first.text": "{name} düşünmek için bir beyne ihtiyaç duyar: yanıtları yazan bir hizmet. En hızlı yol ücretsiz.",
   "first.free": "Ücretsiz başla",
   "first.freeText": "OpenRouter’ın sitesinde ücretsiz bir hesap, sonra yeniden burası.",
-  "first.includedText": "Hesap ve anahtar gerekmez: her gün belli bir sınıra kadar ücretsiz. Daha fazlası için “Yapay zekâ dahil” planı ayda {price}.",
+  "first.includedText": "Hesap ve anahtar gerekmez: başlangıçta ücretsiz kredi, sonra her gün biraz ücretsiz. Daha fazla kredi en az {price}.",
   "first.also": "Bu bilgisayara özel bir beyin de al",
   "first.alsoText": "{size}, arka planda indirilir; bu bilgisayarda kalması gerekenler için.",
   "first.plans": "Zaten ChatGPT, Claude, Gemini veya Copilot kullanıyorum",

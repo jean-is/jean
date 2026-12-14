@@ -25,10 +25,8 @@ import { YES } from './questions.js'
 export const TIERS = /** @type {Record<string, string[]>} */ ({
   anthropic: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
   openrouter: ['google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5'],
-  // AI included's (D784): OpenRouter's cheapest that do the work, within its month's cap.
-  included: ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5'],
-  // From Europe, Gemini's on Vertex AI's European multi-region, as its OpenAI-compatible address names them.
-  includedEurope: ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'],
+  // Jean Cloud's (D784): Gemini's on Vertex AI, from the world or Europe alone, as its OpenAI-compatible address names them.
+  included: ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'],
   openai: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'],
   gemini: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-carbon'],
   vertex: ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'],
@@ -43,19 +41,19 @@ export const TIERS = /** @type {Record<string, string[]>} */ ({
   chatgpt: ['gpt-6-luna', 'gpt-6-sol', 'gpt-6-astra'],
 })
 
-/** Whether AI included answers from Europe alone: its gateway's /eu/ (D784). @param {BrainConfig} brain */
+/** Whether Jean Cloud answers from Europe alone: its gateway's /eu/ (D784). @param {BrainConfig} brain */
 export const inEurope = (brain) => Boolean(brain.included && brain.baseURL.endsWith('/eu/v1'))
 /** Zones of the EU, the EEA, the UK and Switzerland outside Europe/…: islands, Ceuta, Cyprus and the EU's outermost regions. */
 const EUROPEAN = new Set(['Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Atlantic/Reykjavik', 'Atlantic/Faroe', 'Arctic/Longyearbyen', 'Africa/Ceuta', 'Asia/Nicosia',
   'Asia/Famagusta', 'America/Guadeloupe', 'America/Martinique', 'America/Cayenne', 'America/Marigot', 'Indian/Reunion', 'Indian/Mayotte'])
 /**
- * Whether this device's time zone is in Europe, where AI included answers from Europe alone unless the person or policy says
+ * Whether this device's time zone is in Europe, where Jean Cloud answers from Europe alone unless the person or policy says
  * otherwise (D784): read on the device, never from an address. @param {string} [zone]
  */
 export const europeanZone = (zone = new Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') => zone.startsWith('Europe/') || EUROPEAN.has(zone)
 
-/** What AI included costs a person a month (D784), as jean.is's pricing page says (test/pricing.test.js). */
-export const INCLUDED = { month: 9, currency: 'EUR' }
+/** The least Jean Cloud's credits are bought for (D784), as jean.is's pricing page says (test/pricing.test.js). */
+export const INCLUDED = { least: 5, currency: 'EUR' }
 
 // Whether a brain never leaves this computer is a setting's matter, known before Auto loads (D140).
 export { isLocal }
@@ -87,7 +85,7 @@ export function stepsOf({ brains, preferred, steps = [], tiers = TIERS, has = ()
   const lean = clouds.find((brain) => brain.id === preferred) ?? clouds[0]
   return [0, 1, 2].map((level) => {
     const set = steps[level]?.model && brains.find((brain) => brain.id === steps[level]?.brain)
-    const model = lean && tiers[lean.included ? (inEurope(lean) ? 'includedEurope' : 'included') : lean.provider]?.[level]
+    const model = lean && tiers[lean.included ? 'included' : lean.provider]?.[level]
     return set ? { ...set, model: /** @type {string} */ (steps[level]?.model) } : model && has(lean, model) ? { ...lean, model } : null
   })
 }

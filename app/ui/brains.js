@@ -144,12 +144,12 @@ export async function startOpenRouter() {
  * Finish a sign-in when the page comes back: from OpenRouter with ?code=…, from ChatGPT with ?chatgpt=… (D262). Or open
  * where a comparison page leads: ?brain=<way>, Settings › Brains with that way open; ?restore, Settings › Your
  * data's Bring in, which takes another assistant's export; ?sample, the sample spreadsheet in the box with its request;
- * ?help=<article>, a help article's Show me. Or AI included's (D784): ?included, back from paying, ?included=buy, the pricing
- * page's button, ?join=…, a colleague's invitation.
+ * ?help=<article>, a help article's Show me. Or Jean Cloud's (D784): ?included, back from paying, ?included=buy, the pricing
+ * page's button, ?join=…, a colleague's invitation, ?recover=…, an invoice's link to the credits.
  */
 export async function finishSignIn() {
   const params = new URLSearchParams(location.search)
-  if (params.has('included') || params.has('join')) return (await import('../caps/included/included.js')).back(params)
+  if (['included', 'join', 'recover'].some((name) => params.has(name))) return (await import('../caps/included/included.js')).back(params)
   if (['brain', 'restore', 'sample', 'help'].some((name) => params.has(name))) {
     history.replaceState(null, '', location.pathname + location.hash)
     if (params.has('help')) return (await import('../caps/tour/live.js')).start(params.get('help') ?? '')

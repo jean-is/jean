@@ -129,7 +129,7 @@
   "brain.connected": "Agy csatlakoztatva",
   "brain.manage": "Az agy ellenőrzése",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "Benne az MI",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

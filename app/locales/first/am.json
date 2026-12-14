@@ -3,7 +3,7 @@
   "first.text": "{name}፦ ለማሰብ አንጎል ያስፈልጋል — መልሶችን የሚጽፍ አገልግሎት። ፈጣኑ መንገድ ነፃ ነው።",
   "first.free": "በነፃ ይጀምሩ",
   "first.freeText": "በOpenRouter ድረ-ገጽ ላይ ነፃ መለያ፣ ከዚያ ወደዚህ መመለስ።",
-  "first.includedText": "ያለ መለያ እና ያለ ቁልፍ፦ በየቀኑ በነፃ፣ እስከ ተወሰነ ገደብ። ለተጨማሪ፣ AI የተካተተበት ዕቅድ በወር {price} ነው።",
+  "first.includedText": "ያለ መለያ እና ያለ ቁልፍ፦ ለመጀመር ነፃ ክሬዲቶች፣ ከዚያ በየቀኑ ትንሽ በነፃ። ተጨማሪ ክሬዲቶች ከ{price} ጀምሮ።",
   "first.also": "ለዚህ ኮምፒውተር የግል አንጎልም ይውሰዱ",
   "first.alsoText": "{size}፣ ከበስተጀርባ ይወርዳል፣ በዚህ ኮምፒውተር ላይ መቆየት ላለባቸው ነገሮች።",
   "first.plans": "ChatGPT፣ Claude፣ Gemini ወይም Copilot አስቀድሜ እጠቀማለሁ",

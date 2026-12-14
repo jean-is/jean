@@ -129,7 +129,7 @@
   "brain.connected": "மூளை இணைக்கப்பட்டது",
   "brain.manage": "மூளையைச் சரிபார்",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI உள்ளடங்கிய திட்டம்",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

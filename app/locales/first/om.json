@@ -3,7 +3,7 @@
   "first.text": "Deeggaraan {name} yaaduuf sammuu barbaada: tajaajila deebii barreessu. Karaan saffisaan bilisa.",
   "first.free": "Bilisaan jalqabi",
   "first.freeText": "Herrega bilisaa marsariitii OpenRouter irratti, achii gara asiitti deebi'i.",
-  "first.includedText": "Herrega fi furtuu malee: guyyaa guyyaan bilisaan, hanga daangaa tokkootti. Kana caalaaf, Karoorri AI waliin ji'aan {price}.",
+  "first.includedText": "Herrega fi furtuu malee: jalqabaaf kireeditii bilisaa, sana booda guyyaa guyyaan xiqqoo bilisaan. Kireeditii dabalataa {price} irraa eegalee.",
   "first.also": "Kompiitara kanaaf sammuu dhuunfaa illee argadhu",
   "first.alsoText": "{size}, duubaan buufama, waan kompiitara kana irra turuu qabuuf.",
   "first.plans": "Ani duraanuu ChatGPT, Claude, Gemini ykn Copilot fayyadama",

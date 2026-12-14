@@ -102,7 +102,8 @@ export async function tell(dir, set) {
 
 /**
  * The brains a child's profile may be given (D389): those it was, then this profile's own, kept to none of its projects,
- * never through OpenRouter, whose terms are for adults, nor a plan through This computer, which is off there.
+ * never through OpenRouter or Jean Cloud, an OpenRouter brain too, whose terms, OpenRouter's and Google's, are for adults, nor a
+ * plan through This computer, which is off there.
  * @param {import('../../core/types.js').BrainConfig[]} [given]
  */
 export const forChild = (given = []) => [...new Map([...given, ...app.settings.value.brains.filter((brain) => !['openrouter', 'claudecode', 'copilot', 'antigravity', 'chatgpt'].includes(brain.provider))

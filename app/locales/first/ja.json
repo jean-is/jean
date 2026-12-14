@@ -3,7 +3,7 @@
   "first.text": "{name} が考えるには頭脳が必要です。回答を書くサービスのことです。いちばん早い方法は無料です。",
   "first.free": "無料で始める",
   "first.freeText": "OpenRouter のサイトで無料アカウントを作り、ここに戻ります。",
-  "first.includedText": "アカウントもキーも不要で、毎日一定量まで無料です。もっと使うなら、「AI 込み」が月 {price} です。",
+  "first.includedText": "アカウントもキーも不要です。最初は無料のクレジット、その後も毎日少しずつ無料で使えます。追加のクレジットは {price} から。",
   "first.also": "このコンピューター用のプライベートな頭脳も用意する",
   "first.alsoText": "{size}。バックグラウンドでダウンロードされ、このコンピューターに残しておきたいものに使います。",
   "first.plans": "ChatGPT・Claude・Gemini・Copilot をもう使っている",

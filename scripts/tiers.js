@@ -13,7 +13,7 @@ import { DEFAULT_URLS } from '../app/core/settings.js'
 /** models.dev's name for each provider whose tiers Jean has, a plan's by whose versions its program offers. */
 export const CATALOGUES = /** @type {Record<string, string>} */ ({
   anthropic: 'anthropic', openrouter: 'openrouter', openai: 'openai', gemini: 'google', vertex: 'google-vertex', mistral: 'mistral', vercel: 'vercel',
-  claudecode: 'anthropic', copilot: 'github-copilot', antigravity: 'google', chatgpt: 'openai', included: 'openrouter', includedEurope: 'google-vertex',
+  claudecode: 'anthropic', copilot: 'github-copilot', antigravity: 'google', chatgpt: 'openai', included: 'google-vertex',
 })
 /** The providers that answer from a plan, whose lists are their programs' (D235, D262, D756). */
 const PLANS = new Set(['claudecode', 'copilot', 'antigravity', 'chatgpt'])

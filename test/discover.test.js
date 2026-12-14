@@ -376,10 +376,9 @@ test('Auto: each step any brain connected, how much it thinks, and a mix that cl
   const plan = (/** @type {'claudecode' | 'antigravity'} */ provider) => stepsOf({ brains: [{ id: 'p', provider, api: 'anthropic', baseURL: 'http://127.0.0.1:41000/v1', model: listed[provider][0] }], has: (_, model) => listed[provider].includes(model) }).map((brain) => brain?.model)
   assert.deepEqual(plan('claudecode'), ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'])
   assert.deepEqual(plan('antigravity'), ['gemini-3.8-flash', 'gemini-4-hydrogen', undefined])
-  // AI included's (D784), and from Europe, at its gateway's /eu/, Gemini's on Vertex AI.
+  // Jean Cloud's (D784), from anywhere as from Europe, at its gateway's /eu/: Gemini's on Vertex AI.
   const included = (/** @type {string} */ at) => stepsOf({ brains: [{ id: 'i', provider: 'openrouter', api: 'openai', baseURL: `https://inference.example/${at}`, model: '', included: 'free' }] }).map((brain) => brain?.model)
-  assert.deepEqual(included('v1'), ['anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5'])
-  assert.deepEqual(included('eu/v1'), ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'])
+  for (const at of ['v1', 'eu/v1']) assert.deepEqual(included(at), ['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-4-carbon'], at)
   // Which is where the device's time zone is in Europe: the EU's, the EEA's, the UK's and Switzerland's, islands and outermost regions among them.
   for (const zone of ['Europe/Paris', 'Europe/London', 'Europe/Zurich', 'Atlantic/Canary', 'Asia/Nicosia', 'Indian/Reunion', 'America/Guadeloupe']) assert.ok(europeanZone(zone), zone)
   for (const zone of ['America/New_York', 'Asia/Tokyo', 'Africa/Lagos', 'America/Montreal', 'UTC', '']) assert.ok(!europeanZone(zone), zone)

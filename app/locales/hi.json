@@ -129,7 +129,7 @@
   "brain.connected": "दिमाग़ जुड़ गया",
   "brain.manage": "दिमाग़ जाँचें",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI सहित प्लान",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

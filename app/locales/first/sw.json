@@ -3,7 +3,7 @@
   "first.text": "{name} anahitaji ubongo ili kufikiri: huduma inayoandika majibu. Njia ya haraka zaidi ni bure.",
   "first.free": "Anza bure",
   "first.freeText": "Akaunti ya bure kwenye tovuti ya OpenRouter, kisha urudi hapa.",
-  "first.includedText": "Bila akaunti wala ufunguo: bure kila siku, hadi kikomo fulani. Ukitaka zaidi, mpango wa Pamoja na AI ni {price} kwa mwezi.",
+  "first.includedText": "Bila akaunti wala ufunguo: krediti za bure za kuanzia, kisha kidogo bure kila siku. Krediti zaidi kuanzia {price}.",
   "first.also": "Pata pia ubongo wa faragha kwa kompyuta hii",
   "first.alsoText": "{size}, unapakuliwa chinichini, kwa yale yanayopaswa kubaki kwenye kompyuta hii.",
   "first.plans": "Tayari natumia ChatGPT, Claude, Gemini au Copilot",

@@ -1,81 +1,100 @@
 // SPDX-License-Identifier: MIT
 // Jean's inference gateway (D784): AI for whoever has no key of their own, run by Warehouse SAS at inference.jean.is, or
 // by an organisation for its people. Jean sends its requests here as to any OpenAI-compatible brain, a secret of its own
-// (32 random bytes, made on the device) as the key; the gateway passes each to OpenRouter on its own key, asking only for
-// providers that keep nothing and never train (zero data retention), and counts what it cost. It keeps no request, no
-// answer and no log of either. On disk: only, for those who pay, their secret's SHA-256, what they used this month, and
-// the subscription's and customer's ids at Stripe. Without an account, nothing: what was used today stays in memory.
+// (32 random bytes, made on the device) as the key; the gateway passes each to Vertex AI, Google Cloud's Model Garden, as
+// the project's service account (`google`), and counts what it cost from what the answer says it used, at the prices
+// configured for each version. It keeps no request, no answer and no log of either. On disk: for a secret that used its
+// welcome credits within a month, its SHA-256 and what is left of them; for those who bought credits, their secrets'
+// SHA-256, the credits left, what each member spent, and the customer's id at Stripe. Today's free AI stays in memory.
 //
-// Without an account, a secret is free AI with a cap: so much a day for it, for its address and for everyone, and so many
-// new secrets an address may bring a day. Paying on Stripe's own page (`stripe` in config) ties a subscription to the
-// secret: so much a month, another month's AI bought at a time, and teams paying for several people on one invoice, each
-// colleague's Jean joining with an invitation. A plan that ends leaves the free AI. Everyone is held to so many requests a
-// minute from an address, a few at once for a secret, the versions allowed and the longest answer. From Europe, at /eu/v1,
-// Vertex AI's European multi-region answers (`europe`), where Google processes requests in the EU alone: Gemini in OpenAI's
-// chat completions, through Vertex's OpenAI-compatible address, or Claude in Anthropic's own Messages, once Google gives the
-// project its quota. The versions configured there are named as Vertex names them, and counted at their prices there.
+// Each secret has free AI each day: so much for it, for its address and for everyone, and so many new secrets an address
+// may bring a day. Past its day, welcome credits, once (`free.gift`), then credits bought on Stripe's own page (`stripe`
+// in config), a hundred to a unit of its price, from five units: each request spends what it cost, `credit` US dollars
+// of AI a credit. They last a year from the last bought, and a team shares them, each colleague's Jean joining with an
+// invitation; a link on each invoice moves them to another device. Everyone is held to so many requests a minute from an
+// address, a few at once for a secret, the versions allowed and the longest answer. Vertex's global endpoint answers at
+// /v1 (`world`), and its European multi-region at /eu/v1 (`europe`), where Google processes requests in the EU alone:
+// Gemini in OpenAI's chat completions, through Vertex's OpenAI-compatible address, or Claude in Anthropic's own Messages,
+// once Google gives the project its quota. The versions are named as Vertex names them.
 //
-//   GET  <gateway>                       { format: 1, free, plans, europe }
-//   GET  <gateway>/v1/models             the versions this secret may use, as OpenRouter describes them
-//   POST <gateway>/v1/chat/completions   a request as OpenRouter takes it, streamed or not. Refused with 402 at a cap, its
-//                                        message opening with which: day (today's free AI, from this secret or address),
-//                                        busy (everyone's free AI today), month (the plan's), plan (no free AI here)
-//   GET  <gateway>/eu/v1/models          the versions this secret may use from Europe, in OpenAI's shape and Anthropic's at
-//                                        once; 404 where Europe isn't offered, its message opening with europe
-//   POST <gateway>/eu/v1/chat/completions  the same as /v1's, answered from Europe alone
-//   POST <gateway>/eu/v1/messages        a request in Anthropic's Messages, for Claude, answered from Europe alone, streamed
-//                                        or not; the secret as x-api-key or bearer, capped and refused as above
-//   POST <gateway>/checkout   { token, back, kind? } → { url }: Stripe's page for the plan, or, kind "month", for another
-//                             month's AI this month; back, the address Jean is at, comes back with ?included once paid
-//   POST <gateway>/claim      { token } → { state: 'live', owner, seats } | { state: 'waiting' | 'ended' | 'full' | 'unknown' }
-//   POST <gateway>/invite     { token } → { invite }: whoever paid, a new invitation in place of the last
+//   GET  <gateway>                       { format: 1, free, credits, europe }
+//   GET  <gateway>/v1/models             the versions this secret may use, in OpenAI's shape and Anthropic's at once
+//   POST <gateway>/v1/chat/completions   a request in OpenAI's chat completions, streamed or not. Refused with 402 when
+//                                        nothing pays for it, its message opening with why: day (today's free AI, from
+//                                        this secret or address), busy (everyone's free AI today), credits (none left)
+//   POST <gateway>/v1/messages           a request in Anthropic's Messages, for Claude, streamed or not; the secret as
+//                                        x-api-key or bearer, refused as above
+//   GET  <gateway>/eu/v1/models, POST <gateway>/eu/v1/chat/completions, POST <gateway>/eu/v1/messages
+//                                        the same, answered from Europe alone; 404 where Europe isn't offered, its message
+//                                        opening with europe
+//   POST <gateway>/checkout   { token, back } → { url }: Stripe's page for credits; back, the address Jean is at, comes
+//                             back with ?included once paid
+//   POST <gateway>/claim      { token } → { state: 'live', owner } | { state: 'waiting' | 'unknown' }: credits bought or joined
+//   POST <gateway>/balance    { token } → { credits, owner? }: the credits left to spend, welcome ones and bought ones
+//   POST <gateway>/invite     { token } → { invite }: whoever bought, a new invitation in place of the last
 //   POST <gateway>/join       { invite, token } → { state: 'joined' | 'full' }
-//   POST <gateway>/portal     { token, back } → { url }: whoever paid, Stripe's page for invoices, payment and cancelling
+//   POST <gateway>/recover    { code, token } → { state: 'recovered' }: an invoice's link, whoever bought moved to this secret
+//   POST <gateway>/portal     { token, back } → { url }: whoever bought, Stripe's page for invoices
 //   POST <gateway>/webhook    Stripe's events, signed with the endpoint's secret
 //
 // Web-standard (fetch, Request, Response, Web Crypto): where the state is kept is the runner's, a file on Node (serve.js).
 
 export const LIMIT = 10_000_000
-/** What an address may ask of the plans in an hour: Jean asks every few seconds for a minute while a payment comes through. */
+/** What an address may ask of the actions for credits in an hour: Jean asks every few seconds for a minute while a payment comes through. */
 const ASKS = 120
 /** Requests an address may send a minute, and that a secret may have under way at once. */
 const PER_MINUTE = 60
 const AT_ONCE = 3
 const HOUR = 3_600_000
-/** Statuses of Stripe's in which a plan answers: a payment that failed is tried again for a while (past_due). */
-const LIVE = new Set(['trialing', 'active', 'past_due'])
 const TOKEN = /^[\w-]{43}$/
-/** How long a Stripe signature stays good, and how long a checkout never paid is kept. */
+/** How long a Stripe signature stays good; how long a checkout never paid, and welcome credits unused, are kept; how long credits bought last. */
 const TOLERANCE = 300_000
 const MONTH = 30 * 86_400_000
-/** What a request may say, passed on as it is; anything else is dropped, OpenRouter's plugins and routing among it. */
-const FIELDS = ['model', 'messages', 'stream', 'tools', 'tool_choice', 'parallel_tool_calls', 'max_tokens', 'temperature', 'top_p', 'stop', 'seed', 'reasoning', 'response_format', 'modalities', 'image_config']
-/** The same for Gemini on Vertex's OpenAI-compatible address, which reads OpenRouter's thinking as OpenAI's `reasoning_effort`. */
+const YEAR = 365 * 86_400_000
+/** Credits a unit of Stripe's price buys, the units Checkout starts at, and the fewest and most it takes. */
+const UNIT = 100
+const UNITS = { start: 10, least: 5, most: 250 }
+/** The colleagues a team's credits may have, whoever bought among them. */
+const TEAM = 250
+/**
+ * What a request may say to Gemini on Vertex's OpenAI-compatible address, passed on as it is; anything else is dropped, the
+ * routing and plugins of OpenRouter's that Jean's brain sends among it. Its thinking goes as OpenAI's `reasoning_effort`.
+ */
 const GEMINI = ['model', 'messages', 'stream', 'tools', 'tool_choice', 'max_tokens', 'temperature', 'top_p', 'stop', 'seed', 'response_format']
 /** The same in Anthropic's Messages, for Claude on Vertex: the version goes in the address, betas never, Jean's refusal fallbacks among them. */
 const MESSAGES = ['messages', 'system', 'stream', 'tools', 'tool_choice', 'max_tokens', 'temperature', 'top_p', 'top_k', 'stop_sequences', 'thinking', 'output_config']
 const SIGNING = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
 
 /**
- * @typedef {{ hash: string, month?: string, extra?: number, used?: number }} Member  hash: its secret's; month: the month
- *   it last used or bought in, extra: how many more months' AI it bought then, used: US dollars it used then
- * @typedef {{ id: string, created: number, members: Member[], seats: number, status?: string, subscription?: string, customer?: string, invite?: string }} Account
- *   members: whoever paid first; status: Stripe's subscription's, none before it is paid
- * @typedef {{ format: 1, accounts: Record<string, Account> }} State
- * @typedef {{ key: string, webhook: string, price: string, month: string, session?: Record<string, unknown>, api?: string }} Stripe
- *   price: the plan's price at Stripe, month: another month's; session: more of Checkout's parameters for the plan (tax, the merchant of record)
- * @typedef {{ models: string[], day?: number, address?: number, everyone?: number, secrets?: number }} Free  models: the versions
- *   without an account; day, address, everyone: US dollars a day for a secret, an address and all (0.05, 0.5, 20); secrets:
- *   the new ones an address may bring a day (5)
- * @typedef {{ origins: string[], models: string[], free?: Free, allowance?: number, longest?: number, unknown?: number,
- *   openrouter: { key: string, api?: string }, europe?: Europe, stripe?: Stripe }} Config  models: the versions a plan may use; allowance: a
- *   month's AI in US dollars (6); longest: the longest answer, in tokens (16,000); unknown: what a request whose cost
- *   OpenRouter never told is counted (0.02)
- * @typedef {{ api: string, account: Record<string, string>, models: Record<string, Price> }} Europe  Vertex AI's European
- *   multi-region, for /eu/v1. api: the project there (https://aiplatform.eu.rep.googleapis.com/v1/projects/<project>/locations/eu);
- *   account: a service account's key, as Google gives it, allowed Vertex AI; models: the versions answered there, as Vertex
- *   names them (`google/gemini-3.8-flash` in OpenAI's shape, `claude-haiku-5-5` in Anthropic's), each also in `models` or
- *   `free.models` for who may use it
+ * @typedef {{ hash: string, used?: number }} Member  hash: its secret's; used: the credits it spent
+ * @typedef {{ id: string, created: number, credits: number, members: Member[], until?: number, customer?: string, invite?: string,
+ *   paid?: string[], recover?: string[], pending?: { session: string, recover?: string } }} Account  credits: left to spend, a
+ *   request's cost beyond them carried; members: whoever bought first; until: when the credits end, a year after the last
+ *   bought; paid: Stripe's checkouts counted; recover: the hashes of the codes invoices carry; pending: the checkout under way
+ * @typedef {{ left: number, seen: number }} Gift  welcome credits: what is left of them, and when they were last spent
+ * @typedef {{ hash: string, account?: Account, member?: Member, at?: number }} Who  a secret: its hash, the account whose
+ *   credits it spends, and where among its members, whoever bought first
+ * @typedef {{ format: 1, accounts: Record<string, Account>, gifts: Record<string, Gift> }} State  gifts: by secret's hash
+ * @typedef {{ key: string, webhook: string, price: string, footer?: string, session?: Record<string, unknown>, api?: string }} Stripe
+ *   price: a unit of a hundred credits at Stripe; footer: the invoice's words around {link}, the address that moves the
+ *   credits to another device; session: more of Checkout's parameters (tax, the merchant of record)
+ * @typedef {{ models: string[], day?: number, address?: number, everyone?: number, secrets?: number, gift?: number }} Free
+ *   models: today's free AI's versions; day, address, everyone: US dollars a day for a secret, an address and all (0.05,
+ *   0.5, 20), welcome credits counted in everyone's; secrets: the new ones an address may bring a day (5); gift: the welcome
+ *   credits a secret has once, past its day (100)
+ * @typedef {{ origins: string[], models: string[], free?: Free, credit?: number, longest?: number, unknown?: number,
+ *   google: Google, stripe?: Stripe }} Config  models: the versions credits pay for; credit: the US dollars of AI a credit
+ *   buys, at the prices below (0.0067: a hundred sold for €1, VAT and Stripe's fee paid); longest: the longest answer, in
+ *   tokens (16,000); unknown: what a request is counted whose answer ended before saying what it used, a reader leaving
+ *   early among them, in US dollars (0.02)
+ * @typedef {{ account: Record<string, string>, world: Place, europe?: Place }} Google  Vertex AI. account: a service
+ *   account's key, as Google gives it, allowed Vertex AI; world: its global endpoint, for /v1; europe: its European
+ *   multi-region, for /eu/v1
+ * @typedef {{ api: string, models: Record<string, Price> }} Place  api: the project there
+ *   (https://aiplatform.googleapis.com/v1/projects/<project>/locations/global, or
+ *   https://aiplatform.eu.rep.googleapis.com/v1/projects/<project>/locations/eu); models: the versions answered there, as
+ *   Vertex names them (`google/gemini-3.8-flash` in OpenAI's shape, `claude-haiku-5-5` in Anthropic's), each also in
+ *   `models` or `free.models` for who may use it
  * @typedef {{ input: number, output: number, window?: number }} Price  US dollars a million tokens read and written there, a
  *   cache written counting 1.25 times what's read, a cache read 0.1 times; window: the most a request may read, in tokens
  */
@@ -97,7 +116,8 @@ function cacheLast(messages, control) {
 }
 /**
  * OpenAI's chat completions as Vertex takes them for Gemini: OpenRouter's thinking as OpenAI's field, only the request's
- * functions (OpenRouter's search runs outside zero data retention), the longest answer, and what it used told.
+ * functions (none of OpenRouter's own tools, its search among them, which Vertex doesn't run), the longest answer, and what
+ * it used told.
  * @param {Record<string, any>} asked @param {number} longest
  */
 function forGemini(asked, longest) {
@@ -126,8 +146,7 @@ function forClaude(asked, longest) {
   if (asked.cache_control) cacheLast(sent.messages, asked.cache_control)
   return Object.assign(sent, { anthropic_version: 'vertex-2023-10-16', max_tokens: typeof asked.max_tokens === 'number' ? Math.max(0, Math.min(asked.max_tokens, longest)) : longest })
 }
-/** The month and the day a time is in, in UTC. @param {number} at */
-export const monthOf = (at) => new Date(at).toISOString().slice(0, 7)
+/** The day a time is in, in UTC. */
 const dayOf = (/** @type {number} */ at) => new Date(at).toISOString().slice(0, 10)
 /** An address as the limits count it: an IPv6 one by its /64, which one machine may hold whole. @param {string} address */
 export const placeOf = (address) => (address.startsWith('::ffff:') ? address.slice(7) : address.includes(':') ? address.split(':').slice(0, 4).join(':') : address)
@@ -168,26 +187,25 @@ export async function signed(body, header, secret, at) {
 
 /**
  * @param {Config} config
- * @param {{ state: State, save: () => Promise<void>, fetch?: typeof globalThis.fetch, now?: () => number, wait?: (ms: number) => Promise<void> }} kept
- *   wait: how the gateway waits before asking OpenRouter what a request cost, when the answer didn't say
+ * @param {{ state: State, save: () => Promise<void>, fetch?: typeof globalThis.fetch, now?: () => number }} kept
  * @returns {((request: Request, client?: { address: string }) => Promise<Response>) & { sweep: () => Promise<void>, flush: () => Promise<void> }}
  */
-export function inference(config, { state, save, fetch = globalThis.fetch, now = Date.now, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
-  const allowance = config.allowance ?? 6, longest = config.longest ?? 16_000
-  const free = config.free && { day: 0.05, address: 0.5, everyone: 20, secrets: 5, ...config.free }
-  const router = config.openrouter.api ?? 'https://openrouter.ai/api/v1'
+export function inference(config, { state, save, fetch = globalThis.fetch, now = Date.now }) {
+  const credit = config.credit ?? 0.0067, longest = config.longest ?? 16_000
+  const free = config.free && { day: 0.05, address: 0.5, everyone: 20, secrets: 5, gift: 100, ...config.free }
+  /** Every version answered: credits' and today's free AI's. */
+  const versions = [...new Set([...config.models, ...(free?.models ?? [])])]
   const stripeAPI = config.stripe?.api ?? 'https://api.stripe.com/v1'
-  const upstream = { authorization: `Bearer ${config.openrouter.key}`, 'content-type': 'application/json', 'http-referer': config.origins[0] ?? '', 'x-title': 'Jean' }
-  const europe = config.europe && { ...config.europe, api: config.europe.api.replace(/\/+$/, '') }
-  /** What each address asked of the plans this hour, and sent this minute. @type {Map<string, { from: number, asks: number }>[]} */
+  const trimmed = (/** @type {Place | undefined} */ place) => place && { ...place, api: place.api.replace(/\/+$/, '') }
+  /** Where Vertex answers: the world, at /v1, and Europe alone, at /eu/v1, where offered. */
+  const places = { world: /** @type {Place} */ (trimmed(config.google.world)), europe: trimmed(config.google.europe) }
+  /** What each address asked of the actions for credits this hour, and sent this minute. @type {Map<string, { from: number, asks: number }>[]} */
   const [hourly, minutely] = [new Map(), new Map()]
   /** Requests under way, by secret. @type {Map<string, number>} */
   const going = new Map()
   /** Today's free AI, in memory alone: what each secret, each address and everyone used, and the secrets each address brought. */
   let today = { day: '', secrets: new Map(), places: new Map(), brought: new Map(), everyone: 0 }
   const day = () => (today.day === dayOf(now()) ? today : (today = { day: dayOf(now()), secrets: new Map(), places: new Map(), brought: new Map(), everyone: 0 }))
-  /** OpenRouter's catalogue, kept an hour. @type {{ at: number, models: any[] }} */
-  let listing = { at: -Infinity, models: [] }
 
   // One change at a time, each saved before the next: a payment and a claim may come at once.
   let queue = Promise.resolve()
@@ -196,7 +214,7 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     queue = done.then(save, () => {}).catch((error) => console.error('The state was not saved:', error))
     return done
   }
-  // What plans used is saved within ten seconds, not at each request.
+  // What credits were spent is saved within ten seconds, not at each request.
   /** @type {ReturnType<typeof setTimeout> | null} */
   let soon = null
   const flush = async () => {
@@ -215,20 +233,21 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     return ++mine.asks > most
   }
 
-  /** @param {string} path @param {Record<string, any>} params */
+  /** Stripe's API: a POST of its parameters, or a GET without. @param {string} path @param {Record<string, any>} [params] */
   const stripe = async (path, params) => {
-    const response = await fetch(`${stripeAPI}/${path}`, { method: 'POST', headers: { authorization: `Bearer ${config.stripe?.key}`, 'content-type': 'application/x-www-form-urlencoded' }, body: formOf(params) })
+    const authorization = `Bearer ${config.stripe?.key}`
+    const response = await fetch(`${stripeAPI}/${path}`, params ? { method: 'POST', headers: { authorization, 'content-type': 'application/x-www-form-urlencoded' }, body: formOf(params) } : { headers: { authorization } })
     if (!response.ok) throw new Error(`Stripe answered ${response.status} to ${path}: ${await response.text()}`)
     return response.json()
   }
-  const live = (/** @type {Account | undefined} */ account) => LIVE.has(account?.status ?? '')
-  /** The member's month as it is now: what it used and bought, from nothing at a new month. @param {Member} member */
-  const monthly = (member) => {
-    if (member.month !== monthOf(now())) Object.assign(member, { month: monthOf(now()), extra: 0, used: 0 })
-    return { used: member.used ?? 0, limit: allowance * (1 + (member.extra ?? 0)) }
-  }
+  /** An account's credits as they are now: none past the year they last. @param {Account} account */
+  const left = (account) => (account.until && now() > account.until ? Math.min(0, account.credits) : account.credits)
+  /** The welcome credits a secret has left: all of them before it spends any. @param {string} hash */
+  const welcome = (hash) => (free ? state.gifts[hash]?.left ?? free.gift : 0)
+  /** The credits a secret may spend: its welcome ones and its account's. @param {Who} who */
+  const credits = (who) => Math.max(0, welcome(who.hash)) + Math.max(0, who.account ? left(who.account) : 0)
 
-  /** The account and member a token is, if any. @param {string} token */
+  /** Who a token is: its secret's hash, and the account it spends the credits of, if any, and where among its members. @param {string} token @returns {Promise<Who>} */
   const find = async (token) => {
     const hash = await hashOf(token)
     for (const account of Object.values(state.accounts)) {
@@ -237,95 +256,82 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     }
     return { hash }
   }
-  /** Who a secret is to the brain: a plan's member, live and seated, or free. @param {string} token */
-  const whoIs = async (token) => {
-    const found = await find(token)
-    return found.member && live(found.account) && found.at < (found.account?.seats ?? 0) ? { hash: found.hash, member: found.member } : { hash: found.hash }
+
+  /**
+   * What pays for a request for this version, or why nothing does: today's free AI first, for its versions, then the
+   * welcome credits, then the account's. A secret new here today counts against what its address may bring.
+   * @param {Who} who @param {string} place @param {string} model @returns {'day' | 'gift' | 'account' | Response}
+   */
+  function payer(who, place, model) {
+    const sums = day(), known = sums.secrets.has(who.hash)
+    const room = Boolean(free) && (known || (sums.brought.get(place) ?? 0) < (free?.secrets ?? 0))
+    const busy = Boolean(free) && sums.everyone >= (free?.everyone ?? 0)
+    if (free && room && !busy) {
+      if (!known) {
+        sums.brought.set(place, (sums.brought.get(place) ?? 0) + 1)
+        sums.secrets.set(who.hash, 0)
+      }
+      if (free.models.includes(model) && sums.secrets.get(who.hash) < free.day && (sums.places.get(place) ?? 0) < free.address) return 'day'
+      // Its welcome credits, given the first time its day is used.
+      if (welcome(who.hash) > 0) {
+        state.gifts[who.hash] ??= { left: free.gift, seen: now() }
+        return 'gift'
+      }
+    }
+    if (who.account && left(who.account) > 0) return 'account'
+    if (free && !room) return refused(402, 'day: today’s free AI from this address is used up.')
+    if (busy) return refused(402, 'busy: today’s free AI is used up, for everyone.')
+    return free?.models.includes(model) ? refused(402, 'day: today’s free AI is used up.') : refused(402, 'credits: no credits are left.')
   }
 
-  /** What a request cost, counted against the plan's month or today's free AI. @param {{ hash: string, member?: Member }} who @param {string} place @param {number} cost */
-  function charge(who, place, cost) {
+  /** What a request cost, counted where it was paid from: today's free AI, the welcome credits or the account's. @param {Who} who @param {string} place @param {'day' | 'gift' | 'account'} pays @param {number} cost */
+  function charge(who, place, pays, cost) {
     if (!(cost >= 0)) return
-    if (who.member) {
-      monthly(who.member)
-      who.member.used = (who.member.used ?? 0) + cost
+    if (pays === 'account' && who.account) {
+      who.account.credits -= cost / credit
+      if (who.member) who.member.used = (who.member.used ?? 0) + cost / credit
       return later()
     }
     const sums = day()
+    sums.everyone += cost
+    const gift = state.gifts[who.hash]
+    if (pays === 'gift' && gift) return (Object.assign(gift, { left: gift.left - cost / credit, seen: now() }), later())
     sums.secrets.set(who.hash, (sums.secrets.get(who.hash) ?? 0) + cost)
     sums.places.set(place, (sums.places.get(place) ?? 0) + cost)
-    sums.everyone += cost
-  }
-  /** What OpenRouter says a request cost, asked again a few times while it writes it down; else `unknown`. @param {string | undefined} id */
-  async function costOf(id) {
-    for (const ms of id ? [2_000, 5_000, 15_000] : []) {
-      await wait(ms)
-      const response = await fetch(`${router}/generation?id=${encodeURIComponent(String(id))}`, { headers: upstream }).catch(() => null)
-      const cost = response?.ok ? (await response.json().catch(() => null))?.data?.total_cost : undefined
-      if (typeof cost === 'number') return cost
-    }
-    return config.unknown ?? 0.02
   }
 
-  /** Why this secret may not ask now, or nothing. @param {{ hash: string, member?: Member }} who @param {string} place */
-  function capped(who, place) {
-    if (who.member) {
-      const { used, limit } = monthly(who.member)
-      return used >= limit ? refused(402, 'month: this month’s AI is used up.') : null
-    }
-    if (!free) return refused(402, 'plan: there is no free AI here; a plan is needed.')
-    const sums = day()
-    if (!sums.secrets.has(who.hash)) {
-      if ((sums.brought.get(place) ?? 0) >= free.secrets) return refused(402, 'day: today’s free AI from this address is used up.')
-      sums.brought.set(place, (sums.brought.get(place) ?? 0) + 1)
-      sums.secrets.set(who.hash, 0)
-    }
-    if (sums.everyone >= free.everyone) return refused(402, 'busy: today’s free AI is used up, for everyone.')
-    return sums.secrets.get(who.hash) >= free.day || (sums.places.get(place) ?? 0) >= free.address ? refused(402, 'day: today’s free AI is used up.') : null
-  }
-
-  /** The versions a secret may use. @param {{ member?: Member }} who */
-  const allowed = (who) => (who.member ? config.models : free?.models ?? [])
-
-  /** OpenRouter's catalogue, read once an hour. */
-  async function catalogue() {
-    if (now() - listing.at > HOUR) {
-      const response = await fetch(`${router}/models`, { headers: upstream }).catch(() => null)
-      const read = response?.ok ? (await response.json().catch(() => null))?.data : null
-      if (Array.isArray(read)) listing = { at: now(), models: read }
-    }
-    return listing.models
-  }
+  /** The versions a secret may use: credits' too while it has some. @param {Who} who */
+  const allowed = (who) => (credits(who) > 0 ? versions : free?.models ?? [])
 
   /**
-   * What every request to the brain goes through: at most a few at once for a secret, under its cap, a body of JSON asking
-   * for a version offered to it; then, once, whichever way it ends, what it cost counted and its place freed.
-   * @param {Request} request @param {string} token @param {string} place @param {(who: { member?: Member }) => string[]} offer
-   * @returns {Promise<Response | { asked: Record<string, any>, settle: (cost?: number, id?: string) => void }>}
+   * What every request to the brain goes through: at most a few at once for a secret, a body of JSON asking for a version
+   * answered there, something to pay for it; then, once, whichever way it ends, what it cost counted and its place freed.
+   * @param {Request} request @param {string} token @param {string} place @param {string[]} answered the versions answered there, in this shape
+   * @param {string} where what a version answered elsewhere isn't answered as
+   * @returns {Promise<Response | { asked: Record<string, any>, settle: (cost: number) => void }>}
    */
-  async function admit(request, token, place, offer) {
-    const who = await whoIs(token)
+  async function admit(request, token, place, answered, where) {
+    const who = await find(token)
     if ((going.get(who.hash) ?? 0) >= AT_ONCE) return refused(429, 'Too many requests at once.', { 'retry-after': '5' })
-    const stop = capped(who, place)
-    if (stop) return stop
     const body = await bodyOf(request, LIMIT)
     if (body === null) return refused(413, 'The request is too long.')
     /** @type {Record<string, any>} */
     let asked
     try { asked = JSON.parse(body) } catch { return refused(400, 'The request isn’t JSON.') }
     const model = asked?.model
-    if (!offer(who).includes(model)) return refused(400, `${String(model)} ${!allowed(who).includes(model) ? 'isn’t included' : 'isn’t answered from Europe'}.`)
+    if (!answered.includes(model)) return refused(400, `${String(model)} ${!versions.includes(model) ? 'isn’t included' : `isn’t answered ${where}`}.`)
+    const pays = payer(who, place, model)
+    if (pays instanceof Response) return pays
     going.set(who.hash, (going.get(who.hash) ?? 0) + 1)
     let done = false
     return {
       asked,
-      settle(cost, id) {
+      settle(cost) {
         if (done) return
         done = true
         going.set(who.hash, (going.get(who.hash) ?? 1) - 1)
         if (!going.get(who.hash)) going.delete(who.hash)
-        if (typeof cost === 'number') return charge(who, place, cost)
-        costOf(id).then((found) => charge(who, place, found), () => {})
+        charge(who, place, pays, cost)
       },
     }
   }
@@ -378,43 +384,13 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     }), { headers: { 'content-type': 'text/event-stream' } })
   }
 
-  /** A request to the brain, passed to OpenRouter and counted. @param {Request} request @param {string} token @param {string} place */
-  async function infer(request, token, place) {
-    if (request.method === 'GET') {
-      const listed = await catalogue()
-      return Response.json({ data: allowed(await whoIs(token)).map((id) => listed.find((model) => model.id === id) ?? { id, name: id }) })
-    }
-    const admitted = await admit(request, token, place, allowed)
-    if (admitted instanceof Response) return admitted
-    const { asked, settle } = admitted
-    const sent = Object.fromEntries(FIELDS.filter((name) => asked[name] !== undefined).map((name) => [name, asked[name]]))
-    // OpenRouter's own tools, a web search's among them, run outside zero data retention: only the request's functions go.
-    if (Array.isArray(sent.tools)) sent.tools = sent.tools.filter((tool) => tool?.type === 'function')
-    if (!sent.tools?.length) delete sent.tools
-    Object.assign(sent, { max_tokens: Math.min(Number(asked.max_tokens) || longest, longest), provider: { zdr: true, data_collection: 'deny' }, usage: { include: true },
-      ...(sent.stream && { stream_options: { include_usage: true } }) })
-    const answer = await fetch(`${router}/chat/completions`, { method: 'POST', headers: upstream, body: JSON.stringify(sent), signal: request.signal }).catch(() => null)
-    if (!answer?.ok || !answer.body) return (settle(0), failed(answer, 'OpenRouter'))
-    if (!sent.stream) {
-      const json = await answer.json().catch(() => null)
-      settle(json?.usage?.cost, json?.id)
-      return Response.json(json)
-    }
-    // Its last chunk says what it cost; its id asks OpenRouter otherwise.
-    let id = /** @type {string | undefined} */ (undefined), cost = /** @type {number | undefined} */ (undefined)
-    return relay(answer.body, (chunk) => {
-      id ??= chunk.id
-      if (typeof chunk.usage?.cost === 'number') cost = chunk.usage.cost
-    }, () => settle(cost, id))
-  }
-
   /** Google's access token for the service account, asked for again a minute before its hour ends. @type {{ token: string, until: number, asking: Promise<string> | null }} */
   let access = { token: '', until: 0, asking: null }
   function googleToken() {
     if (access.token && now() < access.until) return Promise.resolve(access.token)
     return (access.asking ??= (async () => {
       try {
-        const { client_email: email, private_key: pem, private_key_id: kid, token_uri: uri } = europe?.account ?? {}
+        const { client_email: email, private_key: pem, private_key_id: kid, token_uri: uri } = config.google.account
         const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0))
         const signer = await crypto.subtle.importKey('pkcs8', der, SIGNING, false, ['sign'])
         const iat = Math.floor(now() / 1000), text = (/** @type {unknown} */ part) => new TextEncoder().encode(JSON.stringify(part))
@@ -432,76 +408,90 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
   }
 
   /**
-   * A request from Europe alone, passed to Vertex AI's European multi-region and counted at its prices there: Gemini in
-   * OpenAI's chat completions, through Vertex's OpenAI-compatible address, or Claude in Anthropic's Messages (`claude`).
-   * @param {Request} request @param {string} token @param {string} place @param {boolean} claude
+   * A request passed to Vertex AI, from the world or from Europe alone, and counted at its prices there: Gemini in OpenAI's
+   * chat completions, through Vertex's OpenAI-compatible address, or Claude in Anthropic's Messages (`claude`).
+   * @param {Request} request @param {string} token @param {string} place @param {Place} where @param {boolean} claude
    */
-  async function fromEurope(request, token, place, claude) {
-    const models = europe?.models ?? {}
-    const offer = (/** @type {{ member?: Member }} */ who) => allowed(who).filter((id) => Object.hasOwn(models, id))
+  async function vertex(request, token, place, where, claude) {
+    const { api, models } = where
+    const here = (/** @type {string[]} */ ids) => ids.filter((id) => Object.hasOwn(models, id))
     // Listed in both shapes at once, each with the most a request may read: Jean sums up a conversation before it.
     if (request.method === 'GET') {
-      return Response.json({ data: offer(await whoIs(token)).map((id) => ({ type: 'model', id, name: id, display_name: id, ...(models[id].window && { context_length: models[id].window, max_input_tokens: models[id].window }) })) })
+      return Response.json({ data: here(allowed(await find(token))).map((id) => ({ type: 'model', id, name: id, display_name: id, ...(models[id].window && { context_length: models[id].window, max_input_tokens: models[id].window }) })) })
     }
-    const admitted = await admit(request, token, place, offer)
+    // Asked for in its own shape: Claude as Anthropic names it (claude-…), Gemini as Vertex's OpenAI-compatible address does (google/…).
+    const admitted = await admit(request, token, place, here(versions).filter((id) => !id.includes('/') === claude), where === places.europe ? 'from Europe' : 'here')
     if (admitted instanceof Response) return admitted
     const { asked, settle } = admitted
     const sent = claude ? forClaude(asked, longest) : forGemini(asked, longest)
     const bearer = await googleToken().catch((/** @type {Error} */ error) => (console.error(`Google refused the gateway's service account: ${error.message}`), null))
     if (!bearer) return (settle(0), refused(503, 'The brain is unavailable for a moment.', { 'retry-after': '60' }))
-    const at = claude ? `${europe?.api}/publishers/anthropic/models/${encodeURIComponent(asked.model)}:${sent.stream ? 'streamRawPredict' : 'rawPredict'}` : `${europe?.api}/endpoints/openapi/chat/completions`
-    const answer = await fetch(at, { method: 'POST', headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' }, body: JSON.stringify(sent), signal: request.signal }).catch(() => null)
+    const to = claude ? `${api}/publishers/anthropic/models/${encodeURIComponent(asked.model)}:${sent.stream ? 'streamRawPredict' : 'rawPredict'}` : `${api}/endpoints/openapi/chat/completions`
+    const answer = await fetch(to, { method: 'POST', headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' }, body: JSON.stringify(sent), signal: request.signal }).catch(() => null)
     // Claude's own refusals come in Anthropic's shape, Google's around it in its own; of Gemini's, the request's own are 400 and 413.
     const theirs = claude ? (/** @type {string} */ text) => { try { return JSON.parse(text)?.type === 'error' } catch { return false } } : (/** @type {string} */ _, /** @type {number} */ status) => status === 400 || status === 413
     if (!answer?.ok || !answer.body) return (settle(0), failed(answer, 'Vertex AI', theirs))
-    // What it used, at Vertex's prices there: Claude's as its first and last events say it, Gemini's as its last chunk does, its thinking apart.
+    // What it used, at Vertex's prices there: Claude's as its first and last events say it, Gemini's as its last chunk does,
+    // its thinking apart; an answer that ended before saying so, a reader leaving early among them, at a guess.
     const used = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 }
-    const take = (/** @type {any} */ usage) => {
+    let told = false
+    /** @param {any} usage @param {boolean} last whether it is what the answer used in all */
+    const take = (usage, last) => {
       if (claude) for (const name of /** @type {(keyof typeof used)[]} */ (Object.keys(used))) { if (typeof usage?.[name] === 'number') used[name] = usage[name] }
       else if (typeof usage?.prompt_tokens === 'number') {
         const cached = Number(usage.prompt_tokens_details?.cached_tokens) || 0
         Object.assign(used, { input_tokens: usage.prompt_tokens - cached, cache_read_input_tokens: cached, output_tokens: (Number(usage.completion_tokens) || 0) + (Number(usage.completion_tokens_details?.reasoning_tokens) || 0) })
       }
+      told ||= last && Boolean(usage)
     }
+    const cost = () => (told ? priceOf(models[asked.model], used) : config.unknown ?? 0.02)
     if (!sent.stream) {
       const json = await answer.json().catch(() => null)
-      take(json?.usage)
-      settle(priceOf(models[asked.model], used))
+      take(json?.usage, true)
+      settle(cost())
       return Response.json(json)
     }
-    return relay(answer.body, (data) => take(claude ? data.message?.usage ?? data.usage : data.usage), () => settle(priceOf(models[asked.model], used)))
+    // Claude says what it read as it starts and what it wrote as it ends; Gemini, all of it in its last chunk.
+    return relay(answer.body, (data) => (claude ? take(data.message?.usage ?? data.usage, data.type === 'message_delta') : take(data.usage, true)), () => settle(cost()))
   }
+
+  /** An address Jean is at, with a parameter of its own added. @param {string} back @param {string} param */
+  const backWith = (back, param) => back + (back.includes('?') ? '&' : '?') + param
 
   /** @type {Record<string, (asked: Record<string, string>) => Promise<Response>>} */
   const actions = {
-    async checkout({ token, back, kind }) {
+    async checkout({ token, back }) {
       const found = await find(token)
-      if (kind === 'month') {
-        if (!found.account || !live(found.account)) return Response.json({ state: 'ended' }, { status: 409 })
-        const session = await stripe('checkout/sessions', { mode: 'payment', line_items: [{ price: config.stripe?.month, quantity: 1 }], success_url: back, cancel_url: back,
-          metadata: { kind: 'month', account: found.account.id, member: found.hash }, locale: 'auto' })
-        return Response.json({ url: session.url })
-      }
-      if (found.account && (found.at || live(found.account))) return Response.json({ state: 'held' }, { status: 409 })
+      // A team's credits are bought by whoever bought them first.
+      if (found.account && found.at) return Response.json({ state: 'member' }, { status: 409 })
       const id = found.account?.id ?? random()
-      const account = state.accounts[id] ??= { id, created: now(), members: [{ hash: found.hash }], seats: 1 }
-      const session = await stripe('checkout/sessions', { mode: 'subscription', line_items: [{ price: config.stripe?.price, quantity: 1, adjustable_quantity: { enabled: true, minimum: 1, maximum: 249 } }],
-        subscription_data: { trial_period_days: 14, metadata: { account: account.id } }, client_reference_id: account.id, success_url: `${back}${back.includes('?') ? '&' : '?'}included`, cancel_url: back, locale: 'auto', ...config.stripe?.session })
+      const account = state.accounts[id] ??= { id, created: now(), credits: 0, members: [{ hash: found.hash }] }
+      // The invoice carries the address that moves the credits to another device, its code's hash kept once paid.
+      const code = config.stripe?.footer ? base64url() : ''
+      const footer = code && config.stripe?.footer?.replace('{link}', () => backWith(back, `recover=${code}`))
+      const session = await stripe('checkout/sessions', { mode: 'payment', line_items: [{ price: config.stripe?.price, quantity: UNITS.start, adjustable_quantity: { enabled: true, minimum: UNITS.least, maximum: UNITS.most } }],
+        ...(account.customer ? { customer: account.customer } : { customer_creation: 'always' }), invoice_creation: { enabled: true, invoice_data: { metadata: { account: id }, ...(footer && { footer }) } },
+        client_reference_id: id, metadata: { account: id }, success_url: backWith(back, 'included'), cancel_url: back, locale: 'auto', ...config.stripe?.session })
+      account.pending = { session: session.id, ...(code && { recover: await hashOf(code) }) }
       return Response.json({ url: session.url })
     },
 
     async claim({ token }) {
-      const { account, member, at } = await find(token)
-      if (!account || !member) return Response.json({ state: 'unknown' }, { status: 404 })
-      if (!account.status) return Response.json({ state: 'waiting' }, { status: 202 })
-      if (!live(account)) return Response.json({ state: 'ended' })
-      if (at >= account.seats) return Response.json({ state: 'full' })
-      return Response.json({ state: 'live', owner: at === 0, seats: account.seats })
+      const { account, at } = await find(token)
+      if (!account) return Response.json({ state: 'unknown' }, { status: 404 })
+      // Whoever bought waits for Stripe's word that the payment came; whoever joined has the team's credits at once.
+      if (!at && account.pending) return Response.json({ state: 'waiting' }, { status: 202 })
+      return account.paid?.length ? Response.json({ state: 'live', owner: !at }) : Response.json({ state: 'unknown' }, { status: 404 })
+    },
+
+    async balance({ token }) {
+      const who = await find(token)
+      return Response.json({ credits: Math.floor(credits(who)), ...(who.account?.paid?.length && { owner: !who.at }) })
     },
 
     async invite({ token }) {
       const { account, at } = await find(token)
-      if (!account || at || !live(account)) return Response.json({ state: 'refused' }, { status: 403 })
+      if (!account?.paid?.length || at) return Response.json({ state: 'refused' }, { status: 403 })
       const invite = base64url()
       account.invite = await hashOf(invite)
       return Response.json({ invite })
@@ -512,11 +502,24 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
       const hash = await hashOf(invite)
       const account = Object.values(state.accounts).find((one) => one.invite === hash)
       const found = await find(token)
-      if (!account || !live(account)) return Response.json({ state: 'unknown' }, { status: 404 })
+      if (!account) return Response.json({ state: 'unknown' }, { status: 404 })
       if (found.account) return found.account === account ? Response.json({ state: 'joined' }) : Response.json({ state: 'held' }, { status: 409 })
-      if (account.members.length >= account.seats) return Response.json({ state: 'full' })
+      if (account.members.length >= TEAM) return Response.json({ state: 'full' })
       account.members.push({ hash: found.hash })
       return Response.json({ state: 'joined' })
+    },
+
+    async recover({ code, token }) {
+      if (!TOKEN.test(code ?? '')) return Response.json({ state: 'unknown' }, { status: 404 })
+      const hash = await hashOf(code)
+      const account = Object.values(state.accounts).find((one) => one.recover?.includes(hash))
+      const found = await find(token)
+      if (!account) return Response.json({ state: 'unknown' }, { status: 404 })
+      if (found.account && found.account !== account) return Response.json({ state: 'held' }, { status: 409 })
+      // Whoever bought is this secret now: the lost device's no longer spends the credits.
+      const [first, ...rest] = account.members
+      account.members = [{ ...first, hash: found.hash }, ...rest.filter((member) => member.hash !== found.hash)]
+      return Response.json({ state: 'recovered' })
     },
 
     async portal({ token, back }) {
@@ -526,28 +529,35 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     },
   }
 
-  /** One of Stripe's events, signed. @param {any} event */
+  /**
+   * One of Stripe's events, signed: a checkout paid, by card at once or by a slower means later, adds its credits, once,
+   * to what is left, and they last a year from then.
+   * @param {any} event
+   */
   async function hear(event) {
     const object = event.data?.object ?? {}
-    if (event.type === 'checkout.session.completed' && object.metadata?.kind === 'month' && object.payment_status === 'paid') {
-      const member = state.accounts[object.metadata.account]?.members.find((one) => one.hash === object.metadata.member)
-      if (member) {
-        monthly(member)
-        member.extra = (member.extra ?? 0) + 1
-      }
-    } else if (/^customer\.subscription\.(created|updated|deleted)$/.test(event.type)) {
-      const account = state.accounts[object.metadata?.account]
-      if (account) Object.assign(account, { status: event.type.endsWith('deleted') ? 'canceled' : object.status, seats: object.items?.data?.[0]?.quantity ?? 1, subscription: object.id, customer: object.customer })
+    if (!/^checkout\.session\.(completed|async_payment_succeeded)$/.test(event.type) || object.payment_status !== 'paid') return
+    const account = state.accounts[object.metadata?.account]
+    if (!account || account.paid?.includes(object.id)) return
+    // The units bought, as Stripe's page left them, which may have changed them.
+    const items = await stripe(`checkout/sessions/${encodeURIComponent(object.id)}/line_items`)
+    const units = (items?.data ?? []).reduce((/** @type {number} */ sum, /** @type {any} */ item) => sum + (Number(item.quantity) || 0), 0)
+    Object.assign(account, { credits: left(account) + units * UNIT, until: now() + YEAR, paid: [...(account.paid ?? []), object.id], ...(object.customer && { customer: object.customer }) })
+    const { pending } = account
+    if (pending && pending.session === object.id) {
+      if (pending.recover) account.recover = [...(account.recover ?? []), pending.recover]
+      delete account.pending
     }
   }
 
-  /** Checkouts never paid go after a month; what members used and bought in months past goes too. */
+  /** Checkouts never paid go after a month, and welcome credits unspent for a month; credits past their year end. */
   async function sweep() {
     await serial(async () => {
       for (const [id, account] of Object.entries(state.accounts)) {
-        if (!account.status && now() - account.created > MONTH) delete state.accounts[id]
-        for (const member of account.members) if (member.month && member.month !== monthOf(now())) for (const name of /** @type {const} */ (['month', 'extra', 'used'])) delete member[name]
+        if (!account.paid?.length && now() - account.created > MONTH) delete state.accounts[id]
+        else account.credits = left(account)
       }
+      for (const [hash, gift] of Object.entries(state.gifts)) if (now() - gift.seen > MONTH) delete state.gifts[hash]
       return new Response(null)
     })
   }
@@ -566,22 +576,24 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     if (origin && !cors['access-control-allow-origin'] && action !== 'webhook') return answer(new Response(null, { status: 403 }))
     const place = placeOf(client.address)
 
-    // The world in OpenAI's chat completions; Europe in them too, or in Anthropic's Messages for Claude; the secret as either sends it.
+    // The world and Europe alike, in OpenAI's chat completions or in Anthropic's Messages for Claude; the secret as either sends it.
     const brain = /(\/eu)?\/v1\/(models|chat\/completions|messages)$/.exec(path)
-    if (brain && (request.method === 'GET') === (brain[2] === 'models') && (brain[2] !== 'messages' || Boolean(brain[1]))) {
+    if (brain && (request.method === 'GET') === (brain[2] === 'models')) {
       const token = /^Bearer ([\w-]{43})$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? /^[\w-]{43}$/.exec(request.headers.get('x-api-key') ?? '')?.[0]
       if (!token) return answer(refused(401, 'A key of 43 letters is needed.'))
       if (over(minutely, place, 60_000, PER_MINUTE)) return answer(refused(429, 'Too many requests from this address.', { 'retry-after': '30' }))
-      if (brain[1] && !europe) return answer(refused(404, 'europe: answers from Europe alone aren’t offered here.'))
-      return answer(await (brain[1] ? fromEurope(request, token, place, brain[2] === 'messages') : infer(request, token, place)))
+      const where = brain[1] ? places.europe : places.world
+      if (!where) return answer(refused(404, 'europe: answers from Europe alone aren’t offered here.'))
+      return answer(await vertex(request, token, place, where, brain[2] === 'messages'))
     }
-    if (request.method === 'GET' || request.method === 'HEAD') return answer(Response.json({ format: 1, free: Boolean(free), plans: Boolean(config.stripe), europe: Boolean(europe) }))
-    if (request.method !== 'POST' || !config.stripe) return answer(new Response(null, { status: request.method === 'POST' ? 404 : 405 }))
+    if (request.method === 'GET' || request.method === 'HEAD') return answer(Response.json({ format: 1, free: Boolean(free), credits: Boolean(config.stripe), europe: Boolean(places.europe) }))
+    // What is left to spend is told without Stripe too: welcome credits.
+    if (request.method !== 'POST' || (!config.stripe && action !== 'balance')) return answer(new Response(null, { status: request.method === 'POST' ? 404 : 405 }))
     const body = await bodyOf(request, 100_000)
     if (body === null) return answer(new Response(null, { status: 413 }))
 
     if (action === 'webhook') {
-      if (!(await signed(body, request.headers.get('stripe-signature') ?? '', config.stripe.webhook, now()))) return answer(new Response(null, { status: 400 }))
+      if (!(await signed(body, request.headers.get('stripe-signature') ?? '', config.stripe?.webhook ?? '', now()))) return answer(new Response(null, { status: 400 }))
       return answer(await serial(async () => (await hear(JSON.parse(body)), new Response(null))))
     }
     if (over(hourly, place, HOUR, ASKS)) return answer(Response.json({ state: 'again' }, { status: 429 }))

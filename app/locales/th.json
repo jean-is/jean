@@ -126,7 +126,7 @@
   "brain.connected": "เชื่อมต่อสมองแล้ว",
   "brain.manage": "ตรวจสอบสมอง",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "รวม AI",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

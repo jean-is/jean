@@ -357,7 +357,7 @@ const theirs = (brain) => !!app.policy.brains?.some((/** @type {BrainConfig} */ 
 const head = (title, line = nothing, back = '') => html`<button class="back button subtle" @click=${() => go(back)}>${icons.back} ${t(back ? 'brain.add' : 'settings.brains')}</button>
   <header class="brain-head"><div><h2 tabindex="-1">${title}</h2>${line === nothing ? nothing : html`<p class="lede">${line}</p>`}</div></header>`
 
-/** A brain's icon, name and where it runs: this device, this computer, or the cloud, a service's with its logo, AI included's without OpenRouter's. @param {BrainConfig} brain */
+/** A brain's icon, name and where it runs: this device, this computer, or the cloud, a service's with its logo, Jean Cloud's without OpenRouter's. @param {BrainConfig} brain */
 function describe(brain) {
   if (brain.api === 'device') return { icon: icons['brain-device'], name: t('provider.device'), where: t('brain.device.private') }
   const name = brain.provider === 'custom' ? new URL(brain.baseURL).host : serviceName(brain)

@@ -61,7 +61,7 @@ const included = () => serviceURL('inference', app.settings.value, app.policy)
 
 function start() {
   const device = fit(), gateway = included()
-  const price = new Intl.NumberFormat(intlLocales(), { style: 'currency', currency: INCLUDED.currency, maximumFractionDigits: 0 }).format(INCLUDED.month)
+  const price = new Intl.NumberFormat(intlLocales(), { style: 'currency', currency: INCLUDED.currency, maximumFractionDigits: 0 }).format(INCLUDED.least)
   return html`${head(t('first.title'))}<p class="lede">${t('first.text', { name: BRAND.name })}</p>
     <button class=${`button primary first-free${gateway ? ' first-included' : ''}`} @click=${() => { if (also.value) sessionStorage.setItem('app.private', '1'); return gateway ? import('../included/included.js').then((module) => module.begin()) : signUp() }}>
       ${t('first.free')} ${gateway ? nothing : icons.external}</button>

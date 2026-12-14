@@ -46,6 +46,7 @@ The UI never says "agent", "model", "MCP" or "token".
 |---|---|
 | What Jean is as a whole, where tasks, creations and projects meet: said in the pitch, on the site and in the guide | Atelier, in each language where it isn't the everyday word its own word for a craftsperson's workshop (мастерская, ورشة, 工坊, taller); never a screen, a tab or a mode; never "workspace", "studio", "forge" or "canvas" (D765) |
 | Model / provider | Jean's brain |
+| Jean's own inference gateway, a brain for whoever has no key (D784) | Jean Cloud: the brand's name and Cloud, the same in every language; never "AI included", a plan or a subscription |
 | Capability (a module unlocked by discovery) | What Jean can do; skills are one of them |
 | Skill (`SKILL.md`) | Skill (D115) |
 | Conversation | Task: New task, Tasks (D165) |

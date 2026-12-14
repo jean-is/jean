@@ -126,7 +126,7 @@
   "brain.connected": "ဦးနှောက် ချိတ်ပြီး",
   "brain.manage": "ဦးနှောက်ကို စစ်",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI ပါဝင်",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* The pricing page, over site.css: the promise beside its three prices, what each AI costs as a table that a narrow
-   window stacks, AI included's price beside what it holds, an organisation's two prices with what the price comes to per person beside a price per seat, and
+   window stacks, Jean Cloud's price beside what it holds, an organisation's two prices with what the price comes to per person beside a price per seat, and
    what is not for sale.
    Logical properties only; classes start with pricing-. */
 
@@ -34,7 +34,7 @@
 /* Over its cell's own weight: the display face is bold at any, but a language it has no letters for falls back to the system's */
 .pricing-ways .pricing-pay { font: 700 1.5rem/1.15 var(--display); }
 
-/* AI included: its price, a year's and its button or a word that it opens soon, beside what it holds */
+/* Jean Cloud: its price, a year's and its button or a word that it opens soon, beside what it holds */
 .pricing-plus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.25rem 2.5rem; align-items: start; padding: 1.75rem; border: 1px solid var(--line-strong); border-radius: var(--site-pane); background: var(--room); }
 .pricing-plus-price { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
 .pricing-plus-price .pricing-figure { margin-block-start: 0; }

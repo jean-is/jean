@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // jean.is's pricing page, the price's one address (D428 · D464 · D784): its one button opens Jean, its three prices
-// lead to their parts, AI included's card says it opens soon until it can be bought, its figures are the page for IT's and the public sector's numbers in each language's own, and it says
+// lead to their parts, Jean Cloud's card says it opens soon until it can be bought, its figures are the page for IT's and the public sector's numbers in each language's own, and it says
 // the homepage's four ways and the page for IT's price cards in their words. Under what the price comes to per person
 // stands a price per seat, SEAT's list price for a year, never a figure its words hold, with its maker's page and the
 // day it was read there; and whoever hosts Jean for an organisation is shown the way to a key beside the one button
@@ -48,7 +48,7 @@ test('its top has one button, Open Jean, and its three prices lead to their part
     assert.equal(top.match(/class="button/g)?.length, 1, `${lang}: one button at the top`)
     assert.match(top, /<a class="button primary" href="(\.\/|\.\.\/fr|\.\.\/ko)">/, `${lang}: it opens Jean`)
     assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-you">[\\s\\S]*${money.format(0)}<svg class="felt-circle"`), `${lang}: a person’s price, circled`)
-    assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-plus">[\\s\\S]*<b>${money.format(PLUS.month)}</b>`), `${lang}: AI included’s`)
+    assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-plus">[\\s\\S]*<b>${money.format(PLUS.hundred)}</b>`), `${lang}: Jean Cloud’s`)
     assert.match(top, new RegExp(`<a class="pricing-tag" href="#pricing-orgs">[\\s\\S]*<b>${money.format(PRICE)}</b>`), `${lang}: an organisation’s`)
     for (const id of ['pricing-you', 'pricing-plus', 'pricing-orgs']) assert.match(html, new RegExp(`<section id="${id}" class="site-act`), `${lang}: ${id}`)
   }
@@ -114,23 +114,26 @@ test('whoever hosts it for an organisation is shown the way to a key beside the 
   }
 })
 
-test('AI included says its price a month and a year from PLUS, in each language’s own numbers, and the title says it whole', async () => {
+test('Jean Cloud says a hundred credits’ price, the least bought and what a hundred buy from PLUS, in each language’s own numbers, and the title says the heading whole', async () => {
   const files = await site()
   for (const [lang, address] of Object.entries(page.addresses)) {
     const html = files[`${address}.html`]
     const money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+    const dollars = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
     const part = html.slice(html.indexOf('<section id="pricing-plus"'), html.indexOf('<section id="pricing-orgs"'))
-    assert.ok(part.includes(`<b>${xml(money.format(PLUS.month))}</b>`) && part.includes(xml(money.format(PLUS.year))), `${lang}: a month and a year`)
+    assert.ok(part.includes(`<b>${xml(money.format(PLUS.hundred))}</b>`) && part.includes(xml(money.format(PLUS.least))), `${lang}: a hundred credits and the least`)
+    assert.ok(html.includes(xml(dollars.format(PLUS.value))), `${lang}: what a hundred buy, among the questions`)
     assert.ok(!/\{\w+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), `${lang}: every figure filled`)
-    assert.match(html, new RegExp(`<title>[^<]*${xml(money.format(PLUS.month))}[^<]*</title>`), `${lang}: in the title`)
+    const h1 = (await words('pricing', lang)).h1
+    assert.match(html, new RegExp(`<title>[^<]*${xml(h1.replace(/\.$/, '')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^<]*</title>`), `${lang}: the heading in the title`)
   }
 })
 
-test('Jean asks for what the pricing page says AI included costs', () => {
-  assert.deepEqual(INCLUDED, { month: PLUS.month, currency: 'EUR' })
+test('Jean asks for what the pricing page says Jean Cloud’s credits cost at least', () => {
+  assert.deepEqual(INCLUDED, { least: PLUS.least, currency: 'EUR' })
 })
 
-test('until AI included can be bought, its card says it opens soon and has no button', async () => {
+test('until Jean Cloud can be bought, its card says it opens soon and has no button', async () => {
   assert.equal(PLUS.open, false, 'once its checkout works, this test says its button')
   const files = await site()
   for (const [lang, address] of Object.entries(page.addresses)) {

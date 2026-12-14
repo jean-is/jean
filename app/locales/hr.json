@@ -132,7 +132,7 @@
   "brain.connected": "Mozak je povezan",
   "brain.manage": "Provjeri mozak",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "UI u cijeni",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

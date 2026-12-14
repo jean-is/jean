@@ -129,7 +129,7 @@
   "brain.connected": "Brain connected",
   "brain.manage": "Check the brain",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI included",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

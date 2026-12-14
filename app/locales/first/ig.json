@@ -3,7 +3,7 @@
   "first.text": "{name} chọrọ ụbụrụ iji chee echiche: sevisi na-ede azịza. Ụzọ kacha ọsọ bụ n’efu.",
   "first.free": "Malite n’efu",
   "first.freeText": "Akaụntụ n’efu na saịtị OpenRouter, wee laghachi ebe a.",
-  "first.includedText": "Enweghị akaụntụ, enweghị igodo: n’efu kwa ụbọchị, ruo n’otu oke. Maka ihe karịrị nke ahụ, Atụmatụ nwere AI bụ {price} kwa ọnwa.",
+  "first.includedText": "Enweghị akaụntụ, enweghị igodo: kredit n’efu iji malite, mgbe ahụ ntakịrị n’efu kwa ụbọchị. Kredit ndị ọzọ malite na {price}.",
   "first.also": "Nwetakwa ụbụrụ nzuzo maka kọmputa a",
   "first.alsoText": "{size}, a na-ebudata n’azụ, maka ihe kwesịrị ịnọ na kọmputa a.",
   "first.plans": "Ana m eji ChatGPT, Claude, Gemini ma ọ bụ Copilot",

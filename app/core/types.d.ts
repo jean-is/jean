@@ -33,7 +33,7 @@ export interface BrainConfig {
   trains?: boolean
   /** How much it thinks before answering, as the user or policy set it; without it, Auto decides (D414) */
   effort?: Effort
-  /** AI included's (D784), Jean's inference gateway with a secret of its own: free, paid for by this person, or by whoever invited them */
+  /** Jean Cloud's (D784), Jean's inference gateway with a secret of its own: free, paid for by this person, or by whoever invited them */
   included?: 'free' | 'owner' | 'member'
 }
 

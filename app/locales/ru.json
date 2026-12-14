@@ -135,7 +135,7 @@
   "brain.connected": "Мозг подключён",
   "brain.manage": "Проверить мозг",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "ИИ включён",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

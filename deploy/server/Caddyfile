@@ -50,7 +50,7 @@ keys.jean.is {
 	reverse_proxy requests:8789
 }
 
-# Jean's inference gateway, AI included's (D784): Jean's requests, streamed back, and Stripe's events at /webhook. No log.
+# Jean's inference gateway, Jean Cloud's (D784): Jean's requests, streamed back, and Stripe's events at /webhook. No log.
 inference.jean.is {
 	import no-cookies
 	reverse_proxy inference:8792

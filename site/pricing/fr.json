@@ -1,17 +1,17 @@
 {
   "title": "Tarifs de {name}",
-  "description": "Ce que coûte {name} : rien avec votre propre IA, un petit prix par mois avec l’IA comprise, et un seul prix par an pour une grande organisation.",
-  "h1": "Gratuit avec votre IA. {plus} par mois avec la nôtre.",
+  "description": "Ce que coûte {name} : rien avec votre propre IA, des crédits à l’usage avec {name} Cloud, et un seul prix par an pour une grande organisation.",
+  "h1": "Gratuit avec votre IA. À l’usage avec la nôtre.",
   "h1.mark": "Gratuit avec votre IA.",
-  "lede": "{name} ne coûte rien avec l’IA que vous apportez, ou celle de votre ordinateur. Vous préférez ne rien configurer ? {plus} par personne et par mois, l’IA comprise. Une organisation de {small} personnes ou plus qui héberge sa propre copie paie un seul prix par an.",
+  "lede": "{name} ne coûte rien avec l’IA que vous apportez, ou celle de votre ordinateur. Vous préférez ne rien configurer ? {name} Cloud commence par des crédits offerts, puis {hundred} les {credits} crédits, dépensés au fil de l’usage. Une organisation de {small} personnes ou plus qui héberge sa propre copie paie un seul prix par an.",
   "facts": ["Aucun compte à créer", "Ni publicité, ni données vendues", "Logiciel libre, sous MIT"],
   "tags": [
     ["Vous, avec votre IA", "À la maison, à l’école, au travail"],
-    ["Vous, avec la nôtre", "L’IA comprise, rien à configurer"],
+    ["Vous, avec la nôtre", "{name} Cloud, rien à configurer"],
     ["Votre organisation", "Dès {small} personnes, pour héberger sa propre copie"]
   ],
   "tags.free": "Ni essai, ni date de fin",
-  "tags.plus": "par personne et par mois",
+  "tags.plus": "les {credits} crédits, dès {least}",
   "year": "HT par an",
   "you.title": "Gratuit avec votre IA.",
   "ways.title": "L’IA qui répond a son propre prix.",
@@ -24,25 +24,24 @@
     ["Rien de votre poche", "La connexion de votre entreprise"]
   ],
   "ways.limit": "Une IA gratuite est limitée chaque jour par son fournisseur.",
-  "plus.title": "{plus} par mois avec la nôtre.",
-  "plus.head": "L’IA est comprise.",
-  "plus.why": "Aucune clé à trouver, aucun fournisseur où s’inscrire, aucune seconde facture.",
-  "plus.per": "par personne et par mois, TTC",
-  "plus.year": "Ou {year} par an : deux mois offerts.",
+  "plus.title": "À l’usage avec la nôtre.",
+  "plus.head": "{name} Cloud répond et ne garde rien.",
+  "plus.why": "Aucune clé à trouver, aucun fournisseur où s’inscrire, aucun abonnement.",
+  "plus.per": "les {credits} crédits, TTC",
+  "plus.least": "Dès {least}, payés une fois : rien ne se renouvelle.",
   "plus.ticks": [
-    "Un peu d’IA gratuite chaque jour, sans compte ni clé, avant de payer quoi que ce soit",
-    "Assez d’IA pour le travail de tous les jours, des réponses rapides aux longues tâches",
+    "Des crédits offerts pour commencer, puis un peu d’IA gratuite chaque jour, sans compte ni clé",
+    "Les crédits paient ce que vous utilisez, au fil de l’usage : une réponse rapide en prend moins qu’une longue tâche",
     "Une IA qui ne garde rien de ce que vous lui confiez, et ne s’entraîne jamais dessus",
-    "Un avertissement avant que l’IA du mois s’épuise, et rien de plus n’est facturé sans vous",
-    "Plus quand il le faut : un mois d’IA de plus, ou la vôtre",
-    "Pour une équipe, le même prix par personne, sur une seule facture",
-    "14 jours offerts, puis résiliable à tout moment"
+    "Un avertissement quand vos crédits s’épuisent, et rien n’est facturé sans vous",
+    "Pour une équipe, une personne achète les crédits et ses collègues les partagent, sur une seule facture",
+    "Aucun abonnement à résilier"
   ],
   "plus.soon": "Bientôt ouvert. D’ici là, une IA gratuite est à un clic.",
-  "plus.buy": "Essayer 14 jours offerts",
+  "plus.buy": "Acheter des crédits",
   "plus.limits": [
-    "L’IA comprise a une limite mensuelle, et la dépasser vous est demandé d’abord.",
-    "Là où la politique d’une organisation désigne son IA, l’IA comprise n’est pas proposée."
+    "Les crédits prennent fin un an après les derniers achetés.",
+    "Là où la politique d’une organisation désigne son IA, {name} Cloud n’est pas proposé."
   ],
   "orgs.title": "Un seul prix pour les organisations.",
   "rule.title": "Une règle, un prix.",
@@ -68,7 +67,7 @@
     ["Une place dans la liste", "Aucun fournisseur d’IA ne paie pour être celui que {name} propose."]
   ],
   "orgs.limits": [
-    "Le prix ne comprend aucune IA : ses fournisseurs la facturent à votre organisation, ou chacun prend l’IA comprise.",
+    "Le prix ne comprend aucune IA : ses fournisseurs la facturent à votre organisation, ou chacun prend {name} Cloud.",
     "Un prix pour chaque organisation qui déploie {name}."
   ],
   "turn.body": "Rien à acheter avant d’essayer.",
@@ -76,14 +75,14 @@
   "faq.title": "Questions",
   "faq.items": [
     ["Utiliser {name} restera-t-il gratuit ?", "Oui, avec votre propre IA ou celle de votre ordinateur. Son code est un logiciel libre sous licence MIT : ce qui est gratuit aujourd’hui ne peut pas être repris."],
-    ["D’où vient l’argent ?", "Des personnes qui prennent l’IA comprise, à {plus} par mois, et des organisations de {small} personnes ou plus, à {price} HT par an. Rien d’autre n’est vendu : ni publicité, ni données, ni place dans la liste."],
-    ["Combien d’IA est comprise ?", "Jusqu’à {allowance} par mois aux prix de ses fournisseurs, comptés au fil de l’eau. Un mois ordinaire en utilise une petite part. Si un mois s’épuise, on vous demande d’abord : attendre le suivant, ajouter un mois d’IA, ou utiliser la vôtre."],
+    ["D’où vient l’argent ?", "Des personnes qui achètent des crédits {name} Cloud, et des organisations de {small} personnes ou plus, à {price} HT par an. Rien d’autre n’est vendu : ni publicité, ni données, ni place dans la liste."],
+    ["Jusqu’où vont les crédits ?", "{credits} crédits achètent {value} d’IA aux prix de ses fournisseurs, comptés au fil de l’eau : une réponse rapide en prend peu, une longue tâche davantage. Quand ils s’épuisent, on vous demande d’abord : en racheter, attendre l’IA gratuite du lendemain, ou utiliser la vôtre."],
     ["Pourquoi est-ce moins cher que les autres ?", "{name} fonctionne dans votre navigateur, sans serveur de notre part qui garde votre travail. Vous payez l’IA et l’entretien de {name}, rien d’autre."],
-    ["Comment une équipe paie-t-elle l’IA comprise ?", "Par carte, au mois ou à l’année, sur une seule facture pour tous. Une entreprise avec un numéro de TVA paie {plus} HT."],
+    ["Comment une équipe paie-t-elle {name} Cloud ?", "Une personne achète les crédits par carte et invite ses collègues, qui les dépensent. Une seule facture pour tous ; une entreprise avec un numéro de TVA paie HT."],
     ["Une organisation peut-elle essayer avant de payer ?", "Oui : une clé d’essai de 30 jours, avec toutes les fonctions entreprise."],
     ["Comment une organisation paie-t-elle son prix annuel ?", "Sur devis, puis sur facture, payable par virement à 30 jours."],
     ["Que se passe-t-il quand une clé arrive à sa fin ?", "Chaque version publiée avant sa date de fin continue de fonctionner, pour toujours. Les versions suivantes demandent une nouvelle clé."],
-    ["Y a-t-il un autre prix pour les écoles, les associations ou les organismes publics ?", "Non, les mêmes règles pour tous : gratuit avec votre propre IA, {plus} par mois avec la nôtre, et pour une copie à soi, gratuit en dessous de {small} personnes et {price} HT par an à partir de {small}. Pour les acheteurs publics français, quatre ans restent sous le seuil de dispense de procédure de {threshold} HT."],
-    ["Est-ce que {name} compte nos effectifs ?", "Non. {name} ne compte personne : la taille d’une organisation est celle qu’elle donne en demandant une clé, et l’IA comprise est payée par chaque personne qui la prend."]
+    ["Y a-t-il un autre prix pour les écoles, les associations ou les organismes publics ?", "Non, les mêmes règles pour tous : gratuit avec votre propre IA, des crédits dès {least} avec la nôtre, et pour une copie à soi, gratuit en dessous de {small} personnes et {price} HT par an à partir de {small}. Pour les acheteurs publics français, quatre ans restent sous le seuil de dispense de procédure de {threshold} HT."],
+    ["Est-ce que {name} compte nos effectifs ?", "Non. {name} ne compte personne : la taille d’une organisation est celle qu’elle donne en demandant une clé, et {name} Cloud est payé par la personne qui en achète les crédits."]
   ]
 }

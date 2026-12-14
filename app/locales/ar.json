@@ -141,7 +141,7 @@
   "brain.connected": "تم توصيل العقل",
   "brain.manage": "تحقّق من العقل",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "الذكاء الاصطناعي المشمول",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

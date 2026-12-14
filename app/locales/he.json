@@ -132,7 +132,7 @@
   "brain.connected": "המוח מחובר",
   "brain.manage": "בדיקת המוח",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "בינה מלאכותית כלולה",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

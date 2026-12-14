@@ -135,7 +135,7 @@
   "brain.connected": "Mozek připojen",
   "brain.manage": "Zkontrolovat mozek",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI v ceně",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

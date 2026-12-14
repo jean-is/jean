@@ -3,7 +3,7 @@
   "first.text": "{name} braucht ein Gehirn zum Denken: einen Dienst, der die Antworten schreibt. Am schnellsten geht es kostenlos.",
   "first.free": "Kostenlos starten",
   "first.freeText": "Ein kostenloses Konto auf der Website von OpenRouter, dann zurück hierher.",
-  "first.includedText": "Ohne Konto und ohne Schlüssel: jeden Tag kostenlos, bis zu einem Limit. Für mehr gibt es KI inklusive für {price} im Monat.",
+  "first.includedText": "Ohne Konto und ohne Schlüssel: kostenlose Credits zum Start, dann jeden Tag ein wenig kostenlos. Weitere Credits ab {price}.",
   "first.also": "Auch ein privates Gehirn für diesen Computer holen",
   "first.alsoText": "{size}, im Hintergrund geladen, für alles, was auf diesem Computer bleiben soll.",
   "first.plans": "Ich nutze schon ChatGPT, Claude, Gemini oder Copilot",

@@ -129,7 +129,7 @@
   "brain.connected": "An haɗa ƙwaƙwalwa",
   "brain.manage": "Duba ƙwaƙwalwa",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "Tare da AI",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

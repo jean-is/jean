@@ -129,7 +129,7 @@
   "brain.connected": "મગજ જોડાયું",
   "brain.manage": "મગજ તપાસો",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "AI સાથેનો પ્લાન",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",

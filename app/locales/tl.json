@@ -129,7 +129,7 @@
   "brain.connected": "Nakakonekta ang utak",
   "brain.manage": "Tingnan ang utak",
   "provider.openrouter": "OpenRouter",
-  "provider.included": "Kasama ang AI",
+  "provider.included": "{name} Cloud",
   "provider.openai": "OpenAI",
   "provider.anthropic": "Anthropic",
   "provider.ollama": "Ollama",
