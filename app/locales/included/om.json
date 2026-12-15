@@ -8,10 +8,22 @@
     "other": "Kireeditii {count} hafe"
   },
   "included.buy": "Kireeditii bitadhu, {price} irraa eegalee",
+  "included.amount": "Hanga",
+  "included.pack": {
+    "one": "{price} · kireeditii {count}",
+    "other": "{price} · kireeditii {count}"
+  },
+  "included.company": "Maqaa dhaabbataa, invooyisiif (filannoo)",
+  "included.vat": "Lakkoofsa VAT (filannoo)",
+  "included.address": "Teessoo dhaabbataa (filannoo)",
+  "included.pay": "Gara kaffaltiitti itti fufi",
   "included.manage": "Invooyisii",
+  "included.keep": "Liinkii kana kuusi: meeshaa biraa irratti yoo banamte, kireeditii kee achitti dabarsa. Invooyisii hunda keessas ni jira.",
+  "included.download": "Buusi",
   "included.invite": "Hojjetaa waliin hojjettu affeeri",
   "included.invited": "Affeerraan garagalfameera. Namni isa banu kamiyyuu sammuu mataa isaa argata, kan kireeditii kee itti fayyadamu.",
   "included.waiting": "Kaffaltiin argameera. Kireeditiin kee itti dabalamaa jira…",
+  "included.unpaid": "Kaffaltiin hin milkoofne, homtuu hin muramne.",
   "included.ready": "{name} Cloud qophaa'eera.",
   "included.late": "Kireeditiin kee ammallee hin dhufne. Daqiiqaa muraasa keessatti dhufuu qaba.",
   "included.failed": "Tajaajilli kaffaltii deebii hin kennine. Yeroo muraasa booda irra deebi'ii yaali.",

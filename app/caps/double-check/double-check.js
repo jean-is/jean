@@ -54,8 +54,8 @@ function sourceTexts(records) {
 /** The brain that wrote the answer, as connected now. @param {Turn} turn @returns {BrainConfig | null} */
 function brainOf(turn) {
   const entry = turn.steps.flatMap((step) => step.tools).findLast((tool) => tool.kind === 'think' && !tool.name && !tool._meta?.parent)
-  const { provider, model } = entry?.rawInput ?? {}
-  const brain = brainsHere.value.find((candidate) => candidate.provider === provider) ?? activeBrain.value
+  const { provider, model, included } = entry?.rawInput ?? {}
+  const brain = brainsHere.value.find((candidate) => candidate.provider === provider && !candidate.included === !included) ?? activeBrain.value
   return brain && (model && brain.api !== 'device' ? { ...brain, model } : brain)
 }
 

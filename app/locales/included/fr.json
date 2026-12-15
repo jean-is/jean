@@ -9,10 +9,23 @@
     "other": "{count} crédits restants"
   },
   "included.buy": "Acheter des crédits, dès {price}",
+  "included.amount": "Montant",
+  "included.pack": {
+    "one": "{price} · {count} crédit",
+    "many": "{price} · {count} crédits",
+    "other": "{price} · {count} crédits"
+  },
+  "included.company": "Nom de l’entreprise, pour la facture (facultatif)",
+  "included.vat": "Numéro de TVA (facultatif)",
+  "included.address": "Adresse de l’entreprise (facultatif)",
+  "included.pay": "Continuer vers le paiement",
   "included.manage": "Factures",
+  "included.keep": "Gardez ce lien : ouvert sur un autre appareil, il y transfère vos crédits. Chaque facture le contient aussi.",
+  "included.download": "Télécharger",
   "included.invite": "Inviter un collègue",
   "included.invited": "Invitation copiée. La personne qui l’ouvre obtient son propre cerveau, qui dépense vos crédits.",
   "included.waiting": "Paiement reçu. Ajout de vos crédits…",
+  "included.unpaid": "Le paiement n’a pas abouti, et rien n’a été débité.",
   "included.ready": "{name} Cloud est prêt.",
   "included.late": "Vos crédits ne sont pas encore arrivés. Ils devraient l’être d’ici quelques minutes.",
   "included.failed": "Le service de paiement n’a pas répondu. Réessayez dans un instant.",

@@ -119,11 +119,11 @@ function hostOf(provider) {
   try { return new URL(brainOf(provider)?.baseURL ?? PROVIDERS[/** @type {ProviderId} */ (provider)]?.baseURL ?? '').host } catch { return '' }
 }
 
-/** Each one once, by provider and model. @template {{ provider: string, model: string }} T @param {T[]} all */
-const once = (all) => [...new Map(all.map((one) => [`${one.provider} ${one.model}`, one])).values()]
+/** Each one once, by provider and model, Jean Cloud's apart. @template {{ provider: string, model: string, included?: boolean }} T @param {T[]} all */
+const once = (all) => [...new Map(all.map((one) => [`${one.provider} ${one.model} ${one.included ?? ''}`, one])).values()]
 
-/** A brain's or a maker's name: its provider's and its model's, or, on this device, its model's own (D263). @param {{ provider: string, model: string }} one */
-const named = ({ provider, model }) => (provider === 'device' ? model.split('/').at(-1)?.replace(/-ONNX$/i, '') : brainLabel(/** @type {any} */ ({ provider, model, api: '' })))
+/** A brain's or a maker's name: its provider's, or Jean Cloud's, and its model's, or, on this device, its model's own (D263). @param {{ provider: string, model: string, included?: boolean }} one */
+const named = ({ provider, model, included }) => (provider === 'device' ? model.split('/').at(-1)?.replace(/-ONNX$/i, '') : brainLabel(/** @type {any} */ ({ provider, model, included, api: '' })))
 
 /**
  * What the answer was, first: where it was done, then how long it took and what it cost, who answered,
@@ -140,8 +140,8 @@ function card(facts, turn, text, id, chosen) {
   const hosts = new Map([...brains, ...made].map(({ provider }) => [provider, hostOf(provider)]))
   const others = facts.outside.filter((host) => ![...hosts.values()].includes(host))
   /** One of them: its name, the address it was reached at outside this device, or that it ran here. @param {Brain | Maker} one */
-  const entry = ({ provider, model, local }) => html`<dd class="receipt-brain">
-    <bdi>${named({ provider, model })}</bdi>
+  const entry = ({ provider, model, local, ...more }) => html`<dd class="receipt-brain">
+    <bdi>${named({ provider, model, ...more })}</bdi>
     ${facts.outside.includes(hosts.get(provider) ?? '') ? html`<bdi class="receipt-host" dir="ltr">${hosts.get(provider)}</bdi>` : nothing}
     ${local && facts.verdict !== 'local' ? html`<span class="receipt-where">${icons['brain-device']}${t('receipt.here')}</span>` : nothing}</dd>`
   return html`

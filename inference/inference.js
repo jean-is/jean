@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: MIT
-// Jean's inference gateway (D784): AI for whoever has no key of their own, run by Warehouse SAS at inference.jean.is, or
+// Jean's inference gateway (D784): AI for whoever has no key of their own, run by Warehouse SAS under gateway.jean.is/inference/, or
 // by an organisation for its people. Jean sends its requests here as to any OpenAI-compatible brain, a secret of its own
 // (32 random bytes, made on the device) as the key; the gateway passes each to Vertex AI, Google Cloud's Model Garden, as
 // the project's service account (`google`), and counts what it cost from what the answer says it used, at the prices
 // configured for each version. It keeps no request, no answer and no log of either. On disk: for a secret that used its
 // welcome credits within a month, its SHA-256 and what is left of them; for those who bought credits, their secrets'
-// SHA-256, the credits left, what each member spent, and the customer's id at Stripe. Today's free AI stays in memory.
+// SHA-256, the credits left, what each member spent, the payments under way at Stancer and the invoices made. Today's free
+// AI stays in memory.
 //
 // Each secret has free AI each day: so much for it, for its address and for everyone, and so many new secrets an address
-// may bring a day. Past its day, welcome credits, once (`free.gift`), then credits bought on Stripe's own page (`stripe`
-// in config), a hundred to a unit of its price, from five units: each request spends what it cost, `credit` US dollars
-// of AI a credit. They last a year from the last bought, and a team shares them, each colleague's Jean joining with an
-// invitation; a link on each invoice moves them to another device. Everyone is held to so many requests a minute from an
-// address, a few at once for a secret, the versions allowed and the longest answer. Vertex's global endpoint answers at
-// /v1 (`world`), and its European multi-region at /eu/v1 (`europe`), where Google processes requests in the EU alone:
-// Gemini in OpenAI's chat completions, through Vertex's OpenAI-compatible address, or Claude in Anthropic's own Messages,
-// once Google gives the project its quota. The versions are named as Vertex names them.
+// may bring a day. Past its day, welcome credits, once (`free.gift`), then credits bought on Stancer's own payment page
+// (`stancer` in config), a hundred for a euro, from five euros to 250, the amount chosen in Jean: each request spends what
+// it cost, `credit` US dollars of AI a credit. They last a year from the last bought, and a team shares them, each
+// colleague's Jean joining with an invitation; a link in each invoice moves them to another device. The gateway makes the
+// invoices, numbered in sequence, with the seller's details as they were then and French VAT included. Everyone is held
+// to so many requests a minute from an address, a few at once for a secret, the versions allowed and the longest answer.
+// Vertex's global endpoint answers at /v1 (`world`), and its European multi-region at /eu/v1 (`europe`), where Google
+// processes requests in the EU alone: Gemini in OpenAI's chat completions, through Vertex's OpenAI-compatible address, or
+// Claude in Anthropic's own Messages, once Google gives the project its quota. The versions are named as Vertex names them.
 //
 //   GET  <gateway>                       { format: 1, free, credits, europe }
 //   GET  <gateway>/v1/models             the versions this secret may use, in OpenAI's shape and Anthropic's at once
@@ -27,15 +29,19 @@
 //   GET  <gateway>/eu/v1/models, POST <gateway>/eu/v1/chat/completions, POST <gateway>/eu/v1/messages
 //                                        the same, answered from Europe alone; 404 where Europe isn't offered, its message
 //                                        opening with europe
-//   POST <gateway>/checkout   { token, back } → { url }: Stripe's page for credits; back, the address Jean is at, comes
-//                             back with ?included once paid
-//   POST <gateway>/claim      { token } → { state: 'live', owner } | { state: 'waiting' | 'unknown' }: credits bought or joined
+//   POST <gateway>/checkout   { token, back, amount, company?, vat?, address? } → { url }: Stancer's page for so many euros
+//                             of credits, a business's details for its invoice; back, the address Jean is at, comes back
+//                             with ?included
+//   POST <gateway>/claim      { token } → { state: 'live', owner } | { state: 'waiting' | 'unpaid' | 'unknown' }: credits
+//                             bought or joined, the last payment asked of Stancer
 //   POST <gateway>/balance    { token } → { credits, owner? }: the credits left to spend, welcome ones and bought ones
 //   POST <gateway>/invite     { token } → { invite }: whoever bought, a new invitation in place of the last
 //   POST <gateway>/join       { invite, token } → { state: 'joined' | 'full' }
 //   POST <gateway>/recover    { code, token } → { state: 'recovered' }: an invoice's link, whoever bought moved to this secret
-//   POST <gateway>/portal     { token, back } → { url }: whoever bought, Stripe's page for invoices
-//   POST <gateway>/webhook    Stripe's events, signed with the endpoint's secret
+//   POST <gateway>/invoices   { token } → { invoices: [{ number, at, amount }], recover }: whoever bought, the invoices,
+//                             newest first, and the code of the link in them
+//   POST <gateway>/invoice    { token, back, number } → one of them, a page of HTML in French and English
+//   POST <gateway>/webhook    Stancer's events, signed with the endpoint's secret
 //
 // Web-standard (fetch, Request, Response, Web Crypto): where the state is kept is the runner's, a file on Node (serve.js).
 
@@ -47,13 +53,23 @@ const PER_MINUTE = 60
 const AT_ONCE = 3
 const HOUR = 3_600_000
 const TOKEN = /^[\w-]{43}$/
-/** How long a Stripe signature stays good; how long a checkout never paid, and welcome credits unused, are kept; how long credits bought last. */
-const TOLERANCE = 300_000
+/**
+ * How far from now Stancer's signature may be dated, as its docs advise; how long a checkout never paid, and welcome credits
+ * unused, are kept; how long credits bought last; how long a payment not made is asked about, Stancer's authorization
+ * lasting seven days.
+ */
+const TOLERANCE = 60_000
 const MONTH = 30 * 86_400_000
 const YEAR = 365 * 86_400_000
-/** Credits a unit of Stripe's price buys, the units Checkout starts at, and the fewest and most it takes. */
+const WEEK = 8 * 86_400_000
+/** Credits a euro buys, and the fewest and most euros a payment is. */
 const UNIT = 100
-const UNITS = { start: 10, least: 5, most: 250 }
+const EUROS = { least: 5, most: 250 }
+/** A payment intent's statuses at Stancer: paid once captured or being captured; never paid without another card, or at all. */
+const PAID = ['processing', 'captured']
+const UNPAID = ['require_payment_method', 'canceled', 'unpaid']
+/** What an invoice may say of a business that buys, each part at most so long. */
+const BUYER = { company: 120, vat: 20, address: 200 }
 /** The colleagues a team's credits may have, whoever bought among them. */
 const TEAM = 250
 /**
@@ -67,24 +83,31 @@ const SIGNING = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
 
 /**
  * @typedef {{ hash: string, used?: number }} Member  hash: its secret's; used: the credits it spent
- * @typedef {{ id: string, created: number, credits: number, members: Member[], until?: number, customer?: string, invite?: string,
- *   paid?: string[], recover?: string[], pending?: { session: string, recover?: string } }} Account  credits: left to spend, a
- *   request's cost beyond them carried; members: whoever bought first; until: when the credits end, a year after the last
- *   bought; paid: Stripe's checkouts counted; recover: the hashes of the codes invoices carry; pending: the checkout under way
+ * @typedef {{ id: string, created: number, credits: number, members: Member[], until?: number, invite?: string, recover?: string[],
+ *   pending?: Pending[], invoices?: Invoice[] }} Account  credits: left to spend, a request's cost beyond them carried; members:
+ *   whoever bought first; until: when the credits end, a year after the last bought; recover: the hashes of the codes invoices
+ *   carry; pending: the payments asked of Stancer and not yet paid, the last the latest; invoices: one a payment, oldest first
+ * @typedef {{ id: string, at: number, buyer?: Buyer }} Pending  id: Stancer's payment intent
+ * @typedef {{ company?: string, vat?: string, address?: string }} Buyer  a business's name, VAT number and address, as given
+ * @typedef {{ number: string, at: number, item: string, amount: number, payment: string, seller: Seller, buyer?: Buyer }} Invoice
+ *   item: what was bought; amount: in cents, VAT included; payment: Stancer's payment intent; seller: as it was when it was paid
  * @typedef {{ left: number, seen: number }} Gift  welcome credits: what is left of them, and when they were last spent
  * @typedef {{ hash: string, account?: Account, member?: Member, at?: number }} Who  a secret: its hash, the account whose
  *   credits it spends, and where among its members, whoever bought first
- * @typedef {{ format: 1, accounts: Record<string, Account>, gifts: Record<string, Gift> }} State  gifts: by secret's hash
- * @typedef {{ key: string, webhook: string, price: string, footer?: string, session?: Record<string, unknown>, api?: string }} Stripe
- *   price: a unit of a hundred credits at Stripe; footer: the invoice's words around {link}, the address that moves the
- *   credits to another device; session: more of Checkout's parameters (tax, the merchant of record)
+ * @typedef {{ format: 1, accounts: Record<string, Account>, gifts: Record<string, Gift>, numbered?: number }} State  gifts: by
+ *   secret's hash; numbered: the last invoice's number
+ * @typedef {{ key: string, webhook: string, seller: Seller, item?: string, prefix?: string, api?: string }} Stancer  key: the
+ *   account's secret key (sprod_…); webhook: the secret Stancer gave the endpoint; item: what the payment page and invoices
+ *   call a purchase, {credits} in it; prefix: before each invoice's number, in sequence
+ * @typedef {{ name: string, lines: string[], vat: string, rate?: number }} Seller  as invoices name it. lines: the rest, its
+ *   form and capital, its address, its registration; vat: its VAT number; rate: the VAT its prices include (0.2)
  * @typedef {{ models: string[], day?: number, address?: number, everyone?: number, secrets?: number, gift?: number }} Free
  *   models: today's free AI's versions; day, address, everyone: US dollars a day for a secret, an address and all (0.05,
  *   0.5, 20), welcome credits counted in everyone's; secrets: the new ones an address may bring a day (5); gift: the welcome
  *   credits a secret has once, past its day (100)
  * @typedef {{ origins: string[], models: string[], free?: Free, credit?: number, longest?: number, unknown?: number,
- *   google: Google, stripe?: Stripe }} Config  models: the versions credits pay for; credit: the US dollars of AI a credit
- *   buys, at the prices below (0.0067: a hundred sold for €1, VAT and Stripe's fee paid); longest: the longest answer, in
+ *   google: Google, stancer?: Stancer }} Config  models: the versions credits pay for; credit: the US dollars of AI a credit
+ *   buys, at the prices below (0.0067: a hundred sold for €1, VAT and Stancer's fee paid); longest: the longest answer, in
  *   tokens (16,000); unknown: what a request is counted whose answer ended before saying what it used, a reader leaving
  *   early among them, in US dollars (0.02)
  * @typedef {{ account: Record<string, string>, world: Place, europe?: Place }} Google  Vertex AI. account: a service
@@ -165,24 +188,54 @@ async function bodyOf(request, most) {
   return new TextDecoder().decode(await new Blob(chunks).arrayBuffer())
 }
 
-/** Parameters as Stripe reads them, nested in brackets. @param {Record<string, any>} value @returns {URLSearchParams} */
-export function formOf(value, prefix = '', out = new URLSearchParams()) {
-  for (const [name, item] of Object.entries(value)) {
-    const key = prefix ? `${prefix}[${name}]` : name
-    if (item && typeof item === 'object') formOf(item, key, out)
-    else if (item !== undefined) out.append(key, String(item))
-  }
-  return out
+/**
+ * Whether Stancer signed this body, lately: its Stancer-Signature header is `t=<seconds>,v1=<HMAC-SHA256 of "<t>.<body>">`,
+ * the endpoint's secret read as hex as Stancer's own examples read it, and any other version a later one, passed over.
+ * @param {string} body @param {string} header @param {string} secret @param {number} at
+ */
+export async function signed(body, header, secret, at) {
+  const parts = header.split(',').map((part) => part.trim().split('='))
+  const time = parts.find(([name]) => name === 't')?.[1] ?? ''
+  if (!secret || !/^\d+$/.test(time) || Math.abs(at - Number(time) * 1000) > TOLERANCE) return false
+  const raw = /^(?:[\da-f]{2})+$/i.test(secret) ? Uint8Array.from(secret.match(/../g) ?? [], (pair) => parseInt(pair, 16)) : new TextEncoder().encode(secret)
+  const key = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const expected = hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${time}.${body}`)))
+  return parts.some(([name, value]) => name === 'v1' && value?.length === expected.length && [...value].reduce((same, c, i) => same & Number(c === expected[i]), 1) === 1)
 }
 
-/** Whether Stripe signed this body (Stripe-Signature: t=…,v1=…). @param {string} body @param {string} header @param {string} secret @param {number} at */
-export async function signed(body, header, secret, at) {
-  const parts = header.split(',').map((part) => part.split('='))
-  const time = Number(parts.find(([name]) => name === 't')?.[1])
-  if (!Number.isFinite(time) || Math.abs(at - time * 1000) > TOLERANCE) return false
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const expected = hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${time}.${body}`)))
-  return parts.some(([name, value]) => name === 'v1' && value?.length === expected.length && [...value].every((c, i) => c === expected[i]))
+/** Text as HTML reads it, whatever a buyer typed. @param {string} text */
+const escaped = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/**
+ * An invoice, as a page of HTML in French, which French law asks for, and English: the seller's details and the buyer's as
+ * they were, the amount without VAT, the VAT and the total, when and how it was paid, and the link that moves the credits to
+ * another device. Nothing in it runs. @param {Invoice} invoice @param {string} link
+ */
+export function paper({ number, at, item, amount, payment, seller, buyer = {} }, link) {
+  const rate = seller.rate ?? 0.2, net = Math.round(amount / (1 + rate))
+  const say = (/** @type {string} */ fr, /** @type {string} */ en) => `${fr} <span lang="en">${en}</span>`
+  const both = (/** @type {(lang: string) => string} */ format) => /** @type {[string, string]} */ (['fr-FR', 'en-GB'].map(format))
+  const euros = (/** @type {number} */ cents) => say(...both((lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(cents / 100)))
+  const day = both((lang) => new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(at))
+  const percent = both((lang) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2 }).format(rate))
+  const party = (/** @type {string[]} */ lines) => lines.filter(Boolean).map(escaped).join('<br>')
+  const row = (/** @type {string} */ name, /** @type {string} */ value) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`
+  return /* html */ `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width"><title>Facture ${escaped(number)}</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#111}[lang=en]{color:#555}h1{font-size:1.5rem}
+h2{font-size:1rem;margin:0}.parties{display:flex;flex-wrap:wrap;gap:1rem 3rem;margin:2rem 0}table{border-collapse:collapse;width:100%;margin:1.5rem 0}
+th,td{padding:.4rem;border-block-end:1px solid #ccc;text-align:start;vertical-align:top}:is(th,td):last-child{text-align:end}a{overflow-wrap:anywhere}</style></head>
+<body><h1>${say('Facture', 'Invoice')} ${escaped(number)}</h1><p>${say(...day)}</p>
+<div class="parties"><div><h2>${say('Vendeur', 'Seller')}</h2><p>${party([seller.name, ...seller.lines])}<br>${say('N° de TVA', 'VAT number')} ${escaped(seller.vat)}</p></div>
+${buyer.company || buyer.vat || buyer.address ? `<div><h2>${say('Client', 'Customer')}</h2><p>${party([buyer.company ?? '', buyer.address ?? ''])}${buyer.vat ? `<br>${say('N° de TVA', 'VAT number')} ${escaped(buyer.vat)}` : ''}</p></div>` : ''}</div>
+<table><thead><tr><th>${say('Désignation', 'Description')}</th><th>${say('Quantité', 'Quantity')}</th><th>${say('Prix unitaire HT', 'Unit price excl. VAT')}</th></tr></thead>
+<tbody><tr><td>${escaped(item)}</td><td>1</td><td>${euros(net)}</td></tr></tbody></table>
+<table>${row(say('Total HT', 'Total excl. VAT'), euros(net))}${row(say(`TVA ${percent[0]}`, `VAT ${percent[1]}`), euros(amount - net))}${row(`<strong>${say('Total TTC', 'Total incl. VAT')}</strong>`, `<strong>${euros(amount)}</strong>`)}</table>
+<p>${say(`Payée par carte le ${day[0]}, paiement ${escaped(payment)}.`, `Paid by card on ${day[1]}, payment ${escaped(payment)}.`)}</p>
+<p>${say('Pour utiliser ces crédits sur un autre appareil, ouvrez-y ce lien :', 'To use these credits on another device, open this link there:')}<br><a href="${escaped(link)}">${escaped(link)}</a></p>
+</body></html>
+`
 }
 
 /**
@@ -195,7 +248,7 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
   const free = config.free && { day: 0.05, address: 0.5, everyone: 20, secrets: 5, gift: 100, ...config.free }
   /** Every version answered: credits' and today's free AI's. */
   const versions = [...new Set([...config.models, ...(free?.models ?? [])])]
-  const stripeAPI = config.stripe?.api ?? 'https://api.stripe.com/v1'
+  const stancerAPI = (config.stancer?.api ?? 'https://api.stancer.com').replace(/\/+$/, '')
   const trimmed = (/** @type {Place | undefined} */ place) => place && { ...place, api: place.api.replace(/\/+$/, '') }
   /** Where Vertex answers: the world, at /v1, and Europe alone, at /eu/v1, where offered. */
   const places = { world: /** @type {Place} */ (trimmed(config.google.world)), europe: trimmed(config.google.europe) }
@@ -233,12 +286,21 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     return ++mine.asks > most
   }
 
-  /** Stripe's API: a POST of its parameters, or a GET without. @param {string} path @param {Record<string, any>} [params] */
-  const stripe = async (path, params) => {
-    const authorization = `Bearer ${config.stripe?.key}`
-    const response = await fetch(`${stripeAPI}/${path}`, params ? { method: 'POST', headers: { authorization, 'content-type': 'application/x-www-form-urlencoded' }, body: formOf(params) } : { headers: { authorization } })
-    if (!response.ok) throw new Error(`Stripe answered ${response.status} to ${path}: ${await response.text()}`)
+  /** Stancer's API: JSON both ways, the secret key as Basic's user. @param {string} path @param {'GET' | 'POST'} [method] @param {Record<string, unknown>} [body] */
+  const stancer = async (path, method = 'GET', body) => {
+    const headers = { authorization: `Basic ${btoa(`${config.stancer?.key}:`)}`, ...(body && { 'content-type': 'application/json' }) }
+    const response = await fetch(`${stancerAPI}/v2/${path}`, { method, headers, ...(body && { body: JSON.stringify(body) }) })
+    if (!response.ok) throw new Error(`Stancer answered ${response.status} to ${path}: ${await response.text()}`)
     return response.json()
+  }
+  /** What the payment page and the invoice call a purchase of so many credits, the number as French writes it, as they are. @param {number} credits */
+  const itemOf = (credits) => (config.stancer?.item ?? '{credits} credits').replace('{credits}', new Intl.NumberFormat('fr-FR').format(credits))
+  /** The code an invoice's link carries for whoever bought: made from their secret, so only its device has it, and the gateway its hash. @param {string} token */
+  const codeOf = async (token) => base64urlOf(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`recover.${token}`))))
+  /** A business's details as an invoice will say them, each trimmed and cut to its length; none, nothing. @param {Record<string, unknown>} asked @returns {Buyer | undefined} */
+  const buyerOf = (asked) => {
+    const given = Object.entries(BUYER).map(([name, most]) => [name, typeof asked[name] === 'string' ? asked[name].replace(/[\p{Cc}\s]+/gu, ' ').trim().slice(0, most) : ''])
+    return given.some(([, value]) => value) ? Object.fromEntries(given.filter(([, value]) => value)) : undefined
   }
   /** An account's credits as they are now: none past the year they last. @param {Account} account */
   const left = (account) => (account.until && now() > account.until ? Math.min(0, account.credits) : account.credits)
@@ -458,42 +520,74 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
   /** An address Jean is at, with a parameter of its own added. @param {string} back @param {string} param */
   const backWith = (back, param) => back + (back.includes('?') ? '&' : '?') + param
 
+  /** Whether an account has bought anything yet, and has invoices. @param {Account | undefined} account */
+  const bought = (account) => Boolean(account?.invoices?.length)
+
+  /**
+   * A payment asked of Stancer, as it stands there: authorized, it is captured, the money taken only now; captured or being
+   * captured, its credits are added once to what is left, lasting a year from now, and its invoice is made, numbered in
+   * sequence, the seller as it is today. Says whether it is paid, can't be without another card, or is still under way.
+   * @param {Account} account @param {Pending} pending @returns {Promise<'paid' | 'unpaid' | 'waiting'>}
+   */
+  async function confirm(account, pending) {
+    const path = `payment_intents/${encodeURIComponent(pending.id)}`
+    let intent = await stancer(path)
+    if (intent.status === 'authorized') intent = await stancer(`${path}/capture`, 'POST')
+    if (UNPAID.includes(intent.status)) return 'unpaid'
+    if (!PAID.includes(intent.status) || !Number.isInteger(intent.amount)) return 'waiting'
+    if (!account.pending?.includes(pending)) return 'paid'
+    account.pending = account.pending.filter((one) => one !== pending)
+    state.numbered = (state.numbered ?? 0) + 1
+    const invoice = { number: `${config.stancer?.prefix ?? ''}${String(state.numbered).padStart(6, '0')}`, at: now(), item: itemOf((intent.amount / 100) * UNIT), amount: intent.amount, payment: pending.id,
+      seller: /** @type {Seller} */ (structuredClone(config.stancer?.seller)), ...(pending.buyer && { buyer: pending.buyer }) }
+    Object.assign(account, { credits: left(account) + (intent.amount / 100) * UNIT, until: now() + YEAR, invoices: [...(account.invoices ?? []), invoice] })
+    return 'paid'
+  }
+
   /** @type {Record<string, (asked: Record<string, string>) => Promise<Response>>} */
   const actions = {
-    async checkout({ token, back }) {
+    async checkout({ token, back, amount, ...asked }) {
+      const euros = Number(amount)
+      if (!Number.isInteger(euros) || euros < EUROS.least || euros > EUROS.most) return Response.json({ state: 'refused' }, { status: 400 })
       const found = await find(token)
       // A team's credits are bought by whoever bought them first.
       if (found.account && found.at) return Response.json({ state: 'member' }, { status: 409 })
       const id = found.account?.id ?? random()
       const account = state.accounts[id] ??= { id, created: now(), credits: 0, members: [{ hash: found.hash }] }
-      // The invoice carries the address that moves the credits to another device, its code's hash kept once paid.
-      const code = config.stripe?.footer ? base64url() : ''
-      const footer = code && config.stripe?.footer?.replace('{link}', () => backWith(back, `recover=${code}`))
-      const session = await stripe('checkout/sessions', { mode: 'payment', line_items: [{ price: config.stripe?.price, quantity: UNITS.start, adjustable_quantity: { enabled: true, minimum: UNITS.least, maximum: UNITS.most } }],
-        ...(account.customer ? { customer: account.customer } : { customer_creation: 'always' }), invoice_creation: { enabled: true, invoice_data: { metadata: { account: id }, ...(footer && { footer }) } },
-        client_reference_id: id, metadata: { account: id }, success_url: backWith(back, 'included'), cancel_url: back, locale: 'auto', ...config.stripe?.session })
-      account.pending = { session: session.id, ...(code && { recover: await hashOf(code) }) }
-      return Response.json({ url: session.url })
+      // The invoices carry the address that moves the credits to another device: its code works once something is paid.
+      account.recover = [...new Set([...(account.recover ?? []), await hashOf(await codeOf(token))])]
+      // Only a card, authorized first and captured once the gateway hears of it, so no money is taken for credits it never counted.
+      const intent = await stancer('payment_intents/', 'POST', { amount: euros * 100, currency: 'eur', description: itemOf(euros * UNIT).slice(0, 64), methods_allowed: ['card'],
+        capture: false, return_url: backWith(back, 'included') })
+      const buyer = buyerOf(asked)
+      account.pending = [...(account.pending ?? []).slice(-4), { id: intent.id, at: now(), ...(buyer && { buyer }) }]
+      return Response.json({ url: intent.url })
     },
 
     async claim({ token }) {
       const { account, at } = await find(token)
       if (!account) return Response.json({ state: 'unknown' }, { status: 404 })
-      // Whoever bought waits for Stripe's word that the payment came; whoever joined has the team's credits at once.
-      if (!at && account.pending) return Response.json({ state: 'waiting' }, { status: 202 })
-      return account.paid?.length ? Response.json({ state: 'live', owner: !at }) : Response.json({ state: 'unknown' }, { status: 404 })
+      // Whoever bought: each payment under way asked of Stancer, the last one's answer theirs. Whoever joined has the team's credits at once.
+      const last = at ? undefined : account.pending?.at(-1)
+      let said = 'paid'
+      for (const pending of at ? [] : [...(account.pending ?? [])]) {
+        const status = await confirm(account, pending).catch((/** @type {Error} */ error) => (console.error(`Stancer couldn’t be asked: ${error.message}`), 'waiting'))
+        if (pending === last) said = status
+      }
+      if (said !== 'paid') return Response.json({ state: said }, { status: said === 'unpaid' ? 402 : 202 })
+      return bought(account) ? Response.json({ state: 'live', owner: !at }) : Response.json({ state: 'unknown' }, { status: 404 })
     },
 
     async balance({ token }) {
       const who = await find(token)
-      return Response.json({ credits: Math.floor(credits(who)), ...(who.account?.paid?.length && { owner: !who.at }) })
+      return Response.json({ credits: Math.floor(credits(who)), ...(bought(who.account) && { owner: !who.at }) })
     },
 
     async invite({ token }) {
-      const { account, at } = await find(token)
-      if (!account?.paid?.length || at) return Response.json({ state: 'refused' }, { status: 403 })
+      const who = await find(token)
+      if (!who.account || !bought(who.account) || who.at) return Response.json({ state: 'refused' }, { status: 403 })
       const invite = base64url()
-      account.invite = await hashOf(invite)
+      who.account.invite = await hashOf(invite)
       return Response.json({ invite })
     },
 
@@ -512,50 +606,48 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     async recover({ code, token }) {
       if (!TOKEN.test(code ?? '')) return Response.json({ state: 'unknown' }, { status: 404 })
       const hash = await hashOf(code)
-      const account = Object.values(state.accounts).find((one) => one.recover?.includes(hash))
+      const account = Object.values(state.accounts).find((one) => one.recover?.includes(hash) && bought(one))
       const found = await find(token)
       if (!account) return Response.json({ state: 'unknown' }, { status: 404 })
       if (found.account && found.account !== account) return Response.json({ state: 'held' }, { status: 409 })
-      // Whoever bought is this secret now: the lost device's no longer spends the credits.
+      // Whoever bought is this secret now: the lost device's no longer spends the credits, nor pays what it left under way,
+      // and the invoices this one downloads carry a code of its own, the old one still working.
       const [first, ...rest] = account.members
       account.members = [{ ...first, hash: found.hash }, ...rest.filter((member) => member.hash !== found.hash)]
+      account.recover = [...new Set([...(account.recover ?? []), await hashOf(await codeOf(token))])]
+      delete account.pending
       return Response.json({ state: 'recovered' })
     },
 
-    async portal({ token, back }) {
+    async invoices({ token }) {
+      const who = await find(token)
+      if (!who.account || !bought(who.account) || who.at) return Response.json({ state: 'refused' }, { status: 403 })
+      return Response.json({ invoices: (who.account.invoices ?? []).map(({ number, at, amount }) => ({ number, at, amount })).reverse(), recover: await codeOf(token) })
+    },
+
+    async invoice({ token, back, number }) {
       const { account, at } = await find(token)
-      if (!account?.customer || at) return Response.json({ state: 'refused' }, { status: 403 })
-      return Response.json({ url: (await stripe('billing_portal/sessions', { customer: account.customer, return_url: back })).url })
+      const invoice = at ? undefined : account?.invoices?.find((one) => one.number === number)
+      if (!invoice) return Response.json({ state: 'unknown' }, { status: 404 })
+      const page = paper(invoice, backWith(back, `recover=${await codeOf(token)}`))
+      return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-disposition': `attachment; filename="${number.replace(/[^\w-]/g, '')}.html"` } })
     },
   }
 
-  /**
-   * One of Stripe's events, signed: a checkout paid, by card at once or by a slower means later, adds its credits, once,
-   * to what is left, and they last a year from then.
-   * @param {any} event
-   */
-  async function hear(event) {
-    const object = event.data?.object ?? {}
-    if (!/^checkout\.session\.(completed|async_payment_succeeded)$/.test(event.type) || object.payment_status !== 'paid') return
-    const account = state.accounts[object.metadata?.account]
-    if (!account || account.paid?.includes(object.id)) return
-    // The units bought, as Stripe's page left them, which may have changed them.
-    const items = await stripe(`checkout/sessions/${encodeURIComponent(object.id)}/line_items`)
-    const units = (items?.data ?? []).reduce((/** @type {number} */ sum, /** @type {any} */ item) => sum + (Number(item.quantity) || 0), 0)
-    Object.assign(account, { credits: left(account) + units * UNIT, until: now() + YEAR, paid: [...(account.paid ?? []), object.id], ...(object.customer && { customer: object.customer }) })
-    const { pending } = account
-    if (pending && pending.session === object.id) {
-      if (pending.recover) account.recover = [...(account.recover ?? []), pending.recover]
-      delete account.pending
+  /** What one of Stancer's events says of a payment asked for here and not yet counted, asked of Stancer itself. @param {string} id */
+  async function hear(id) {
+    for (const account of Object.values(state.accounts)) {
+      const pending = account.pending?.find((one) => one.id === id)
+      if (pending) return confirm(account, pending)
     }
   }
 
-  /** Checkouts never paid go after a month, and welcome credits unspent for a month; credits past their year end. */
+  /** Checkouts never paid go after a month, and welcome credits unspent for a month; credits past their year end; payments never made, after a week. */
   async function sweep() {
     await serial(async () => {
       for (const [id, account] of Object.entries(state.accounts)) {
-        if (!account.paid?.length && now() - account.created > MONTH) delete state.accounts[id]
-        else account.credits = left(account)
+        if (!account.invoices?.length && now() - account.created > MONTH) delete state.accounts[id]
+        else Object.assign(account, { credits: left(account), ...(account.pending && { pending: account.pending.filter((one) => now() - one.at < WEEK) }) })
       }
       for (const [hash, gift] of Object.entries(state.gifts)) if (now() - gift.seen > MONTH) delete state.gifts[hash]
       return new Response(null)
@@ -586,15 +678,21 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
       if (!where) return answer(refused(404, 'europe: answers from Europe alone aren’t offered here.'))
       return answer(await vertex(request, token, place, where, brain[2] === 'messages'))
     }
-    if (request.method === 'GET' || request.method === 'HEAD') return answer(Response.json({ format: 1, free: Boolean(free), credits: Boolean(config.stripe), europe: Boolean(places.europe) }))
-    // What is left to spend is told without Stripe too: welcome credits.
-    if (request.method !== 'POST' || (!config.stripe && action !== 'balance')) return answer(new Response(null, { status: request.method === 'POST' ? 404 : 405 }))
+    if (request.method === 'GET' || request.method === 'HEAD') return answer(Response.json({ format: 1, free: Boolean(free), credits: Boolean(config.stancer), europe: Boolean(places.europe) }))
+    // What is left to spend is told without Stancer too: welcome credits.
+    if (request.method !== 'POST' || (!config.stancer && action !== 'balance')) return answer(new Response(null, { status: request.method === 'POST' ? 404 : 405 }))
     const body = await bodyOf(request, 100_000)
     if (body === null) return answer(new Response(null, { status: 413 }))
 
     if (action === 'webhook') {
-      if (!(await signed(body, request.headers.get('stripe-signature') ?? '', config.stripe?.webhook ?? '', now()))) return answer(new Response(null, { status: 400 }))
-      return answer(await serial(async () => (await hear(JSON.parse(body)), new Response(null))))
+      if (!(await signed(body, request.headers.get('stancer-signature') ?? '', config.stancer?.webhook ?? '', now()))) return answer(new Response(null, { status: 400 }))
+      /** @type {any} */
+      let event
+      try { event = JSON.parse(body) } catch { return answer(new Response(null, { status: 400 })) }
+      const id = /^payment_intent\./.test(event?.type) ? event.data?.id : /^payment\./.test(event?.type) ? event.data?.payment_intent : undefined
+      // Answered at once: Stancer waits for the answer before going on, and a capture sends more events.
+      if (typeof id === 'string') void serial(async () => (await hear(id).catch((/** @type {Error} */ error) => console.error(`Stancer’s event wasn’t heard: ${error.message}`)), new Response(null)))
+      return answer(new Response(null, { status: 204 }))
     }
     if (over(hourly, place, HOUR, ASKS)) return answer(Response.json({ state: 'again' }, { status: 429 }))
     if (!cors['access-control-allow-origin'] || !Object.hasOwn(actions, action)) return answer(new Response(null, { status: 404 }))
@@ -602,8 +700,8 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     let asked
     try { asked = JSON.parse(body) } catch { return answer(new Response(null, { status: 400 })) }
     if (!TOKEN.test(asked?.token ?? '')) return answer(new Response(null, { status: 400 }))
-    // Stripe brings the person back only to an address Jean is served from.
-    if ('back' in asked || action === 'checkout' || action === 'portal') {
+    // Stancer brings the person back, and invoices lead, only to an address Jean is served from.
+    if ('back' in asked || action === 'checkout' || action === 'invoice') {
       try { if (new URL(asked.back).origin !== origin) throw new Error() } catch { return answer(new Response(null, { status: 400 })) }
     }
     return answer(await serial(() => actions[action](asked)))

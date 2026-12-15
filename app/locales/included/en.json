@@ -8,10 +8,22 @@
     "other": "{count} credits left"
   },
   "included.buy": "Buy credits, from {price}",
+  "included.amount": "Amount",
+  "included.pack": {
+    "one": "{price} · {count} credit",
+    "other": "{price} · {count} credits"
+  },
+  "included.company": "Company name, for the invoice (optional)",
+  "included.vat": "VAT number (optional)",
+  "included.address": "Company address (optional)",
+  "included.pay": "Continue to payment",
   "included.manage": "Invoices",
+  "included.keep": "Keep this link: opened on another device, it moves your credits there. Each invoice holds it too.",
+  "included.download": "Download",
   "included.invite": "Invite a colleague",
   "included.invited": "Invitation copied. Whoever opens it gets a brain of their own, which spends your credits.",
   "included.waiting": "Payment received. Adding your credits…",
+  "included.unpaid": "The payment didn’t go through, and nothing was charged.",
   "included.ready": "{name} Cloud is ready.",
   "included.late": "Your credits haven’t come yet. They should within a few minutes.",
   "included.failed": "The payment service didn’t answer. Try again in a moment.",

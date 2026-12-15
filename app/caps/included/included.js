@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Jean Cloud (D784): Jean's inference gateway, which the policy names (`urls.inference`), as a brain for whoever has no
 // key of their own. Its key is a secret Jean makes, 32 random bytes: with no account it is free AI, so much a day, at
-// once, and welcome credits past it; credits bought on Stripe's page, which the gateway opens, pay for the rest as it is
-// used, and whoever bought finds what is left, invoices and an invitation for colleagues in Settings › Brains. The gateway
-// passes each request to Vertex AI and keeps none itself; refused when nothing pays, this asks what to do. From Europe
-// alone, at its /eu/, where the device's time zone is in Europe, the person able to change it and policy's `region` to
-// hold it. Loaded from the first brain's dialog, back from paying, from an invitation or an invoice's link, and at each
-// start once connected, for its hook.
+// once, and welcome credits past it; credits pay for the rest as it is used, so many euros of them chosen here, then paid
+// on Stancer's page, which the gateway opens. Whoever bought finds what is left and an invitation for colleagues in
+// Settings › Brains, and in Settings › Invoices the invoices the gateway made and the link that moves the credits to
+// another device, opened there right after buying. The gateway passes each request to Vertex AI and keeps none itself;
+// refused when nothing pays, this asks what to do. From Europe alone, at its /eu/, where the device's time zone is in
+// Europe, the person able to change it and policy's `region` to hold it. Loaded from the first brain's dialog, back from
+// paying, from an invitation or an invoice's link, and at each start once connected, for its hook.
 import { html, nothing } from 'lit-html'
 import { live } from 'lit-html/directives/live.js'
 import { signal } from '@preact/signals-core'
@@ -17,6 +18,7 @@ import { getSecret, setSecret } from '../../ui/secrets.js'
 import { openSettings, lockedBy } from '../../ui/dialogs.js'
 import { INCLUDED, TIERS, inEurope, europeanZone } from '../../ui/auto.js'
 import { icons } from '../../ui/menu-icons.js'
+import { save } from '../../ui/save.js'
 import { serviceURL } from '../../core/settings.js'
 import { BRAND } from '../../brand.js'
 import { base64url } from '../../core/oauth.js'
@@ -28,8 +30,19 @@ import { t, intlLocales, useStrings } from '../../core/i18n.js'
 
 await useStrings('included')
 
-/** The least credits are bought for, in this language's numbers. */
-const price = () => new Intl.NumberFormat(intlLocales(), { style: 'currency', currency: INCLUDED.currency, maximumFractionDigits: 0 }).format(INCLUDED.least)
+/** Euros in this language's numbers, whole or to the cent. */
+const money = (/** @type {number} */ euros, cents = 0) => new Intl.NumberFormat(intlLocales(), { style: 'currency', currency: INCLUDED.currency, minimumFractionDigits: cents, maximumFractionDigits: cents }).format(euros)
+/** The least credits are bought for. */
+const price = () => money(INCLUDED.least)
+/** What a payment may be, in euros, chosen here: Stancer's page takes a fixed amount. */
+const AMOUNTS = [INCLUDED.least, 10, 20, 50, 100, 250]
+/** Whether Settings › Brains asks how much to buy. */
+const buying = signal(false)
+/**
+ * Whoever bought's invoices, newest first, and the code of the link in them, as the gateway last said: undefined until
+ * asked, null when it didn't say. @type {import('@preact/signals-core').Signal<{ invoices: { number: string, at: number, amount: number }[], recover: string } | null | undefined>}
+ */
+const bills = signal(undefined)
 const failed = () => notify(t('included.failed'), { alert: true })
 const gateway = () => serviceURL('inference', app.settings.peek(), app.policy)?.replace(/\/?$/, '/')
 /** The gateway's brain here, if any, and its secret, which it holds as its key. */
@@ -51,10 +64,11 @@ const left = signal(undefined)
 /** Where the conversation whose request was refused is kept while the person pays, to ask it again once the credits come. */
 const AGAIN = 'app.included.again'
 
+/** One of the gateway's actions for credits, its response, or null when it can't be reached. @param {string} action @param {Record<string, unknown>} body */
+const post = async (action, body) => { const service = gateway(); return service ? fetch(`${service}${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null) : null }
 /** One of the gateway's actions for credits, its answer, or null when it can't be had. @param {string} action @param {Record<string, unknown>} body */
 async function call(action, body) {
-  const service = gateway()
-  const response = service ? await fetch(`${service}${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null) : null
+  const response = await post(action, body)
   return response && response.status < 500 && response.status !== 429 && response.status !== 400 ? response.json().catch(() => null) : null
 }
 
@@ -79,15 +93,23 @@ export async function begin() {
   if (sessionStorage.getItem('app.private')) import('../first/first.js').then((module) => module.alsoPrivate())
 }
 
-/** To Stripe's page for credits, which brings the person back here. @returns {Promise<void>} */
+/** Credits, so many euros of them asked first in Settings › Brains, which leads to Stancer's page. */
 export async function start() {
   await connect()
-  const out = await call('checkout', { token: await tokenOf(), back: location.origin + location.pathname })
+  buying.value = true
+  openSettings('brains')
+}
+
+/** To Stancer's page for the amount chosen, a business's details for its invoice, which brings the person back here. @param {SubmitEvent} e */
+async function pay(e) {
+  e.preventDefault()
+  const asked = Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (e.currentTarget)))
+  const out = await call('checkout', { ...asked, amount: Number(asked.amount), token: await tokenOf(), back: location.origin + location.pathname })
   return out?.url ? leave(out.url) : failed()
 }
 
 /**
- * Back from Stripe's page (?included) or the pricing page's button (?included=buy), or opening an invitation (?join=…) or
+ * Back from Stancer's page (?included) or the pricing page's button (?included=buy), or opening an invitation (?join=…) or
  * an invoice's link to the credits (?recover=…), which makes this secret whoever bought them.
  * @param {URLSearchParams} params
  */
@@ -103,34 +125,41 @@ export async function back(params) {
   return claim(!invite && !code)
 }
 
-/** The credits the secret holds; patient, while a payment comes through, said on screen until it has. Come, the request refused is asked again. */
+/**
+ * The credits the secret holds; patient, back from paying, said on screen while the payment comes through. Come, the
+ * request refused is asked again; bought, Settings › Invoices opens on the invoice and the link that moves the credits,
+ * which nothing else keeps for the person.
+ */
 async function claim(patient = false) {
   const token = await tokenOf(), again = sessionStorage.getItem(AGAIN)
   sessionStorage.removeItem(AGAIN)
   if (!token) return
-  if (patient) notify(t('included.waiting'), undefined, 40 * 3000)
   for (let tries = patient ? 40 : 1; tries > 0; tries--) {
     const out = await call('claim', { token })
     if (out?.state === 'live') {
       await become(out.owner ? 'owner' : 'member')
       // The versions credits pay for, listed again.
       relist(/** @type {BrainConfig} */ (mine()))
+      bills.value = undefined
       notify(t('included.ready', { name: BRAND.name }))
       continueWithBrain()
       if (again && app.current.peek()?.path !== again) await openConversation(again)
       if (again && app.current.peek()?.path === again) (await import('../../ui/send.js')).retry()
+      if (patient) openSettings('invoices')
       return
     }
+    if (out?.state === 'unpaid') return notify(t('included.unpaid'), { alert: true })
     if (out?.state !== 'waiting') return failed()
+    if (patient && tries === 40) notify(t('included.waiting'), undefined, 40 * 3000)
     await new Promise((resolve) => setTimeout(resolve, 3000))
   }
   notify(t('included.late'), { alert: true })
 }
 
-/** Stripe's page for invoices, for whoever bought. */
-async function invoices() {
-  const out = await call('portal', { token: await tokenOf(), back: location.origin + location.pathname })
-  return out?.url ? leave(out.url) : failed()
+/** An invoice as the gateway makes it, a page of HTML, saved on this device, which alone holds the secret it asks for. @param {string} number */
+async function download(number) {
+  const response = await post('invoice', { token: await tokenOf(), back: location.origin + location.pathname, number })
+  return response?.ok ? save(await response.blob(), `${number}.html`) : failed()
 }
 
 /** An invitation for a colleague, copied: their Jean spends the same credits with a secret of its own. */
@@ -195,15 +224,36 @@ function balance() {
   return typeof left.value !== 'number' ? nothing : html`<p><strong>${t('included.left', { count: left.value })}</strong></p>`
 }
 
+/** How much to buy, from five euros, and a business's details for its invoice, before Stancer's page. */
+const form = () => html`<form class="stack" @submit=${(/** @type {SubmitEvent} */ e) => pay(e).catch(showError)}>
+  <label for="included-amount">${t('included.amount')}<select id="included-amount" name="amount">${AMOUNTS.map((euros) => html`<option value=${euros} ?selected=${euros === 10}>${t('included.pack', { count: euros * 100, price: money(euros) })}</option>`)}</select></label>
+  ${['company', 'vat', 'address'].map((part) => html`<label for=${`included-${part}`}>${t(`included.${part}`)}<input id=${`included-${part}`} name=${part} maxlength=${part === 'vat' ? 20 : 200}
+    autocomplete=${part === 'vat' ? 'off' : part === 'company' ? 'organization' : 'street-address'} dir=${part === 'vat' ? 'ltr' : 'auto'}></label>`)}
+  <div class="row"><button class="button primary">${t('included.pay')} ${icons.external}</button></div></form>`
+
 /** In Settings › Brains, under who answers: what Jean Cloud is, where it answers from, the credits left; free, or for whoever bought them, more, invoices and invitations. */
 function settings() {
   const brain = app.settings.value.brains.find((one) => one.included)
-  const buy = html`<button class="button" @click=${() => start()}>${t('included.buy', { price: price() })} ${icons.external}</button>`
-  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t('included.text')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`<div class="row">${buy}${brain.included === 'owner'
-    ? html`<button class="button" @click=${invoices}>${t('included.manage')} ${icons.external}</button><button class="button" @click=${invite}>${t('included.invite')}</button>` : nothing}</div>`}</section>` : nothing
+  const buy = buying.value ? nothing : html`<button class="button" @click=${() => { buying.value = true }}>${t('included.buy', { price: price() })}</button>`
+  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t('included.text')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`${buying.value ? form() : nothing}<div class="row">${buy}${brain.included === 'owner'
+    ? html`<button class="button" @click=${() => openSettings('invoices')}>${t('included.manage')}</button><button class="button" @click=${invite}>${t('included.invite')}</button>` : nothing}</div>`}</section>` : nothing
+}
+
+/** Settings › Invoices, for whoever bought: the link that moves the credits to another device, then each invoice, newest first, to download. */
+function invoices() {
+  if (bills.value === undefined) {
+    bills.value = null
+    void tokenOf().then((token) => (token ? call('invoices', { token }) : null)).then((out) => { if (out?.invoices) bills.value = out })
+  }
+  const out = bills.value, link = out && `${location.origin}${location.pathname}?recover=${out.recover}`, day = new Intl.DateTimeFormat(intlLocales(), { dateStyle: 'long' })
+  return html`<header class="general-head"><h2>${t('included.manage')}</h2></header>${out && link ? html`<section><p>${t('included.keep')}</p><div class="machine-line"><code dir="ltr">${link}</code>
+    <button class="button subtle" @click=${() => navigator.clipboard.writeText(link).then(() => notify(t('toast.copied')))}>${icons.copy} ${t('action.copy')}</button></div></section>
+    <section><ul class="list">${out.invoices.map(({ number, at, amount }) => html`<li><div class="item"><span class="item-text"><strong id=${`invoice-${number}`}>${number}</strong><small>${day.format(at)} · ${money(amount / 100, 2)}</small></span>
+      <button class="button" aria-describedby=${`invoice-${number}`} @click=${() => download(number).catch(showError)}>${icons.download} ${t('included.download')}</button></div></li>`)}</ul></section>` : nothing}`
 }
 
 // Policy holds where it answers from: a brain made before it moves there.
 if (held()) void answerFrom(held() === 'europe')
 
-register({ id: 'included', hooks: [{ on: 'turn.step', run: (e, next) => (e.brain?.included ? guarded(e, next) : next(e)) }], slots: { brains: { id: 'included', at: 4, draw: settings } } })
+register({ id: 'included', hooks: [{ on: 'turn.step', run: (e, next) => (e.brain?.included ? guarded(e, next) : next(e)) }], slots: { brains: { id: 'included', at: 4, draw: settings },
+  settings: { id: 'invoices', at: 25, label: 'included.manage', icon: icons.scroll, when: () => app.settings.value.brains.some((one) => one.included === 'owner'), draw: invoices } } })

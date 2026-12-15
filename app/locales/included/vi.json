@@ -7,10 +7,21 @@
     "other": "Còn {count} tín dụng"
   },
   "included.buy": "Mua tín dụng, từ {price}",
+  "included.amount": "Số tiền",
+  "included.pack": {
+    "other": "{price} · {count} tín dụng"
+  },
+  "included.company": "Tên công ty, để ghi trên hóa đơn (không bắt buộc)",
+  "included.vat": "Mã số thuế VAT (không bắt buộc)",
+  "included.address": "Địa chỉ công ty (không bắt buộc)",
+  "included.pay": "Tiếp tục thanh toán",
   "included.manage": "Hóa đơn",
+  "included.keep": "Hãy giữ đường liên kết này: khi mở trên thiết bị khác, nó sẽ chuyển tín dụng của bạn sang đó. Mỗi hóa đơn cũng có đường liên kết này.",
+  "included.download": "Tải về",
   "included.invite": "Mời đồng nghiệp",
   "included.invited": "Đã sao chép lời mời. Ai mở lời mời sẽ có bộ não riêng, dùng tín dụng của bạn.",
   "included.waiting": "Đã nhận thanh toán. Đang cộng tín dụng cho bạn…",
+  "included.unpaid": "Thanh toán không thành công và chưa có khoản nào bị trừ.",
   "included.ready": "{name} Cloud đã sẵn sàng.",
   "included.late": "Tín dụng của bạn chưa về. Tín dụng sẽ về trong vài phút nữa.",
   "included.failed": "Dịch vụ thanh toán không phản hồi. Hãy thử lại sau ít phút.",

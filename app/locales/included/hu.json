@@ -8,10 +8,22 @@
     "other": "{count} kredit maradt"
   },
   "included.buy": "Kreditvásárlás, {price} összegtől",
+  "included.amount": "Összeg",
+  "included.pack": {
+    "one": "{price} · {count} kredit",
+    "other": "{price} · {count} kredit"
+  },
+  "included.company": "Cégnév a számlára (nem kötelező)",
+  "included.vat": "Közösségi adószám (nem kötelező)",
+  "included.address": "Cég címe (nem kötelező)",
+  "included.pay": "Tovább a fizetéshez",
   "included.manage": "Számlák",
+  "included.keep": "Őrizd meg ezt a linket: egy másik eszközön megnyitva oda viszi a kreditjeidet. Minden számlán is szerepel.",
+  "included.download": "Letöltés",
   "included.invite": "Kolléga meghívása",
   "included.invited": "Meghívó kimásolva. Aki megnyitja, saját agyat kap, amely a te kreditjeidet használja.",
   "included.waiting": "A fizetés megérkezett. Jóváírjuk a kreditjeidet…",
+  "included.unpaid": "A fizetés nem ment végbe, és nem történt terhelés.",
   "included.ready": "{name} Cloud készen áll.",
   "included.late": "A kreditjeid még nem érkeztek meg. Néhány percen belül meg kellene jönniük.",
   "included.failed": "A fizetési szolgáltatás nem válaszolt. Próbáld újra kicsit később.",

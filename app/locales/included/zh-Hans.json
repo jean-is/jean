@@ -7,10 +7,21 @@
     "other": "剩余 {count} 积分"
   },
   "included.buy": "购买积分，{price} 起",
+  "included.amount": "金额",
+  "included.pack": {
+    "other": "{price} · {count} 积分"
+  },
+  "included.company": "发票上的公司名称（可选）",
+  "included.vat": "增值税号（可选）",
+  "included.address": "公司地址（可选）",
+  "included.pay": "继续付款",
   "included.manage": "发票",
+  "included.keep": "请保存这个链接：在另一台设备上打开它，你的积分就会转到那里。每张发票里也都有这个链接。",
+  "included.download": "下载",
   "included.invite": "邀请同事",
   "included.invited": "邀请已复制。打开它的人会得到一个属于自己的大脑，花的是你的积分。",
   "included.waiting": "已收到付款。正在为你添加积分…",
+  "included.unpaid": "付款未成功，没有扣任何费用。",
   "included.ready": "{name} Cloud 已就绪。",
   "included.late": "你的积分还没到账，几分钟内应该就会到。",
   "included.failed": "支付服务没有响应。请稍后重试。",

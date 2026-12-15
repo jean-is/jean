@@ -7,10 +7,21 @@
     "other": "Kredit {count} fọdụrụ"
   },
   "included.buy": "Zụta kredit, malite na {price}",
+  "included.amount": "Ego ole",
+  "included.pack": {
+    "other": "{price} · kredit {count}"
+  },
+  "included.company": "Aha ụlọ ọrụ, maka akwụkwọ ụgwọ (nhọrọ)",
+  "included.vat": "Nọmba VAT (nhọrọ)",
+  "included.address": "Adreesị ụlọ ọrụ (nhọrọ)",
+  "included.pay": "Gaa n’ihu ịkwụ ụgwọ",
   "included.manage": "Akwụkwọ ụgwọ",
+  "included.keep": "Debe njikọ a: ọ bụrụ na e mepee ya na ngwaọrụ ọzọ, ọ ga-ebuga kredit gị ebe ahụ. Ọ dịkwa n’akwụkwọ ụgwọ ọ bụla.",
+  "included.download": "Budata",
   "included.invite": "Kpọọ onye ọrụ ibe",
   "included.invited": "E depụtala òkù ahụ. Onye ọ bụla meghere ya ga-enweta ụbụrụ nke ya, nke na-eji kredit gị.",
   "included.waiting": "Anatala ụgwọ. A na-etinye kredit gị…",
+  "included.unpaid": "Ịkwụ ụgwọ agaghị, ọ dịghịkwa ihe e wepụrụ.",
   "included.ready": "{name} Cloud adịla njikere.",
   "included.late": "Kredit gị abịabeghị. Ọ kwesịrị ịbịa n’ime nkeji ole na ole.",
   "included.failed": "Sevisi ịkwụ ụgwọ azaghị. Nwaa ọzọ n’oge na-adịghị anya.",

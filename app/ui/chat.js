@@ -416,8 +416,8 @@ const asking = (helper) => (helper ? html`<p class="approval-from">${icons.helpe
 
 /** Brain label rendered in the current language from structured data. @param {ToolCallInfo} entry */
 export function brainName(entry) {
-  const { provider, model } = entry.rawInput ?? {}
-  return provider && model ? brainLabel(/** @type {any} */ ({ provider, model, api: provider === 'device' ? 'device' : '' })) : entry.title
+  const { provider, model, included } = entry.rawInput ?? {}
+  return provider && model ? brainLabel(/** @type {any} */ ({ provider, model, included, api: provider === 'device' ? 'device' : '' })) : entry.title
 }
 
 /**

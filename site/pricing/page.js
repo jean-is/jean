@@ -27,8 +27,8 @@ export const SEAT = { plan: 'Claude Enterprise', month: 20, currency: 'USD', sou
  * Jean Cloud (D784): a hundred credits' price in euros, VAT included, and the least bought at once; the AI a hundred
  * credits buy at its providers' list prices, in US dollars as Jean counts what answers cost (D711), the gateway's `credit`
  * a hundred times (inference/); and whether they can be bought yet. Its button opens Jean (?included=buy), which goes on
- * to Stripe's own page, never one drawn inside a page of the site (D725), so that what pays is tied to the Jean that
- * answers (app/caps/included/).
+ * to the amount and then Stancer's own page, never one drawn inside a page of the site (D725), so that what pays is tied to
+ * the Jean that answers (app/caps/included/).
  */
 export const PLUS = { hundred: 1, least: 5, value: 0.67, open: false }
 

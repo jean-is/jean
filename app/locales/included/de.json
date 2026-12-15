@@ -8,10 +8,22 @@
     "other": "Noch {count} Credits"
   },
   "included.buy": "Credits kaufen, ab {price}",
+  "included.amount": "Betrag",
+  "included.pack": {
+    "one": "{price} · {count} Credit",
+    "other": "{price} · {count} Credits"
+  },
+  "included.company": "Firmenname, für die Rechnung (optional)",
+  "included.vat": "USt-IdNr. (optional)",
+  "included.address": "Firmenadresse (optional)",
+  "included.pay": "Weiter zur Zahlung",
   "included.manage": "Rechnungen",
+  "included.keep": "Bewahre diesen Link auf: Auf einem anderen Gerät geöffnet, bringt er deine Credits dorthin. Jede Rechnung enthält ihn auch.",
+  "included.download": "Herunterladen",
   "included.invite": "Teammitglied einladen",
   "included.invited": "Einladung kopiert. Wer sie öffnet, bekommt ein eigenes Gehirn, das deine Credits verbraucht.",
   "included.waiting": "Zahlung erhalten. Deine Credits werden gutgeschrieben…",
+  "included.unpaid": "Die Zahlung ist nicht durchgegangen, und es wurde nichts abgebucht.",
   "included.ready": "{name} Cloud ist bereit.",
   "included.late": "Deine Credits sind noch nicht da. Sie sollten in wenigen Minuten ankommen.",
   "included.failed": "Der Zahlungsdienst hat nicht geantwortet. Versuche es gleich noch einmal.",

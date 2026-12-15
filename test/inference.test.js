@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: MIT
 // Jean's inference gateway (inference/, D784), against Google's sign-in, Vertex AI at its global endpoint and its European
-// multi-region, and Stripe, as fakes that keep what they were asked.
+// multi-region, and Stancer, as fakes that keep what they were asked.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { inference, formOf, placeOf, signed } from '../inference/inference.js'
+import { inference, placeOf, signed } from '../inference/inference.js'
 
 const ORIGIN = 'https://jean.is'
-const SECRET = 'whsec_test'
+/** The secret Stancer gives a webhook's endpoint, in hex as its examples read it. */
+const SECRET = 'a3f1c2d4e5b60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
 const FLASH = 'google/gemini-3.8-flash', HYDROGEN = 'google/gemini-4-hydrogen', CARBON = 'google/gemini-4-carbon', HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-5'
 const WORLD = 'https://aiplatform.googleapis.test/v1/projects/jean/locations/global', VERTEX = 'https://aiplatform.eu.rep.googleapis.test/v1/projects/jean/locations/eu'
-const GOOGLE = 'https://oauth2.googleapis.test/token'
+const GOOGLE = 'https://oauth2.googleapis.test/token', STANCER = 'https://api.stancer.test'
+const SELLER = { name: 'Warehouse SAS', lines: ['SAS au capital de 1 000 €', '66 avenue des Champs-Élysées, 75008 Paris, France', 'RCS Paris 949 551 618'], vat: 'FR00949551618' }
 const token = (/** @type {string} */ c) => c.repeat(43)
 
-/** Stripe's signature over a body, as its header carries it. @param {string} body @param {number} at */
-async function signature(body, at, secret = SECRET) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+/** Stancer's signature over a body, as its Stancer-Signature header carries it, with the versions that may come beside. @param {string} body @param {number} at */
+async function signature(body, at, secret = SECRET, more = '') {
+  const key = await crypto.subtle.importKey('raw', Uint8Array.from(secret.match(/../g) ?? [], (pair) => parseInt(pair, 16)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const time = Math.floor(at / 1000)
   const mac = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${time}.${body}`)))].map((b) => b.toString(16).padStart(2, '0')).join('')
-  return `t=${time},v1=${mac}`
+  return `t=${time},${more}v1=${mac}`
 }
 
 /** An answer streamed as Claude streams it on Vertex: what it read in its first event, what it wrote in its last. */
@@ -56,21 +58,28 @@ function setup(more = {}) {
   let clock = Date.parse('2027-03-10T12:00:00Z')
   /** @type {{ method: string, url: string, body: any, headers: Headers }[]} */
   const calls = []
-  const fakes = { told: true, google: true, vertex: 200, units: 10 }
-  /** Stripe's checkouts, by id, as it made them. @type {string[]} */
-  const sessions = []
+  const fakes = { told: true, google: true, vertex: 200, stancer: 200 }
+  /** Stancer's payment intents, by id, as it made them and as the person left them on its page. @type {Map<string, Record<string, any>>} */
+  const intents = new Map()
   /** @type {typeof fetch} */
   const fake = async (input, init = {}) => {
     const url = String(input), method = init.method ?? 'GET'
     const body = init.body instanceof URLSearchParams ? Object.fromEntries(init.body) : init.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ method, url, body, headers: new Headers(init.headers) })
-    if (url.includes('stripe') && url.endsWith('/checkout/sessions')) {
-      sessions.push(`cs_${calls.length}`)
-      return Response.json({ id: sessions.at(-1), url: `https://checkout.stripe.com/c/pay/${sessions.at(-1)}` })
+    // Stancer makes a payment intent, says how it stands, and captures one authorized.
+    if (url.startsWith(STANCER)) {
+      if (fakes.stancer !== 200) return Response.json({ detail: 'Unavailable' }, { status: fakes.stancer })
+      const [, id, capture] = /^\/v2\/payment_intents\/(pi_\w+)?(\/capture)?$/.exec(new URL(url).pathname) ?? []
+      if (!id && method === 'POST') {
+        const made = { id: `pi_${intents.size + 1}`, status: 'require_payment_method', url: `https://payment.stancer.test/payment_intents/pi_${intents.size + 1}`, ...body }
+        intents.set(made.id, made)
+        return Response.json(made)
+      }
+      const intent = intents.get(id)
+      if (!intent || (capture && intent.status !== 'authorized')) return Response.json({ detail: 'No' }, { status: intent ? 409 : 404 })
+      if (capture) intent.status = 'processing'
+      return Response.json(intent)
     }
-    // The units bought, as the person left them on Stripe's page.
-    if (url.includes('stripe') && url.endsWith('/line_items')) return Response.json({ data: [{ quantity: fakes.units }] })
-    if (url.includes('stripe') && url.endsWith('/billing_portal/sessions')) return Response.json({ url: 'https://billing.stripe.com/p/session/1' })
     // Google signs in a service account whose assertion its key signed, for an hour; Vertex answers whoever it signed in.
     if (url === GOOGLE) {
       const [head, claims, mac] = String(body.assertion).split('.')
@@ -91,13 +100,14 @@ function setup(more = {}) {
   }
   const state = /** @type {import('../inference/inference.js').State} */ ({ format: 1, accounts: {}, gifts: {} })
   let saved = 0
-  const handle = inference({ origins: [ORIGIN], models: [FLASH, CARBON], free: { models: [FLASH], gift: 0 }, credit: 0.0001, google: { account: ACCOUNT, world: { api: WORLD, models: PRICES } },
-    stripe: { key: 'sk_test', webhook: SECRET, price: 'price_credits', footer: 'Move these credits: {link}', api: 'https://api.stripe.test/v1' }, ...more },
-  { state, save: async () => { saved++ }, fetch: fake, now: () => clock })
-  /** @param {string} action @param {Record<string, string>} body */
+  const config = /** @type {import('../inference/inference.js').Config} */ ({ origins: [ORIGIN], models: [FLASH, CARBON], free: { models: [FLASH], gift: 0 }, credit: 0.0001,
+    google: { account: ACCOUNT, world: { api: WORLD, models: PRICES } }, stancer: { key: 'stest_key', webhook: SECRET, seller: SELLER, item: 'Jean Cloud, {credits} credits', prefix: 'JC-', api: `${STANCER}/` }, ...more })
+  const handle = inference(config, { state, save: async () => { saved++ }, fetch: fake, now: () => clock })
+  /** @param {string} action @param {Record<string, unknown>} body */
   const post = async (action, body, origin = ORIGIN) => {
-    const response = await handle(new Request(`https://inference.jean.is/${action}`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }), { address: '203.0.113.9' })
-    return { status: response.status, json: await response.json().catch(() => null), headers: response.headers }
+    const response = await handle(new Request(`https://gateway.jean.is/inference/${action}`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }), { address: '203.0.113.9' })
+    const text = await response.text()
+    return { status: response.status, json: text.startsWith('{') ? JSON.parse(text) : null, text, headers: response.headers }
   }
   /**
    * A request to the brain, read whole. @param {string} key @param {Record<string, any>} [body] @param {string} [address]
@@ -105,41 +115,41 @@ function setup(more = {}) {
    */
   const ask = async (key, body = { model: FLASH, stream: true, messages: [{ role: 'user', content: 'Hi' }] }, address = '203.0.113.9', headers = { origin: ORIGIN }, at = '/v1/chat/completions') => {
     const keyed = at.endsWith('/messages') ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : { authorization: `Bearer ${key}` }
-    const response = await handle(new Request(`https://inference.jean.is${at}`, { method: 'POST', headers: { ...keyed, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), { address })
+    const response = await handle(new Request(`https://gateway.jean.is/inference${at}`, { method: 'POST', headers: { ...keyed, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), { address })
     const text = await response.text()
     await new Promise((resolve) => setTimeout(resolve, 0))
     return { status: response.status, text, error: /** @type {string | undefined} */ (JSON.parse(text.startsWith('{') ? text : '{}').error?.message), headers: response.headers }
   }
-  /** One of Stripe's events, signed. @param {string} type @param {Record<string, any>} object */
-  const event = async (type, object, sign = signature) => {
-    const body = JSON.stringify({ id: 'evt_1', type, data: { object } })
-    return (await handle(new Request('https://inference.jean.is/webhook', { method: 'POST', headers: { 'stripe-signature': await sign(body, clock) }, body }))).status
+  /** One of Stancer's events, signed, heard once the gateway has done what it does after answering. @param {string} type @param {Record<string, any>} data */
+  const event = async (type, data, sign = signature) => {
+    const body = JSON.stringify({ id: 'evt_1', type, data })
+    const status = (await handle(new Request('https://gateway.jean.is/inference/webhook', { method: 'POST', headers: { 'stancer-signature': await sign(body, clock) }, body }))).status
+    await handle.flush()
+    return status
   }
-  /** A checkout Stripe made, paid, as its event carries it: the first, or the nth. */
-  const paid = (n = 1) => ({ id: sessions[n - 1], object: 'checkout.session', payment_status: 'paid', customer: 'cus_1', metadata: { account: Object.keys(state.accounts)[0] } })
-  /** Buys credits with this secret, so many units of a hundred. @param {string} key */
-  const buy = async (key, units = 10) => {
-    await post('checkout', { token: key, back: `${ORIGIN}/` })
-    fakes.units = units
-    await event('checkout.session.completed', paid(sessions.length))
+  /** Buys credits with this secret, so many euros of them, a business's details perhaps: paid on Stancer's page, which says so. @param {string} key */
+  const buy = async (key, amount = 10, buyer = {}) => {
+    const { json } = await post('checkout', { token: key, back: `${ORIGIN}/`, amount, ...buyer })
+    const id = String(json.url).split('/').pop() ?? ''
+    Object.assign(/** @type {Record<string, any>} */ (intents.get(id)), { status: 'authorized' })
+    await event('payment_intent.authorized', intents.get(id) ?? {})
+    return id
   }
   /** What a secret has left to spend. @param {string} key */
   const balance = async (key) => (await post('balance', { token: key })).json
   const sent = () => calls.filter((call) => call.url.endsWith('/chat/completions')).map((call) => call.body)
-  return { handle, post, ask, event, paid, buy, balance, calls, sessions, sent, fakes, state, saved: () => saved, tick: (/** @type {number} */ ms) => { clock += ms }, now: () => clock }
+  return { handle, config, post, ask, event, buy, balance, calls, intents, sent, fakes, state, saved: () => saved, tick: (/** @type {number} */ ms) => { clock += ms }, now: () => clock }
 }
 
-test('Stripe reads parameters nested in brackets', () => {
-  assert.equal(String(formOf({ mode: 'payment', line_items: [{ price: 'p', quantity: 1 }], metadata: { a: 'b' }, skip: undefined })),
-    'mode=payment&line_items%5B0%5D%5Bprice%5D=p&line_items%5B0%5D%5Bquantity%5D=1&metadata%5Ba%5D=b')
-})
-
-test('only a body Stripe signed, lately, is heard', async () => {
+test('only a body Stancer signed, lately, is heard: its v1 among any other version, the secret read as hex', async () => {
   const at = Date.now()
   assert.ok(await signed('{}', await signature('{}', at), SECRET, at))
+  assert.ok(await signed('{}', await signature('{}', at, SECRET, 'v0=00,v9=ff,v1=00,'), SECRET, at), 'another version, or another v1, passed over')
   assert.ok(!(await signed('{"x":1}', await signature('{}', at), SECRET, at)))
-  assert.ok(!(await signed('{}', await signature('{}', at, 'other'), SECRET, at)))
-  assert.ok(!(await signed('{}', await signature('{}', at), SECRET, at + 600_000)))
+  assert.ok(!(await signed('{}', await signature('{}', at, SECRET.replace('a', 'b')), SECRET, at)))
+  assert.ok(!(await signed('{}', await signature('{}', at), SECRET, at + 61_000)), 'more than a minute old')
+  assert.ok(!(await signed('{}', (await signature('{}', at)).replace(/^t=\d+,/, ''), SECRET, at)), 'no time')
+  assert.ok(!(await signed('{}', await signature('{}', at), '', at)), 'no secret')
 })
 
 test('an address is counted as one machine holds it: IPv4 whole, IPv6 by its /64', () => {
@@ -151,7 +161,7 @@ test('an address is counted as one machine holds it: IPv4 whole, IPv6 by its /64
 
 test('without an account, a secret gets free AI at once: passed to Vertex AI’s global endpoint as the service account, nothing kept, its cost counted', async () => {
   const s = setup()
-  const models = await s.handle(new Request('https://inference.jean.is/v1/models', { headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN } }), { address: '203.0.113.9' })
+  const models = await s.handle(new Request('https://gateway.jean.is/inference/v1/models', { headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN } }), { address: '203.0.113.9' })
   assert.deepEqual((await models.json()).data, [{ type: 'model', id: FLASH, name: FLASH, display_name: FLASH, context_length: 1_048_576, max_input_tokens: 1_048_576 }])
   // As Jean sends it to an OpenRouter brain: its routing, plugins and search, and a function.
   const out = await s.ask(token('a'), { model: FLASH, stream: true, messages: [{ role: 'user', content: 'Hi' }], max_tokens: 99_000, user: 'x', provider: { zdr: true }, plugins: [{ id: 'web' }],
@@ -209,7 +219,7 @@ test('an answer that ends before saying what it used is counted at a guess; one 
   // A reader that goes before the end, before what it used was said: 0.02.
   const t = setup({ free: { models: [FLASH], day: 0.02, gift: 0 } })
   t.fakes.told = false
-  const response = await t.handle(new Request('https://inference.jean.is/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN }, body: JSON.stringify({ model: FLASH, stream: true, messages: [] }) }), { address: '1.1.1.1' })
+  const response = await t.handle(new Request('https://gateway.jean.is/inference/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN }, body: JSON.stringify({ model: FLASH, stream: true, messages: [] }) }), { address: '1.1.1.1' })
   await response.body?.cancel()
   await new Promise((resolve) => setTimeout(resolve, 0))
   assert.match(String((await t.ask(token('a'), undefined, '1.1.1.1')).error), /^day: /)
@@ -221,15 +231,15 @@ test('every caller is held: a key of the right shape, Jean’s origins, a few at
   assert.equal((await s.ask(token('a'), undefined, undefined, { origin: 'https://evil.example' })).status, 403)
   assert.equal((await s.ask(token('a'), { model: FLASH, messages: [{ role: 'user', content: 'x'.repeat(10_000_001) }] })).status, 413)
   // Three answers still being read: a fourth waits.
-  const open = await Promise.all([0, 1, 2].map(() => s.handle(new Request('https://inference.jean.is/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${token('b')}` }, body: JSON.stringify({ model: FLASH, stream: true, messages: [] }) }), { address: '1.1.1.1' })))
+  const open = await Promise.all([0, 1, 2].map(() => s.handle(new Request('https://gateway.jean.is/inference/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${token('b')}` }, body: JSON.stringify({ model: FLASH, stream: true, messages: [] }) }), { address: '1.1.1.1' })))
   const fourth = await s.ask(token('b'), undefined, '1.1.1.1')
   assert.equal(fourth.status, 429)
   assert.equal(fourth.headers.get('retry-after'), '5')
   await Promise.all(open.map((response) => response.text()))
   assert.equal((await s.ask(token('b'), undefined, '1.1.1.1')).status, 200)
-  for (let at = 0; at < 60; at++) await s.handle(new Request('https://inference.jean.is/v1/models', { headers: { authorization: `Bearer ${token('c')}` } }), { address: '9.9.9.9' })
+  for (let at = 0; at < 60; at++) await s.handle(new Request('https://gateway.jean.is/inference/v1/models', { headers: { authorization: `Bearer ${token('c')}` } }), { address: '9.9.9.9' })
   assert.equal((await s.ask(token('c'), undefined, '9.9.9.9')).status, 429)
-  const preflight = await s.handle(new Request('https://inference.jean.is/v1/chat/completions', { method: 'OPTIONS', headers: { origin: ORIGIN } }))
+  const preflight = await s.handle(new Request('https://gateway.jean.is/inference/v1/chat/completions', { method: 'OPTIONS', headers: { origin: ORIGIN } }))
   assert.equal(preflight.status, 204)
   // Anthropic's headers too, which Jean sends from Europe.
   assert.equal(preflight.headers.get('access-control-allow-headers'), 'authorization, content-type, x-api-key, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access')
@@ -242,7 +252,7 @@ test('every caller is held: a key of the right shape, Jean’s origins, a few at
 test('past its day, a secret has welcome credits once, for every version, kept only once it spends them; they count in everyone’s day, and go after a month unspent', async () => {
   const s = setup({ free: { models: [FLASH], day: 0.01, everyone: 0.05, gift: 300 } })
   // Before it spends any, its versions are every one, and what it has to spend its welcome credits.
-  const models = await s.handle(new Request('https://inference.jean.is/v1/models', { headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN } }), { address: '203.0.113.9' })
+  const models = await s.handle(new Request('https://gateway.jean.is/inference/v1/models', { headers: { authorization: `Bearer ${token('a')}`, origin: ORIGIN } }), { address: '203.0.113.9' })
   assert.deepEqual((await models.json()).data.map((/** @type {{ id: string }} */ model) => model.id), [FLASH, CARBON])
   assert.deepEqual(await s.balance(token('a')), { credits: 300 })
   assert.equal((await s.ask(token('a'))).status, 200)
@@ -265,50 +275,58 @@ test('past its day, a secret has welcome credits once, for every version, kept o
   assert.deepEqual(s.state.gifts, {})
 })
 
-test('credits bought on Stripe’s page are the secret’s: counted once Stripe says it was paid, once, spent as it asks, more bought on top, gone after a year', async () => {
+test('credits bought on Stancer’s page are the secret’s: so many euros chosen in Jean, captured and counted once the payment is authorized, heard of or asked, spent as it asks, more bought on top, gone after a year', async () => {
   const s = setup()
-  const out = await s.post('checkout', { token: token('a'), back: `${ORIGIN}/` })
-  assert.match(out.json.url, /^https:\/\/checkout\.stripe\.com\//)
-  const session = s.calls[0].body
-  assert.equal(session.mode, 'payment')
-  assert.deepEqual([session['line_items[0][price]'], session['line_items[0][quantity]'], session['line_items[0][adjustable_quantity][enabled]'], session['line_items[0][adjustable_quantity][minimum]'], session['line_items[0][adjustable_quantity][maximum]']], ['price_credits', '10', 'true', '5', '250'])
-  assert.equal(session.customer_creation, 'always')
-  assert.equal(session['invoice_creation[enabled]'], 'true')
-  // The invoice carries the address that moves the credits to another device.
-  assert.match(session['invoice_creation[invoice_data][footer]'], /^Move these credits: https:\/\/jean\.is\/\?recover=[\w-]{43}$/)
-  assert.equal(session.success_url, `${ORIGIN}/?included`)
+  // Whole euros, from five to 250, chosen before Stancer's page, whose amount is fixed.
+  for (const amount of [4, 251, 10.5, 'ten', undefined]) assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount })).status, 400)
+  const out = await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 })
+  assert.equal(out.json.url, 'https://payment.stancer.test/payment_intents/pi_1')
+  const [made] = s.calls.filter((call) => call.url.startsWith(STANCER))
+  assert.deepEqual([made.method, made.url, made.headers.get('authorization')], ['POST', `${STANCER}/v2/payment_intents/`, `Basic ${btoa('stest_key:')}`])
+  // A card alone, authorized and captured once the gateway counts it; back to Jean at ?included.
+  assert.deepEqual(made.body, { amount: 500, currency: 'eur', description: 'Jean Cloud, 500 credits', methods_allowed: ['card'], capture: false, return_url: `${ORIGIN}/?included` })
   assert.ok(!JSON.stringify(s.state).includes(token('a')), 'only the secret’s hash is kept')
+  // Back without paying, nothing to wait for; under way, waiting; nothing to spend meanwhile.
+  assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'unpaid' })
+  Object.assign(/** @type {any} */ (s.intents.get('pi_1')), { status: 'require_authentication' })
   assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'waiting' })
   assert.match(String((await s.ask(token('a'), { model: CARBON, messages: [] })).error), /^credits: /, 'nothing paid yet')
 
-  // Three units, as the person left them on Stripe's page: 300 credits, counted once however often Stripe says it.
-  s.fakes.units = 3
-  assert.equal(await s.event('checkout.session.completed', { ...s.paid(), payment_status: 'unpaid' }), 200)
-  assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'waiting' }, 'a slower means isn’t paid yet')
-  assert.equal(await s.event('checkout.session.async_payment_succeeded', s.paid()), 200)
-  assert.equal(await s.event('checkout.session.completed', s.paid()), 200)
+  // Authorized: Stancer's event is answered at once, then the payment captured and counted, once however often it's heard of.
+  Object.assign(/** @type {any} */ (s.intents.get('pi_1')), { status: 'authorized' })
+  assert.equal(await s.event('payment_intent.authorized', s.intents.get('pi_1') ?? {}), 204)
+  assert.equal(s.intents.get('pi_1')?.status, 'processing')
+  assert.equal(await s.event('payment.succeeded', { id: 'paym_1', payment_intent: 'pi_1', status: 'to_capture' }), 204)
+  assert.equal(s.calls.filter((call) => call.url.endsWith('/capture')).length, 1)
   assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'live', owner: true })
-  assert.deepEqual(await s.balance(token('a')), { credits: 300, owner: true })
+  assert.deepEqual(await s.balance(token('a')), { credits: 500, owner: true })
 
   // Spent as it asks, Carbon 200 credits a request; past them, the last request's cost carried.
-  assert.equal((await s.ask(token('a'), { model: CARBON, stream: false, messages: [] })).status, 200)
-  assert.equal((await s.ask(token('a'), { model: CARBON, stream: true, messages: [] })).status, 200)
+  for (const stream of [false, true, false]) assert.equal((await s.ask(token('a'), { model: CARBON, stream, messages: [] })).status, 200)
   const spent = await s.ask(token('a'), { model: CARBON, messages: [] })
   assert.equal(spent.status, 402)
   assert.match(String(spent.error), /^credits: /)
   assert.deepEqual(await s.balance(token('a')), { credits: 0, owner: true })
   await s.handle.flush()
   const account = Object.values(s.state.accounts)[0]
-  assert.deepEqual([account.credits, account.members[0].used], [-100, 400])
+  assert.deepEqual([account.credits, account.members[0].used], [-100, 600])
   // Flash still answers, from today's free AI.
   assert.equal((await s.ask(token('a'))).status, 200)
 
-  // More, bought as the same customer, adds to what is left, what was carried taken from it.
-  await s.post('checkout', { token: token('a'), back: `${ORIGIN}/` })
-  assert.equal(s.calls.filter((call) => call.url.endsWith('/checkout/sessions')).at(-1)?.body.customer, 'cus_1')
-  s.fakes.units = 10
-  await s.event('checkout.session.completed', s.paid(2))
+  // More, its event never come: Jean, back, asks, and the gateway asks Stancer. It adds to what is left, what was carried taken from it.
+  await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 10 })
+  // The number as French writes it, on Stancer's page as on the invoice: a thousand with a narrow no-break space.
+  const asked = s.calls.filter((call) => call.method === 'POST' && call.url === `${STANCER}/v2/payment_intents/`).at(-1)
+  assert.equal(asked?.body.description, `Jean Cloud, 1${String.fromCharCode(0x202f)}000 credits`)
+  Object.assign(/** @type {any} */ (s.intents.get('pi_2')), { status: 'authorized' })
+  assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'live', owner: true })
   assert.deepEqual(await s.balance(token('a')), { credits: 900, owner: true })
+  assert.deepEqual(account.invoices?.map(({ number, amount, payment }) => [number, amount, payment]), [['JC-000001', 500, 'pi_1'], ['JC-000002', 1000, 'pi_2']])
+  // Stancer unavailable while Jean asks: still waiting, not lost.
+  await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 })
+  s.fakes.stancer = 503
+  assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'waiting' })
+  s.fakes.stancer = 200
   // A year after the last bought, what is left ends.
   s.tick(366 * 86_400_000)
   assert.deepEqual(await s.balance(token('a')), { credits: 0, owner: true })
@@ -317,7 +335,44 @@ test('credits bought on Stripe’s page are the secret’s: counted once Stripe 
   assert.match(String((await s.ask(token('a'), { model: CARBON, messages: [] })).error), /^credits: /)
 })
 
-test('a team: whoever bought invites, each colleague’s Jean joins and spends the same credits, and only the buyer buys more and sees invoices', async () => {
+test('the gateway makes the invoices: numbered in sequence across buyers, in French and English, VAT included, the seller as it was, a business’s details escaped, downloaded by whoever bought alone', async () => {
+  const s = setup()
+  await s.buy(token('a'), 10, { company: ' Acme <SAS>\n', vat: 'FR40123456789', address: '1 rue de la Paix,\n75002 Paris' })
+  await s.buy(token('b'), 5)
+  const { json } = await s.post('invoices', { token: token('a') })
+  assert.deepEqual(json.invoices, [{ number: 'JC-000001', at: s.now(), amount: 1000 }])
+  assert.match(json.recover, /^[\w-]{43}$/)
+  assert.deepEqual((await s.post('invoices', { token: token('b') })).json.invoices.map((/** @type {{ number: string }} */ one) => one.number), ['JC-000002'])
+  // The seller and its words changed later: the invoice keeps them as they were.
+  s.config.stancer = { .../** @type {import('../inference/inference.js').Stancer} */ (s.config.stancer), seller: { ...SELLER, name: 'Someone else' }, item: 'Other words' }
+  const page = await s.post('invoice', { token: token('a'), back: `${ORIGIN}/`, number: 'JC-000001' })
+  assert.equal(page.status, 200)
+  assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8')
+  assert.equal(page.headers.get('content-disposition'), 'attachment; filename="JC-000001.html"')
+  const text = page.text
+  assert.match(text, /<html lang="fr">/)
+  assert.match(text, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"/)
+  assert.match(text, /<h1>Facture <span lang="en">Invoice<\/span> JC-000001<\/h1>/)
+  assert.match(text, /Warehouse SAS<br>SAS au capital de 1 000 €<br>66 avenue des Champs-Élysées, 75008 Paris, France<br>RCS Paris 949 551 618<br>N° de TVA <span lang="en">VAT number<\/span> FR00949551618/)
+  assert.ok(!text.includes('Someone else') && !text.includes('Other words'))
+  assert.match(text, /Acme &#60;SAS&#62;<br>1 rue de la Paix, 75002 Paris<br>N° de TVA <span lang="en">VAT number<\/span> FR40123456789/)
+  assert.ok(text.includes(`Jean Cloud, 1${String.fromCharCode(0x202f)}000 credits`))
+  // €10 paid: €8.33 without VAT and €1.67 of VAT at 20%.
+  assert.match(text, /Total HT <span lang="en">Total excl. VAT<\/span><\/th><td>8,33\s€ <span lang="en">€8\.33<\/span>/)
+  assert.match(text, /TVA 20\s% <span lang="en">VAT 20%<\/span><\/th><td>1,67\s€ <span lang="en">€1\.67<\/span>/)
+  assert.match(text, /10,00\s€ <span lang="en">€10\.00<\/span>/)
+  assert.match(text, /Payée par carte le 10 mars 2027, paiement pi_1\. <span lang="en">Paid by card on 10 March 2027, payment pi_1\./)
+  assert.match(text, new RegExp(`<a href="https://jean\\.is/\\?recover=${json.recover}">`))
+  // A buyer who gave nothing has no customer's part.
+  assert.ok(!(await s.post('invoice', { token: token('b'), back: `${ORIGIN}/`, number: 'JC-000002' })).text.includes('Client'))
+  // Someone else's, a colleague, or an invoice that isn't one: none.
+  assert.equal((await s.post('invoice', { token: token('b'), back: `${ORIGIN}/`, number: 'JC-000001' })).status, 404)
+  assert.equal((await s.post('invoice', { token: token('a'), back: `${ORIGIN}/`, number: 'JC-000009' })).status, 404)
+  assert.equal((await s.post('invoice', { token: token('a'), back: 'https://evil.example/', number: 'JC-000001' })).status, 400)
+  assert.equal((await s.post('invoices', { token: token('z') })).status, 403)
+})
+
+test('a team: whoever bought invites, each colleague’s Jean joins and spends the same credits, and only the buyer buys more and has the invoices', async () => {
   const s = setup()
   await s.buy(token('a'))
   const { invite } = (await s.post('invite', { token: token('a') })).json
@@ -329,10 +384,11 @@ test('a team: whoever bought invites, each colleague’s Jean joins and spends t
   assert.deepEqual(await s.balance(token('b')), { credits: 800, owner: false })
   await s.handle.flush()
   assert.deepEqual(Object.values(s.state.accounts)[0].members.map((member) => member.used ?? 0), [0, 200])
-  assert.equal((await s.post('checkout', { token: token('b'), back: `${ORIGIN}/` })).status, 409)
+  assert.equal((await s.post('checkout', { token: token('b'), back: `${ORIGIN}/`, amount: 5 })).status, 409)
   assert.equal((await s.post('invite', { token: token('b') })).status, 403)
-  assert.equal((await s.post('portal', { token: token('b'), back: `${ORIGIN}/` })).status, 403)
-  assert.equal((await s.post('portal', { token: token('a'), back: `${ORIGIN}/` })).json.url, 'https://billing.stripe.com/p/session/1')
+  assert.equal((await s.post('invoices', { token: token('b') })).status, 403)
+  assert.equal((await s.post('invoice', { token: token('b'), back: `${ORIGIN}/`, number: 'JC-000001' })).status, 404)
+  assert.equal((await s.post('invoices', { token: token('a') })).status, 200)
   // Someone else's credits can't be joined; a new invitation, and the old one no longer works.
   const t = setup()
   await t.buy(token('c'))
@@ -341,46 +397,61 @@ test('a team: whoever bought invites, each colleague’s Jean joins and spends t
   assert.equal((await s.post('join', { invite, token: token('d') })).status, 404)
 })
 
-test('the address on an invoice moves the credits to another device: whoever bought is the new secret, and the lost one spends nothing', async () => {
+test('the link in an invoice moves the credits to another device: whoever bought is the new secret, the lost one spends nothing, and the old link still works', async () => {
   const s = setup()
   await s.buy(token('a'))
-  const footer = s.calls.find((call) => call.url.endsWith('/checkout/sessions'))?.body['invoice_creation[invoice_data][footer]']
-  const code = new URL(String(footer).replace(/^Move these credits: /, '')).searchParams.get('recover') ?? ''
+  const link = /<a href="([^"]+)">/.exec((await s.post('invoice', { token: token('a'), back: `${ORIGIN}/`, number: 'JC-000001' })).text)?.[1] ?? ''
+  const code = new URL(link).searchParams.get('recover') ?? ''
   assert.deepEqual((await s.post('recover', { code, token: token('n') })).json, { state: 'recovered' })
   assert.deepEqual((await s.post('claim', { token: token('n') })).json, { state: 'live', owner: true })
   assert.deepEqual(await s.balance(token('n')), { credits: 1000, owner: true })
   assert.match(String((await s.ask(token('a'), { model: CARBON, messages: [] })).error), /^credits: /)
   assert.equal((await s.post('invite', { token: token('n') })).status, 200)
-  // A code no paid invoice carries: one made up, one from a checkout never paid.
-  assert.equal((await s.post('recover', { code: 'x'.repeat(43), token: token('m') })).status, 404)
-  await s.post('checkout', { token: token('n'), back: `${ORIGIN}/` })
-  const unpaid = s.calls.filter((call) => call.url.endsWith('/checkout/sessions')).at(-1)?.body['invoice_creation[invoice_data][footer]']
-  assert.equal((await s.post('recover', { code: new URL(String(unpaid).replace(/^Move these credits: /, '')).searchParams.get('recover') ?? '', token: token('m') })).status, 404)
-  // Without words for the invoice, no address on it.
-  const t = setup({ stripe: { key: 'sk_test', webhook: SECRET, price: 'price_credits', api: 'https://api.stripe.test/v1' } })
-  await t.post('checkout', { token: token('a'), back: `${ORIGIN}/` })
-  assert.equal(t.calls[0].body['invoice_creation[invoice_data][footer]'], undefined)
+  // The new device's invoices carry a code of its own.
+  const mine = (await s.post('invoices', { token: token('n') })).json.recover
+  assert.notEqual(mine, code)
+  assert.deepEqual((await s.post('recover', { code, token: token('m') })).json, { state: 'recovered' })
+  assert.deepEqual((await s.post('recover', { code: mine, token: token('n') })).json, { state: 'recovered' })
+  // A code no paid invoice carries: one made up, one whose secret never paid.
+  assert.equal((await s.post('recover', { code: 'x'.repeat(43), token: token('k') })).status, 404)
+  await s.post('checkout', { token: token('z'), back: `${ORIGIN}/`, amount: 5 })
+  const never = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`recover.${token('z')}`))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  assert.equal((await s.post('recover', { code: never, token: token('k') })).status, 404)
 })
 
-test('the actions for credits want Jean’s origin, an address back there, a signed event; a checkout never paid is forgotten after a month', async () => {
+test('the actions for credits want Jean’s origin, an address back there, a signed event; a checkout never paid is forgotten after a month, a payment never made after a week', async () => {
   const s = setup()
   assert.equal((await s.post('claim', { token: token('z') })).status, 404)
-  assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/` }, 'https://evil.example')).status, 403)
-  assert.equal((await s.post('checkout', { token: token('a'), back: 'https://evil.example/' })).status, 400)
+  assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 }, 'https://evil.example')).status, 403)
+  assert.equal((await s.post('checkout', { token: token('a'), back: 'https://evil.example/', amount: 5 })).status, 400)
   assert.equal((await s.post('claim', { token: 'short' })).status, 400)
-  await s.post('checkout', { token: token('a'), back: `${ORIGIN}/` })
-  assert.equal(await s.event('checkout.session.completed', s.paid(), (body, at) => signature(body, at, 'wrong')), 400)
-  assert.deepEqual((await s.post('claim', { token: token('a') })).json, { state: 'waiting' })
+  await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 })
+  // An event signed with another secret is refused, and asks nothing of Stancer.
+  Object.assign(/** @type {any} */ (s.intents.get('pi_1')), { status: 'authorized' })
+  const asked = s.calls.length
+  assert.equal(await s.event('payment_intent.authorized', { id: 'pi_1' }, (body, at) => signature(body, at, SECRET.replace(/a/g, 'c'))), 400)
+  assert.equal(s.calls.length, asked)
+  // One of another payment, or of something else, is answered and changes nothing.
+  assert.equal(await s.event('payment_intent.authorized', { id: 'pi_9' }), 204)
+  assert.equal(await s.event('customer.created', { id: 'cust_1' }), 204)
+  assert.equal(s.intents.get('pi_1')?.status, 'authorized')
   s.tick(31 * 86_400_000)
   await s.handle.sweep()
   assert.deepEqual(s.state.accounts, {})
+  // Bought once, a later payment never made is no longer asked about after a week.
+  await s.buy(token('b'))
+  await s.post('checkout', { token: token('b'), back: `${ORIGIN}/`, amount: 5 })
+  s.tick(9 * 86_400_000)
+  await s.handle.sweep()
+  assert.deepEqual(Object.values(s.state.accounts)[0].pending, [])
+  assert.deepEqual((await s.post('claim', { token: token('b') })).json, { state: 'live', owner: true })
 })
 
 test('without credits to buy or free AI, the gateway says so', async () => {
-  const s = setup({ stripe: undefined, free: undefined })
-  const about = await s.handle(new Request('https://inference.jean.is/'))
+  const s = setup({ stancer: undefined, free: undefined })
+  const about = await s.handle(new Request('https://gateway.jean.is/inference/'))
   assert.deepEqual(await about.json(), { format: 1, free: false, credits: false, europe: false })
-  assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/` })).status, 404)
+  assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 })).status, 404)
   assert.deepEqual(await s.balance(token('a')), { credits: 0 })
   assert.match(String((await s.ask(token('a'))).error), /^credits: /)
 })
@@ -390,7 +461,7 @@ test('from Europe: at /eu/v1, Gemini on Vertex AI’s European multi-region answ
   const europe = { api: VERTEX, models: { [HYDROGEN]: { input: 1.65, output: 8.25, window: 1_048_576 }, [CARBON]: { input: 4.4, output: 22 } } }
   const s = setup({ models: [FLASH, HYDROGEN, CARBON], free: { models: [FLASH, HYDROGEN], day: 0.00049, gift: 0 }, google: { account: ACCOUNT, world: { api: WORLD, models: PRICES }, europe } })
   // Listed in OpenAI's shape and Anthropic's at once, the versions there alone; the world's list has its own.
-  const list = async (/** @type {string} */ at) => (await (await s.handle(new Request(`https://inference.jean.is${at}`, { headers: { origin: ORIGIN, authorization: `Bearer ${token('e')}` } }))).json()).data
+  const list = async (/** @type {string} */ at) => (await (await s.handle(new Request(`https://gateway.jean.is/inference${at}`, { headers: { origin: ORIGIN, authorization: `Bearer ${token('e')}` } }))).json()).data
   assert.deepEqual(await list('/eu/v1/models'), [{ type: 'model', id: HYDROGEN, name: HYDROGEN, display_name: HYDROGEN, context_length: 1_048_576, max_input_tokens: 1_048_576 }])
   assert.deepEqual((await list('/v1/models')).map((/** @type {{ id: string }} */ model) => model.id), [FLASH])
 
@@ -444,9 +515,9 @@ test('from Europe: at /eu/v1/messages, Claude on Vertex AI’s European multi-re
   const europe = { api: `${VERTEX}/`, models: { [HAIKU]: { input: 0.11, output: 0.55, window: 1_000_000 }, [SONNET]: { input: 2.2, output: 11 } } }
   const worldwide = { api: WORLD, models: { ...PRICES, [HAIKU]: { input: 0.1, output: 0.5 } } }
   const s = setup({ models: [FLASH, HAIKU, SONNET], free: { models: [FLASH, HAIKU], day: 0.00003, gift: 0 }, google: { account: ACCOUNT, world: worldwide, europe } })
-  assert.equal((await (await s.handle(new Request('https://inference.jean.is/'))).json()).europe, true)
+  assert.equal((await (await s.handle(new Request('https://gateway.jean.is/inference/'))).json()).europe, true)
   // Listed as Anthropic lists them too, the versions there alone.
-  const list = async (/** @type {string} */ at) => (await (await s.handle(new Request(`https://inference.jean.is${at}`, { headers: { origin: ORIGIN, 'x-api-key': token('e') } }))).json()).data
+  const list = async (/** @type {string} */ at) => (await (await s.handle(new Request(`https://gateway.jean.is/inference${at}`, { headers: { origin: ORIGIN, 'x-api-key': token('e') } }))).json()).data
   assert.deepEqual(await list('/eu/v1/models?limit=100'), [{ type: 'model', id: HAIKU, name: HAIKU, display_name: HAIKU, context_length: 1_000_000, max_input_tokens: 1_000_000 }])
 
   const at = '/eu/v1/messages', messages = [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }]
@@ -509,7 +580,7 @@ test('from Europe: at /eu/v1/messages, Claude on Vertex AI’s European multi-re
   assert.equal(s.calls.at(-1)?.url, `${WORLD}/publishers/anthropic/models/${HAIKU}:streamRawPredict`)
 
   const world = setup()
-  const none = await world.handle(new Request('https://inference.jean.is/eu/v1/models', { headers: { origin: ORIGIN, authorization: `Bearer ${token('e')}` } }))
+  const none = await world.handle(new Request('https://gateway.jean.is/inference/eu/v1/models', { headers: { origin: ORIGIN, authorization: `Bearer ${token('e')}` } }))
   assert.equal(none.status, 404)
   assert.match((await none.json()).error.message, /^europe: /)
   assert.equal((await world.ask(token('e'), { model: HAIKU, messages }, undefined, undefined, at)).status, 404)

@@ -8,10 +8,22 @@
     "other": "Saura kiredit {count}"
   },
   "included.buy": "Sayi kiredit, daga {price}",
+  "included.amount": "Adadin kuɗi",
+  "included.pack": {
+    "one": "{price} · kiredit {count}",
+    "other": "{price} · kiredit {count}"
+  },
+  "included.company": "Sunan kamfani, don takardar kuɗi (zaɓi)",
+  "included.vat": "Lambar VAT (zaɓi)",
+  "included.address": "Adireshin kamfani (zaɓi)",
+  "included.pay": "Ci gaba zuwa biya",
   "included.manage": "Takardun kuɗi",
+  "included.keep": "Ajiye wannan hanyar haɗi: idan aka buɗe ta a wata na'ura, za ta kai kiredit ɗinka can. Tana cikin kowace takardar kuɗi ma.",
+  "included.download": "Sauke",
   "included.invite": "Gayyaci abokin aiki",
   "included.invited": "An kwafi gayyatar. Duk wanda ya buɗe ta zai sami ƙwaƙwalwa tasa, wadda ke kashe kiredit ɗinka.",
   "included.waiting": "An karɓi kuɗin. Ana ƙara kiredit ɗinka…",
+  "included.unpaid": "Biyan bai yi nasara ba, kuma ba a cire komai ba.",
   "included.ready": "{name} Cloud ya shirya.",
   "included.late": "Kiredit ɗinka bai iso ba tukuna. Ya kamata ya iso nan da 'yan mintuna.",
   "included.failed": "Sabis ɗin biyan kuɗi bai amsa ba. Sake gwadawa nan da ɗan lokaci.",

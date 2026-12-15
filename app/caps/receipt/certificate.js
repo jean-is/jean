@@ -16,7 +16,7 @@ import { BRAIN, REVISION } from '../brain-local/watermark.js'
 /**
  * A brain asked for the answer: when (ms), whether it ran on this device, and whether it was the first
  * of a run, as when the request is sent, or answered again (Try again, Continue in a new task, D188, D230).
- * @typedef {{ provider: string, model: string, local: boolean, started: number, first: boolean, ms?: number, input: number, output: number, cached: number }} Brain
+ * @typedef {{ provider: string, model: string, local: boolean, included?: boolean, started: number, first: boolean, ms?: number, input: number, output: number, cached: number }} Brain
  * Who made a picture or a film of the answer, and whether on this device (`_meta.made`, D263), with the
  * weights' revision when Jean pins one and the SHA-256 of the file made (its name in the project's files).
  * @typedef {{ kind: 'picture' | 'film', provider: string, model: string, local: boolean, revision?: string, sha256: string }} Maker
@@ -52,7 +52,7 @@ const HERE = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
 
 /** Every brain asked for the answer, its helpers' too. @param {Turn} turn @returns {Brain[]} */
 export const brainsOf = (turn) => turn.steps.flatMap((step) => step.tools).flatMap(({ name, kind, toolCallId, rawInput, rawOutput, _meta }) => (!name && kind === 'think' && rawInput?.provider ? [{
-  provider: rawInput.provider, model: rawInput.model, local: rawInput.local === true, started: parseInt(/brain-\d+-(\w+)$/.exec(toolCallId)?.[1] ?? '', 36), first: /^brain-0-/.test(toolCallId),
+  provider: rawInput.provider, model: rawInput.model, local: rawInput.local === true, ...(rawInput.included === true && { included: true }), started: parseInt(/brain-\d+-(\w+)$/.exec(toolCallId)?.[1] ?? '', 36), first: /^brain-0-/.test(toolCallId),
   ms: _meta?.ms, input: rawOutput?.usage?.inputTokens ?? 0, output: rawOutput?.usage?.outputTokens ?? 0, cached: rawOutput?.usage?.cacheReadTokens ?? 0,
 }] : []))
 

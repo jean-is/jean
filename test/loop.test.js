@@ -113,6 +113,18 @@ test('loop: a step keeps when the brain first wrote, a thought, words or a call,
   assert.equal('first' in persisted[0].update._meta, false)
 })
 
+test('loop: a request through Jean Cloud says so, which names it apart from the provider its gateway speaks like (D784)', async () => {
+  const asked = async (/** @type {any} */ more) => {
+    const { stream } = fakeStream([[done('end', { role: 'assistant', content: 'Hi' })]])
+    /** @type {any[]} */
+    const persisted = []
+    await runTurn({ brain: { ...brain, provider: 'openrouter', ...more }, system: 'sys', history: [{ role: 'user', content: 'Hi' }], stream: /** @type {any} */ (stream), persist: async (records) => { persisted.push(...records) } })
+    return persisted.find((record) => record.update?.kind === 'think').update.rawInput
+  }
+  assert.deepEqual(await asked({ included: 'free' }), { provider: 'openrouter', model: 'test-model', local: false, included: true })
+  assert.deepEqual(await asked({}), { provider: 'openrouter', model: 'test-model', local: false })
+})
+
 test('loop: a list or an object a brain sent as JSON text is read as such where its tool asks for one; the rest stays as sent', async () => {
   const listTool = { spec: { name: 'change', description: 'change', parameters: { type: 'object', properties: { site: { type: 'string' }, changes: { type: 'array' }, files: { type: 'array' }, about: { type: 'object' } } } },
     kind: /** @type {const} */ ('edit'), title: () => 'Change', run: async (/** @type {any} */ args) => JSON.stringify(args) }

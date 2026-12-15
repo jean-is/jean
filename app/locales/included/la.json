@@ -9,10 +9,23 @@
     "other": "Supersunt {count} credita"
   },
   "included.buy": "Credita eme, ab {price}",
+  "included.amount": "Summa",
+  "included.pack": {
+    "one": "{price} · {count} creditum",
+    "many": "{price} · {count} credita",
+    "other": "{price} · {count} credita"
+  },
+  "included.company": "Nomen societatis, ad rationem (ad libitum)",
+  "included.vat": "Numerus vectigalis valoris additi (ad libitum)",
+  "included.address": "Inscriptio societatis (ad libitum)",
+  "included.pay": "Perge ad solutionem",
   "included.manage": "Rationes",
+  "included.keep": "Hunc nexum serva: in alio instrumento apertus, credita tua eo transfert. Quaeque etiam ratio eum continet.",
+  "included.download": "Deprome",
   "included.invite": "Collegam invita",
   "included.invited": "Invitatio exscripta est. Qui eam aperit, cerebrum suum accipit, quod credita tua consumit.",
   "included.waiting": "Pecunia accepta. Credita tua adduntur…",
+  "included.unpaid": "Solutio non successit, nec quicquam exactum est.",
   "included.ready": "{name} Cloud paratum est.",
   "included.late": "Credita tua nondum advenerunt. Paucis minutis advenire debent.",
   "included.failed": "Servitium solutionis non respondit. Mox iterum tempta.",

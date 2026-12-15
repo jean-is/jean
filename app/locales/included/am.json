@@ -8,10 +8,22 @@
     "other": "{count} ክሬዲቶች ቀርተዋል"
   },
   "included.buy": "ክሬዲቶችን ይግዙ፣ ከ{price} ጀምሮ",
+  "included.amount": "መጠን",
+  "included.pack": {
+    "one": "{price} · {count} ክሬዲት",
+    "other": "{price} · {count} ክሬዲቶች"
+  },
+  "included.company": "የድርጅቱ ስም፣ ለክፍያ መጠየቂያው (አማራጭ)",
+  "included.vat": "የተጨማሪ እሴት ታክስ ቁጥር (አማራጭ)",
+  "included.address": "የድርጅቱ አድራሻ (አማራጭ)",
+  "included.pay": "ወደ ክፍያ ይቀጥሉ",
   "included.manage": "የክፍያ መጠየቂያዎች",
+  "included.keep": "ይህን አገናኝ ያስቀምጡ፦ በሌላ መሣሪያ ላይ ሲከፈት ክሬዲቶችዎን ወደዚያ ያዛውራል። በእያንዳንዱ የክፍያ መጠየቂያ ውስጥም አለ።",
+  "included.download": "ያውርዱ",
   "included.invite": "የሥራ ባልደረባ ይጋብዙ",
   "included.invited": "ግብዣው ተቀድቷል። የከፈተው ማንኛውም ሰው የራሱን አንጎል ያገኛል፤ ይህ አንጎል የእርስዎን ክሬዲቶች ይጠቀማል።",
   "included.waiting": "ክፍያው ደርሷል። ክሬዲቶችዎ እየተጨመሩ ነው…",
+  "included.unpaid": "ክፍያው አልተሳካም፤ ምንም ገንዘብ አልተቀነሰም።",
   "included.ready": "{name} Cloud ዝግጁ ነው።",
   "included.late": "ክሬዲቶችዎ ገና አልደረሱም። በጥቂት ደቂቃዎች ውስጥ መድረስ አለባቸው።",
   "included.failed": "የክፍያ አገልግሎቱ ምላሽ አልሰጠም። ትንሽ ቆይተው እንደገና ይሞክሩ።",

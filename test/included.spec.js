@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Jean Cloud (D784): with Jean's inference gateway in the policy, the first message offers its free AI first, which
-// answers at once with a secret Jean made as its key; today's cap offers credits, Stripe's page, here at once back with
-// ?included, ties them to the same secret and asks the stopped request again, credits used up offer more, and Settings ›
-// Brains names the brain Jean Cloud, with the credits left, the invoices and an invitation for a colleague; an invoice's
-// link moves the credits to this Jean. The gateway is a fake; its answers come from the fake brain.
+// answers at once with a secret Jean made as its key; today's cap offers credits, so many euros of them chosen in Settings ›
+// Brains, then Stancer's page, here at once back with ?included, which ties them to the same secret, asks the stopped
+// request again and opens Settings › Invoices on the invoice and the link that moves the credits; credits used up offer
+// more, and Settings › Brains names the brain Jean Cloud, with the credits left, the invoices and an invitation for a
+// colleague; an invoice's link moves the credits to this Jean. The gateway is a fake; its answers come from the fake brain.
 import { readFile } from 'node:fs/promises'
 import { test, expect, start, ask, openSettings, withPolicy, BRAIN_URL } from './helpers.js'
 
@@ -31,24 +32,26 @@ async function gateway(page, actions = {}) {
     if (route.request().method() === 'GET') return route.fulfill({ json: actions['']?.({}) ?? {} })
     const action = new URL(route.request().url()).pathname.slice(1), body = route.request().postDataJSON()
     seen.asked.push({ action, ...body })
-    return route.fulfill({ json: actions[action]?.(body) ?? {} })
+    // An invoice is a page of HTML; the rest, JSON.
+    const out = actions[action]?.(body) ?? {}
+    return route.fulfill(typeof out === 'string' ? { contentType: 'text/html', body: out } : { json: out })
   })
   return seen
 }
 
-test('the first message offers free AI at once; today’s cap offers credits, bought on Stripe’s page; credits used up offer more; whoever bought sees what is left, invoices and invitations', async ({ page, context }) => {
+test('the first message offers free AI at once; today’s cap offers credits, so many chosen, then Stancer’s page, then the invoice and its link; credits used up offer more; whoever bought sees what is left, invoices and invitations', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await withPolicy(page, { urls: { inference: GATEWAY } })
   let claims = 0
   const seen = await gateway(page, {
-    // Stripe's page, which brings the person back once paid, before Stripe's event has come.
+    // Stancer's page, which brings the person back once paid, before Stancer's event has come.
     checkout: (body) => ({ url: `${body.back}?included` }),
     claim: () => (++claims > 1 ? { state: 'live', owner: true } : { state: 'waiting' }),
     balance: () => ({ credits: 940, owner: true }),
     invite: () => ({ invite: 'i'.repeat(43) }),
-    portal: () => ({ url: 'https://billing.stripe.test/p/session' }),
+    invoices: () => ({ invoices: [{ number: 'JC-000001', at: Date.UTC(2027, 2, 10, 12), amount: 2000 }], recover: 'r'.repeat(43) }),
+    invoice: (body) => `<!doctype html><title>${body.number}</title>`,
   })
-  await page.route('https://billing.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Invoices</title>' }))
 
   await start(page)
   await ask(page, 'Explain photosynthesis in simple words')
@@ -67,6 +70,8 @@ test('the first message offers free AI at once; today’s cap offers credits, bo
   const key = seen.keys.at(-1)
   expect(key).toMatch(/^Bearer [\w-]{43}$/)
   expect(seen.asked).toEqual([])
+  // What it did names Jean Cloud, never OpenRouter, the provider its gateway speaks like.
+  await expect(page.locator('details.step summary').filter({ hasText: 'asked once' }).last()).toContainText('Jean Cloud · gemini-3.8-flash')
 
   // Today's free AI used up, welcome credits too: Not now first, credits, or another brain.
   seen.cap = 'day'
@@ -79,16 +84,42 @@ test('the first message offers free AI at once; today’s cap offers credits, bo
   seen.cap = ''
   await question.getByRole('button', { name: 'Send' }).click()
 
-  // Back from paying, said on screen while Stripe's event comes: the same secret holds the credits, and the request stopped is asked again.
+  // How much first, in Settings › Brains, ten euros unless changed, and a business's details for its invoice: Stancer's page takes a fixed amount.
+  const buying = page.locator('app-settings dialog[open] section.included')
+  const amount = buying.getByLabel('Amount')
+  await expect(amount.locator('option')).toHaveText(['€5 · 500 credits', '€10 · 1,000 credits', '€20 · 2,000 credits', '€50 · 5,000 credits', '€100 · 10,000 credits', '€250 · 25,000 credits'])
+  await expect(amount).toHaveValue('10')
+  await amount.selectOption('20')
+  await buying.getByLabel('Company name, for the invoice (optional)').fill('Acme SARL')
+  await expect(buying.getByLabel('VAT number (optional)')).toHaveValue('')
+  await buying.getByRole('button', { name: 'Continue to payment' }).click()
+
+  // Back from paying, said on screen while Stancer's event comes: the same secret holds the credits, the request stopped is
+  // asked again, and Settings › Invoices opens on the invoice and the link that moves the credits, which nothing else keeps.
   await expect(page.getByText('Payment received. Adding your credits…')).toBeVisible()
   await expect(page.getByText('Jean Cloud is ready.')).toBeVisible()
   await expect(page.locator('.msg-jean .prose').last()).toContainText('And now the water cycle')
   await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
   expect(page.url()).not.toContain('included')
-  expect(seen.asked.map(({ action }) => action)).toEqual(['checkout', 'claim', 'claim'])
-  expect(`Bearer ${seen.asked[0].token}`).toBe(key)
-  expect(seen.asked[1].token).toBe(seen.asked[0].token)
+  const invoices = page.locator('app-settings dialog[open] .settings-panel')
+  await expect(invoices.getByRole('heading', { name: 'Invoices' })).toBeVisible()
+  await expect(invoices).toContainText('Keep this link: opened on another device, it moves your credits there. Each invoice holds it too.')
+  await expect(invoices.locator('.machine-line code')).toHaveText(new RegExp(`/\\?recover=${'r'.repeat(43)}$`))
+  await expect(invoices.locator('.list li')).toHaveCount(1)
+  await expect(invoices.locator('.list li')).toContainText(['JC-000001'])
+  await expect(invoices.locator('.list li')).toContainText(['€20.00'])
+  const [file] = await Promise.all([page.waitForEvent('download'), invoices.getByRole('button', { name: 'Download' }).click()])
+  expect(file.suggestedFilename()).toBe('JC-000001.html')
+  // What is left is asked each time Settings › Brains shows it after a change.
+  const asked = seen.asked.filter(({ action }) => action !== 'balance')
+  expect(asked.map(({ action }) => action)).toEqual(['checkout', 'claim', 'claim', 'invoices', 'invoice'])
+  expect(asked[0]).toMatchObject({ amount: 20, company: 'Acme SARL', vat: '', address: '' })
+  expect(`Bearer ${asked[0].token}`).toBe(key)
+  expect(new Set(seen.asked.map(({ token }) => token))).toEqual(new Set([asked[0].token]))
+  expect(asked.at(-1)).toMatchObject({ number: 'JC-000001' })
   expect(await page.evaluate(() => import('/ui/state.js').then(({ app }) => app.settings.value.brains.map((one) => one.included)))).toEqual(['owner'])
+  await page.keyboard.press('Escape')
+  await expect(invoices).toHaveCount(0)
 
   // Credits used up: Not now first, more, or another brain.
   seen.cap = 'credits'
@@ -100,7 +131,7 @@ test('the first message offers free AI at once; today’s cap offers credits, bo
   await expect(question).toHaveCount(0)
   await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
 
-  // Settings › Brains: the brain is Jean Cloud, its key never checked at OpenRouter's, its credits left said; whoever bought buys more, copies an invitation, and finds invoices on Stripe's page.
+  // Settings › Brains: the brain is Jean Cloud, its key never checked at OpenRouter's, its credits left said; whoever bought buys more, copies an invitation, and finds the invoices in Settings › Invoices.
   const settings = await openSettings(page, 'Brains')
   await expect(settings.getByText('Jean Cloud, as much as each message needs')).toBeVisible()
   await expect(settings.getByText('Jean Cloud · gemini-3.8-flash')).toBeVisible()
@@ -113,9 +144,10 @@ test('the first message offers free AI at once; today’s cap offers credits, bo
   await part.getByRole('button', { name: 'Invite a colleague' }).click()
   await expect(page.getByText('Invitation copied.')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`\\?join=${'i'.repeat(43)}$`))
-  await part.getByRole('button', { name: /Invoices/ }).click()
-  await expect(page).toHaveURL('https://billing.stripe.test/p/session')
-  expect(seen.asked.at(-1)).toMatchObject({ action: 'portal', token: seen.asked[0].token })
+  await part.getByRole('button', { name: 'Invoices' }).click()
+  await expect(settings.getByRole('heading', { name: 'Invoices' })).toBeVisible()
+  await expect(settings.locator('.settings-nav [aria-current="page"]')).toHaveText('Invoices')
+  await expect(settings.locator('.list li')).toContainText(['JC-000001'])
 })
 
 test('an invitation joins the team’s credits with a secret of its own; a colleague sees what is left, and has nothing to buy, no invoices nor invitations', async ({ page }) => {
@@ -154,18 +186,24 @@ test('an invoice’s link moves the credits to this Jean, its secret now whoever
   expect(await page.evaluate(() => import('/ui/state.js').then(({ app }) => app.settings.value.brains.map((one) => one.included)))).toEqual(['owner'])
 })
 
-test('free, Settings › Brains offers credits', async ({ page }) => {
+test('free, Settings › Brains offers credits: how much, then Stancer’s page; free, there are no invoices', async ({ page }) => {
   await withPolicy(page, { urls: { inference: GATEWAY } })
-  const seen = await gateway(page, { checkout: () => ({ url: 'https://checkout.stripe.test/c/pay' }) })
-  await page.route('https://checkout.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Pay</title>' }))
+  const seen = await gateway(page, { checkout: () => ({ url: 'https://payment.stancer.test/payment_intents/pi_1' }) })
+  await page.route('https://payment.stancer.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Pay</title>' }))
   await start(page)
   await ask(page, 'Hello')
   await page.locator('app-first .first-included').click()
   await expect(page.locator('.msg-jean .prose').last()).not.toBeEmpty()
   const settings = await openSettings(page, 'Brains')
-  await settings.locator('section.included').getByRole('button', { name: /Buy credits, from €5/ }).click()
-  await expect(page).toHaveURL('https://checkout.stripe.test/c/pay')
+  await expect(settings.locator('.settings-nav button', { hasText: 'Invoices' })).toHaveCount(0)
+  const part = settings.locator('section.included')
+  await expect(part.getByRole('button', { name: 'Invoices' })).toHaveCount(0)
+  await part.getByRole('button', { name: /Buy credits, from €5/ }).click()
+  await expect(part.getByRole('button', { name: /Buy credits/ })).toHaveCount(0)
+  await part.getByRole('button', { name: 'Continue to payment' }).click()
+  await expect(page).toHaveURL('https://payment.stancer.test/payment_intents/pi_1')
   expect(seen.asked.map(({ action }) => action)).toEqual(['balance', 'checkout'])
+  expect(seen.asked[1]).toMatchObject({ amount: 10, company: '', vat: '', address: '' })
 })
 
 for (const lang of ['ar', 'ja']) {
@@ -181,6 +219,47 @@ for (const lang of ['ar', 'ja']) {
     await expect(page.locator('app-first .first-where')).toHaveText(words['first.includedText'].replace('{price}', price))
     expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
+  test(`in ${lang}, buying asks how much in its own words and numbers, and Settings › Invoices shows the link and each invoice, nothing cut at 320 px`, async ({ page }) => {
+    const read = async (/** @type {string} */ part) => JSON.parse(await readFile(new URL(`../app/locales/${part}${lang}.json`, import.meta.url), 'utf8'))
+    const words = { ...(await read('')), ...(await read('dialogs/')), ...(await read('included/')) }
+    await withPolicy(page, { urls: { inference: GATEWAY } })
+    await gateway(page, {
+      recover: () => ({ state: 'recovered' }),
+      claim: () => ({ state: 'live', owner: true }),
+      balance: () => ({ credits: 940, owner: true }),
+      invoices: () => ({ invoices: [{ number: 'JC-000002', at: Date.UTC(2027, 2, 10, 12), amount: 25000 }, { number: 'JC-000001', at: Date.UTC(2027, 0, 4, 12), amount: 500 }], recover: 'r'.repeat(43) }),
+    })
+    await page.setViewportSize({ width: 320, height: 720 })
+    await start(page, lang)
+    await page.goto(`./?recover=${'r'.repeat(43)}`)
+    await expect(page.getByText(words['included.ready'].replace('{name}', 'Jean'))).toBeVisible()
+    /** Nothing wider than the screen, and nothing cut in what `within` holds. @param {string} within */
+    const fits = (within) => page.evaluate((within) => [document.documentElement.scrollWidth <= innerWidth,
+      [...document.querySelectorAll(`${within} *`)].every((element) => element.scrollWidth <= element.clientWidth + 1 || getComputedStyle(element).display === 'inline')], within)
+    const settings = await openSettings(page, words['settings.brains'])
+    const part = settings.locator('section.included')
+    await part.locator('.row .button').first().click()
+    // The amounts in this language's numbers, each with its credits, the language's own plural.
+    const first = await page.evaluate(({ lang, forms }) => forms[new Intl.PluralRules(lang).select(500)].replace('{price}', new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(5))
+      .replace('{count}', new Intl.NumberFormat(lang).format(500)), { lang, forms: words['included.pack'] })
+    await expect(part.locator('option').first()).toHaveText(first)
+    await expect(part.locator('label')).toContainText([words['included.amount'], words['included.company'], words['included.vat'], words['included.address']])
+    await expect(part.getByRole('button', { name: words['included.pay'] })).toBeVisible()
+    expect(await fits('app-settings section.included')).toEqual([true, true])
+    await settings.locator('.settings-nav button', { hasText: words['included.manage'] }).click()
+    const panel = settings.locator('.settings-panel')
+    await expect(panel.getByRole('heading')).toHaveText(words['included.manage'])
+    await expect(panel.locator('p').first()).toHaveText(words['included.keep'])
+    // The link reads left to right, whatever the language around it.
+    await expect(panel.locator('.machine-line code')).toHaveAttribute('dir', 'ltr')
+    await expect(panel.locator('.list li')).toHaveCount(2)
+    await expect(panel.locator('.list li button')).toHaveText([words['included.download'], words['included.download']])
+    const total = await page.evaluate((lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(250), lang)
+    await expect(panel.locator('.list li').first()).toContainText(total)
+    await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
+    expect(await fits('app-settings .settings-panel')).toEqual([true, true])
   })
 }
 

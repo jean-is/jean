@@ -7,10 +7,21 @@
     "other": "Kírẹ́dìtì {count} ló kù"
   },
   "included.buy": "Ẹ ra kírẹ́dìtì, láti {price}",
+  "included.amount": "Iye owó",
+  "included.pack": {
+    "other": "{price} · kírẹ́dìtì {count}"
+  },
+  "included.company": "Orúkọ ilé-iṣẹ́, fún ìwé ìbéèrè owó (àṣàyàn)",
+  "included.vat": "Nọ́mbà VAT (àṣàyàn)",
+  "included.address": "Àdírẹ́sì ilé-iṣẹ́ (àṣàyàn)",
+  "included.pay": "Ẹ tẹ̀síwájú sí ìsanwó",
   "included.manage": "Àwọn ìwé ìbéèrè owó",
+  "included.keep": "Ẹ pa ìjápọ̀ yìí mọ́: tí ẹ bá ṣí i lórí ẹ̀rọ mìíràn, yóò gbé kírẹ́dìtì yín lọ síbẹ̀. Ó tún wà nínú gbogbo ìwé ìbéèrè owó.",
+  "included.download": "Gbà á sílẹ̀",
   "included.invite": "Ẹ pe alábàáṣiṣẹ́pọ̀ kan",
   "included.invited": "A ti da ìpè náà kọ. Ẹnikẹ́ni tí ó bá ṣí i yóò ní ọpọlọ tirẹ̀, tí yóò máa ná kírẹ́dìtì yín.",
   "included.waiting": "A ti gba ìsanwó. À ń ṣàfikún kírẹ́dìtì yín…",
+  "included.unpaid": "Ìsanwó náà kò lọ, a kò sì yọ owó kankan.",
   "included.ready": "{name} Cloud ti ṣetán.",
   "included.late": "Kírẹ́dìtì yín kò tíì dé. Ó yẹ kí wọ́n dé láàárín ìṣẹ́jú díẹ̀.",
   "included.failed": "Iṣẹ́ ìsanwó kò dáhùn. Ẹ gbìyànjú lẹ́ẹ̀kan sí i láìpẹ́.",

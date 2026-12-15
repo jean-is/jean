@@ -15,10 +15,16 @@
 	header -Set-Cookie
 }
 
-# The gateway, for the services a browser can't reach (D191, D344).
+# The gateway, for the services a browser can't reach (D191, D344), and under /inference/ Jean's inference gateway, Jean
+# Cloud's (D784): Jean's requests, streamed back, and Stancer's events at /inference/webhook. No log.
 gateway.jean.is {
 	import no-cookies
-	reverse_proxy gateway:8787
+	handle /inference/* {
+		reverse_proxy inference:8792
+	}
+	handle {
+		reverse_proxy gateway:8787
+	}
 }
 
 # The share host (D361), told the visitor's port beside the address it takes from Caddy (HOST_PROXIED): shares under /s/, the
@@ -48,12 +54,6 @@ relay.jean.is {
 keys.jean.is {
 	import no-cookies
 	reverse_proxy requests:8789
-}
-
-# Jean's inference gateway, Jean Cloud's (D784): Jean's requests, streamed back, and Stripe's events at /webhook. No log.
-inference.jean.is {
-	import no-cookies
-	reverse_proxy inference:8792
 }
 
 # The hosted copies (D456): the ask site and a site for each address, as npm run tenant writes them.

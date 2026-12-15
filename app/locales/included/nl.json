@@ -8,10 +8,22 @@
     "other": "Nog {count} credits over"
   },
   "included.buy": "Credits kopen, vanaf {price}",
+  "included.amount": "Bedrag",
+  "included.pack": {
+    "one": "{price} · {count} credit",
+    "other": "{price} · {count} credits"
+  },
+  "included.company": "Bedrijfsnaam, voor de factuur (optioneel)",
+  "included.vat": "Btw-nummer (optioneel)",
+  "included.address": "Bedrijfsadres (optioneel)",
+  "included.pay": "Verder naar betalen",
   "included.manage": "Facturen",
+  "included.keep": "Bewaar deze link: geopend op een ander apparaat, zet hij je credits daarheen over. Elke factuur bevat hem ook.",
+  "included.download": "Downloaden",
   "included.invite": "Een collega uitnodigen",
   "included.invited": "Uitnodiging gekopieerd. Wie hem opent, krijgt een eigen brein, dat jouw credits gebruikt.",
   "included.waiting": "Betaling ontvangen. Je credits worden toegevoegd…",
+  "included.unpaid": "De betaling is niet gelukt, en er is niets afgeschreven.",
   "included.ready": "{name} Cloud is klaar.",
   "included.late": "Je credits zijn er nog niet. Binnen een paar minuten zouden ze er moeten zijn.",
   "included.failed": "De betaaldienst antwoordde niet. Probeer het zo opnieuw.",

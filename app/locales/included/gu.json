@@ -8,10 +8,22 @@
     "other": "{count} ક્રેડિટ બાકી"
   },
   "included.buy": "ક્રેડિટ ખરીદો, {price} થી",
+  "included.amount": "રકમ",
+  "included.pack": {
+    "one": "{price} · {count} ક્રેડિટ",
+    "other": "{price} · {count} ક્રેડિટ"
+  },
+  "included.company": "કંપનીનું નામ, બિલ માટે (વૈકલ્પિક)",
+  "included.vat": "વેટ નંબર (વૈકલ્પિક)",
+  "included.address": "કંપનીનું સરનામું (વૈકલ્પિક)",
+  "included.pay": "ચુકવણી પર આગળ વધો",
   "included.manage": "બિલ",
+  "included.keep": "આ લિંક સાચવી રાખો: બીજા ડિવાઇસ પર ખોલવાથી તે તમારી ક્રેડિટ ત્યાં લઈ જાય છે. દરેક બિલમાં પણ તે છે.",
+  "included.download": "ડાઉનલોડ",
   "included.invite": "સહકર્મીને આમંત્રણ આપો",
   "included.invited": "આમંત્રણ કૉપિ થયું. જે કોઈ તેને ખોલશે તેને પોતાનું મગજ મળશે, અને એ મગજ તમારી ક્રેડિટ વાપરશે.",
   "included.waiting": "ચુકવણી મળી ગઈ. તમારી ક્રેડિટ ઉમેરાઈ રહી છે…",
+  "included.unpaid": "ચુકવણી થઈ નહીં, અને કંઈ કપાયું નથી.",
   "included.ready": "{name} Cloud તૈયાર છે.",
   "included.late": "તમારી ક્રેડિટ હજી આવી નથી. થોડી મિનિટમાં આવી જવી જોઈએ.",
   "included.failed": "ચુકવણી સેવાએ જવાબ ન આપ્યો. થોડી વારમાં ફરી પ્રયાસ કરો.",

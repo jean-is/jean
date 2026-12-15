@@ -78,7 +78,7 @@
     ["D’où vient l’argent ?", "Des personnes qui achètent des crédits {name} Cloud, et des organisations de {small} personnes ou plus, à {price} HT par an. Rien d’autre n’est vendu : ni publicité, ni données, ni place dans la liste."],
     ["Jusqu’où vont les crédits ?", "{credits} crédits achètent {value} d’IA aux prix de ses fournisseurs, comptés au fil de l’eau : une réponse rapide en prend peu, une longue tâche davantage. Quand ils s’épuisent, on vous demande d’abord : en racheter, attendre l’IA gratuite du lendemain, ou utiliser la vôtre."],
     ["Pourquoi est-ce moins cher que les autres ?", "{name} fonctionne dans votre navigateur, sans serveur de notre part qui garde votre travail. Vous payez l’IA et l’entretien de {name}, rien d’autre."],
-    ["Comment une équipe paie-t-elle {name} Cloud ?", "Une personne achète les crédits par carte et invite ses collègues, qui les dépensent. Une seule facture pour tous ; une entreprise avec un numéro de TVA paie HT."],
+    ["Comment une équipe paie-t-elle {name} Cloud ?", "Une personne achète les crédits par carte et invite ses collègues, qui les dépensent. Chaque achat a une seule facture pour toute l’équipe, TVA comprise, au nom de l’entreprise et avec son numéro de TVA s’ils sont donnés."],
     ["Une organisation peut-elle essayer avant de payer ?", "Oui : une clé d’essai de 30 jours, avec toutes les fonctions entreprise."],
     ["Comment une organisation paie-t-elle son prix annuel ?", "Sur devis, puis sur facture, payable par virement à 30 jours."],
     ["Que se passe-t-il quand une clé arrive à sa fin ?", "Chaque version publiée avant sa date de fin continue de fonctionner, pour toujours. Les versions suivantes demandent une nouvelle clé."],

@@ -540,8 +540,8 @@ export async function keepGoing() {
   const current = app.current.value
   if (!current || app.busy.value) return
   const step = foldTurns(current.records).at(-1)?.steps.at(-1)
-  const { provider, model, auto, effort } = step?.tools.findLast((tool) => tool.kind === 'think' && !tool.name && !tool._meta?.parent && !tool._meta?.compact)?.rawInput ?? {}
-  const own = brainsHere.value.find((brain) => brain.provider === provider && (cloudAllowed() || isLocal(brain)))
+  const { provider, model, auto, effort, included } = step?.tools.findLast((tool) => tool.kind === 'think' && !tool.name && !tool._meta?.parent && !tool._meta?.compact)?.rawInput ?? {}
+  const own = brainsHere.value.find((brain) => brain.provider === provider && !brain.included === !included && (cloudAllowed() || isLocal(brain)))
   const picked = own ? { brain: { ...own, model }, meta: { auto, effort } } : await pickBrain('', current.records)
   if (step && picked) await runAgent(current, picked.brain, picked.meta, undefined, step.index)
 }

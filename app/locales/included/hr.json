@@ -9,10 +9,23 @@
     "other": "Preostalo je {count} kredita"
   },
   "included.buy": "Kupite kredite, od {price}",
+  "included.amount": "Iznos",
+  "included.pack": {
+    "one": "{price} · {count} kredit",
+    "few": "{price} · {count} kredita",
+    "other": "{price} · {count} kredita"
+  },
+  "included.company": "Naziv tvrtke za račun (neobavezno)",
+  "included.vat": "PDV ID broj (neobavezno)",
+  "included.address": "Adresa tvrtke (neobavezno)",
+  "included.pay": "Nastavite na plaćanje",
   "included.manage": "Računi",
+  "included.keep": "Sačuvajte ovu poveznicu: otvorena na drugom uređaju, ondje premješta vaše kredite. Sadrži je i svaki račun.",
+  "included.download": "Preuzmi",
   "included.invite": "Pozovite nekoga iz tima",
   "included.invited": "Pozivnica je kopirana. Tko je otvori, dobiva vlastiti mozak, koji troši vaše kredite.",
   "included.waiting": "Plaćanje je primljeno. Dodajemo vaše kredite…",
+  "included.unpaid": "Plaćanje nije prošlo i ništa nije naplaćeno.",
   "included.ready": "{name} Cloud je spreman.",
   "included.late": "Vaši krediti još nisu stigli. Trebali bi stići za nekoliko minuta.",
   "included.failed": "Usluga plaćanja nije odgovorila. Pokušajte ponovno za trenutak.",

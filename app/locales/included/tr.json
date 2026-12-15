@@ -8,10 +8,22 @@
     "other": "{count} kredi kaldı"
   },
   "included.buy": "Kredi satın al, en az {price}",
+  "included.amount": "Tutar",
+  "included.pack": {
+    "one": "{price} · {count} kredi",
+    "other": "{price} · {count} kredi"
+  },
+  "included.company": "Fatura için şirket adı (isteğe bağlı)",
+  "included.vat": "Vergi numarası (isteğe bağlı)",
+  "included.address": "Şirket adresi (isteğe bağlı)",
+  "included.pay": "Ödemeye geç",
   "included.manage": "Faturalar",
+  "included.keep": "Bu bağlantıyı sakla: başka bir cihazda açıldığında kredilerini oraya taşır. Her faturada da yer alır.",
+  "included.download": "İndir",
   "included.invite": "Bir iş arkadaşını davet et",
   "included.invited": "Davet kopyalandı. Açan kişi, senin kredilerini harcayan kendine ait bir beyin alır.",
   "included.waiting": "Ödeme alındı. Kredilerin ekleniyor…",
+  "included.unpaid": "Ödeme gerçekleşmedi ve hiçbir ücret alınmadı.",
   "included.ready": "{name} Cloud hazır.",
   "included.late": "Kredilerin henüz gelmedi. Birkaç dakika içinde gelmeleri gerekir.",
   "included.failed": "Ödeme hizmeti yanıt vermedi. Biraz sonra tekrar dene.",

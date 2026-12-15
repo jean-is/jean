@@ -8,10 +8,22 @@
     "other": "{count} credits ang natitira"
   },
   "included.buy": "Bumili ng credits, mula {price}",
+  "included.amount": "Halaga",
+  "included.pack": {
+    "one": "{price} · {count} credits",
+    "other": "{price} · {count} credits"
+  },
+  "included.company": "Pangalan ng kompanya, para sa invoice (opsyonal)",
+  "included.vat": "VAT number (opsyonal)",
+  "included.address": "Address ng kompanya (opsyonal)",
+  "included.pay": "Magpatuloy sa pagbabayad",
   "included.manage": "Mga invoice",
+  "included.keep": "Itago ang link na ito: kapag binuksan sa ibang device, inililipat nito roon ang credits mo. Nasa bawat invoice din ito.",
+  "included.download": "I-download",
   "included.invite": "Mag-imbita ng kasamahan",
   "included.invited": "Nakopya ang imbitasyon. Ang sinumang magbukas nito ay magkakaroon ng sariling utak, na gumagamit ng credits mo.",
   "included.waiting": "Natanggap ang bayad. Idinadagdag ang credits mo…",
+  "included.unpaid": "Hindi natuloy ang bayad, at walang siningil.",
   "included.ready": "Handa na ang {name} Cloud.",
   "included.late": "Hindi pa dumarating ang credits mo. Dapat dumating ang mga ito sa loob ng ilang minuto.",
   "included.failed": "Hindi sumagot ang serbisyo ng pagbabayad. Subukang muli maya-maya.",

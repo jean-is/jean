@@ -295,7 +295,7 @@ const casePages = signal(/** @type {typeof import('./case-pages.js') | null} */ 
 const approvalPages = signal(/** @type {typeof import('./approval-pages.js') | null} */ (null))
 
 /**
- * @typedef {'general' | 'brains' | 'appearance' | 'keyboard' | 'you' | 'connections' | 'web-search' | 'skills' | 'starters' | 'routines' | 'computer' | 'extensions' | 'capabilities' | 'approvals' | 'privacy' | 'data' | 'devices' | 'people' | 'profiles'} Section
+ * @typedef {'general' | 'brains' | 'invoices' | 'appearance' | 'keyboard' | 'you' | 'connections' | 'web-search' | 'skills' | 'starters' | 'routines' | 'computer' | 'extensions' | 'capabilities' | 'approvals' | 'privacy' | 'data' | 'devices' | 'people' | 'profiles'} Section
  * @typedef {Object} Place
  * @property {number} at       its place in the menu, lowest first
  * @property {string} label    its name in the menu

@@ -9,10 +9,23 @@
     "other": "{count} de credite rămase"
   },
   "included.buy": "Cumpărați credite, de la {price}",
+  "included.amount": "Sumă",
+  "included.pack": {
+    "one": "{price} · {count} credit",
+    "few": "{price} · {count} credite",
+    "other": "{price} · {count} de credite"
+  },
+  "included.company": "Numele firmei, pentru factură (opțional)",
+  "included.vat": "Cod de TVA (opțional)",
+  "included.address": "Adresa firmei (opțional)",
+  "included.pay": "Continuați spre plată",
   "included.manage": "Facturi",
+  "included.keep": "Păstrați acest link: deschis pe alt dispozitiv, vă mută creditele acolo. Îl conține și fiecare factură.",
+  "included.download": "Descărcați",
   "included.invite": "Invitați un coleg",
   "included.invited": "Invitație copiată. Cine o deschide primește propriul creier, care consumă creditele dvs.",
   "included.waiting": "Plată primită. Vă adăugăm creditele…",
+  "included.unpaid": "Plata nu a trecut și nu s-a încasat nimic.",
   "included.ready": "{name} Cloud este gata.",
   "included.late": "Creditele dvs. nu au sosit încă. Ar trebui să ajungă în câteva minute.",
   "included.failed": "Serviciul de plată nu a răspuns. Încercați din nou peste puțin timp.",

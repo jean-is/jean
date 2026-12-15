@@ -8,10 +8,22 @@
     "other": "Amakhredithi asele: {count}"
   },
   "included.buy": "Thenga amakhredithi, kusukela ku-{price}",
+  "included.amount": "Inani",
+  "included.pack": {
+    "one": "{price} · amakhredithi angu-{count}",
+    "other": "{price} · amakhredithi angu-{count}"
+  },
+  "included.company": "Igama lenkampani, le-invoyisi (akuphoqelekile)",
+  "included.vat": "Inombolo ye-VAT (akuphoqelekile)",
+  "included.address": "Ikheli lenkampani (akuphoqelekile)",
+  "included.pay": "Qhubeka uye enkokhelweni",
   "included.manage": "Ama-invoyisi",
+  "included.keep": "Gcina lesi sixhumanisi: uma sivulwa kwenye idivayisi, sihambisa amakhredithi akho lapho. Sikhona nakuyi-invoyisi ngayinye.",
+  "included.download": "Landa",
   "included.invite": "Mema osebenza naye",
   "included.invited": "Isimemo sikopishiwe. Noma ubani osivulayo uthola ingqondo yakhe, esebenzisa amakhredithi akho.",
   "included.waiting": "Inkokhelo yamukelwe. Sengeza amakhredithi akho…",
+  "included.unpaid": "Inkokhelo ayiphumelelanga, futhi akukho okukhokhisiwe.",
   "included.ready": "{name} Cloud isilungile.",
   "included.late": "Amakhredithi akho awakafiki. Kufanele afike emizuzwini embalwa.",
   "included.failed": "Insiza yokukhokha ayiphendulanga. Zama futhi ngemuva kwesikhashana.",

@@ -7,10 +7,21 @@
     "other": "Baki {count} kredit"
   },
   "included.buy": "Beli kredit, dari {price}",
+  "included.amount": "Jumlah",
+  "included.pack": {
+    "other": "{price} · {count} kredit"
+  },
+  "included.company": "Nama syarikat, untuk invois (pilihan)",
+  "included.vat": "Nombor VAT (pilihan)",
+  "included.address": "Alamat syarikat (pilihan)",
+  "included.pay": "Teruskan ke pembayaran",
   "included.manage": "Invois",
+  "included.keep": "Simpan pautan ini: jika dibuka pada peranti lain, ia memindahkan kredit anda ke sana. Setiap invois juga mengandunginya.",
+  "included.download": "Muat turun",
   "included.invite": "Jemput rakan sekerja",
   "included.invited": "Jemputan disalin. Sesiapa yang membukanya mendapat otak sendiri, yang menggunakan kredit anda.",
   "included.waiting": "Bayaran diterima. Kredit anda sedang ditambah…",
+  "included.unpaid": "Pembayaran tidak berjaya, dan tiada apa-apa yang dicaj.",
   "included.ready": "{name} Cloud sudah sedia.",
   "included.late": "Kredit anda belum masuk. Ia sepatutnya masuk dalam beberapa minit.",
   "included.failed": "Perkhidmatan pembayaran tidak menjawab. Cuba lagi sebentar nanti.",

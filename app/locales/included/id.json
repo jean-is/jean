@@ -7,10 +7,21 @@
     "other": "Sisa {count} kredit"
   },
   "included.buy": "Beli kredit, mulai dari {price}",
+  "included.amount": "Jumlah",
+  "included.pack": {
+    "other": "{price} · {count} kredit"
+  },
+  "included.company": "Nama perusahaan, untuk faktur (opsional)",
+  "included.vat": "Nomor PPN (opsional)",
+  "included.address": "Alamat perusahaan (opsional)",
+  "included.pay": "Lanjut ke pembayaran",
   "included.manage": "Faktur",
+  "included.keep": "Simpan tautan ini: jika dibuka di perangkat lain, tautan ini memindahkan kredit Anda ke sana. Setiap faktur juga memuatnya.",
+  "included.download": "Unduh",
   "included.invite": "Undang rekan kerja",
   "included.invited": "Undangan disalin. Siapa pun yang membukanya mendapat otak sendiri, yang memakai kredit Anda.",
   "included.waiting": "Pembayaran diterima. Kredit Anda sedang ditambahkan…",
+  "included.unpaid": "Pembayaran tidak berhasil, dan tidak ada yang ditagih.",
   "included.ready": "{name} Cloud sudah siap.",
   "included.late": "Kredit Anda belum masuk. Seharusnya masuk dalam beberapa menit.",
   "included.failed": "Layanan pembayaran tidak menjawab. Coba lagi sebentar lagi.",

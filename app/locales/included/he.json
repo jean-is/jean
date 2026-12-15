@@ -9,10 +9,23 @@
     "other": "נשארו {count} קרדיטים"
   },
   "included.buy": "קניית קרדיטים, החל מ־{price}",
+  "included.amount": "סכום",
+  "included.pack": {
+    "one": "{price} · {count} קרדיט",
+    "two": "{price} · {count} קרדיטים",
+    "other": "{price} · {count} קרדיטים"
+  },
+  "included.company": "שם החברה, לחשבונית (לא חובה)",
+  "included.vat": "מספר עוסק במע״מ (לא חובה)",
+  "included.address": "כתובת החברה (לא חובה)",
+  "included.pay": "המשך לתשלום",
   "included.manage": "חשבוניות",
+  "included.keep": "כדאי לשמור את הקישור הזה: כשפותחים אותו במכשיר אחר, הוא מעביר לשם את הקרדיטים שלך. הוא מופיע גם בכל חשבונית.",
+  "included.download": "הורדה",
   "included.invite": "הזמנת עמית",
   "included.invited": "ההזמנה הועתקה. מי שיפתח אותה יקבל מוח משלו, שמשתמש בקרדיטים שלך.",
   "included.waiting": "התשלום התקבל. הקרדיטים שלך מתווספים…",
+  "included.unpaid": "התשלום לא עבר, ולא חויב דבר.",
   "included.ready": "השירות {name} Cloud מוכן.",
   "included.late": "הקרדיטים שלך עדיין לא הגיעו. הם אמורים להגיע תוך כמה דקות.",
   "included.failed": "שירות התשלום לא ענה. כדאי לנסות שוב בעוד רגע.",

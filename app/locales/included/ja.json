@@ -7,10 +7,21 @@
     "other": "残り {count} クレジット"
   },
   "included.buy": "クレジットを購入（{price} から）",
+  "included.amount": "金額",
+  "included.pack": {
+    "other": "{price}（{count} クレジット）"
+  },
+  "included.company": "請求書に載せる会社名（任意）",
+  "included.vat": "VAT 番号（任意）",
+  "included.address": "会社の住所（任意）",
+  "included.pay": "支払いに進む",
   "included.manage": "請求書",
+  "included.keep": "このリンクを保管してください。別の端末で開くと、クレジットがその端末に移ります。どの請求書にもこのリンクが載っています。",
+  "included.download": "ダウンロード",
   "included.invite": "同僚を招待",
   "included.invited": "招待をコピーしました。開いた人は自分専用の頭脳を使えます。使った分はあなたのクレジットから引かれます。",
   "included.waiting": "お支払いを受け付けました。クレジットを追加しています…",
+  "included.unpaid": "支払いは完了せず、何も請求されていません。",
   "included.ready": "{name} Cloud の準備ができました。",
   "included.late": "クレジットがまだ届いていません。数分以内に届くはずです。",
   "included.failed": "決済サービスから応答がありません。少ししてからもう一度お試しください。",

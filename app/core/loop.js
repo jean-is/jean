@@ -141,9 +141,9 @@ export async function runTurn(options) {
    */
   const request = async (step, messages, specs, own) => {
     const started = Date.now()
-    // Whether it runs on this device, as its certificate says (D252).
+    // Whether it runs on this device, as its certificate says (D252), and through Jean Cloud, which then names it (D784).
     /** @type {ToolCallInfo} */
-    const entry = { toolCallId: `brain-${step}-${started.toString(36)}${own ? '-own' : ''}`, title: label ?? brain.model, kind: 'think', status: 'in_progress', rawInput: { provider: brain.provider, model: brain.model, local: isLocal(brain), ...meta }, ...(own && { _meta: own }) }
+    const entry = { toolCallId: `brain-${step}-${started.toString(36)}${own ? '-own' : ''}`, title: label ?? brain.model, kind: 'think', status: 'in_progress', rawInput: { provider: brain.provider, model: brain.model, local: isLocal(brain), ...(brain.included && { included: true }), ...meta }, ...(own && { _meta: own }) }
     onUpdate({ sessionUpdate: 'tool_call', ...entry }, step)
     const shown = (/** @type {AcpUpdate} */ update) => own || onUpdate(update, step)
     let text = ''

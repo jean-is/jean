@@ -31,9 +31,9 @@
 // and Jean alone served while they can't be made (a page of site/ half written); with
 // --gateway or --share too (npm run dev:gateway -- --home), index.html names their policy, as jean.is's does. The request
 // service (requests/) answers /keys as on jean.is, printing each request rather than mailing it.
-// With INFERENCE_CONFIG (inference/serve.js's, with an OpenRouter key and Stripe's test keys), Jean's inference gateway
-// answers /inference/ and the policy names it (D784), its state in memory; `stripe listen --forward-to
-// localhost:<port>/inference/webhook` brings it Stripe's events.
+// With INFERENCE_CONFIG (inference/serve.js's, with Stancer's test key, stest_…), Jean's inference gateway answers
+// /inference/ and the policy names it (D784), its state in memory; Stancer's events can't reach it here, but Jean, back
+// from paying, asks for the payment, which the gateway asks Stancer for.
 // With --csp-reports, each page's own policy (its <meta>) comes again as a report-only header that
 // sends what it blocks to /csp-reports, where GET lists them: every browser says what the policy
 // refused, without a hook into it (test/csp.spec.js). A `csp` cookie names whose they are.
@@ -81,7 +81,7 @@ const RELAY_PORT = process.argv.includes('--relay') ? Number(process.env.RELAY_P
 /** With INFERENCE_CONFIG, Jean's inference gateway, for Jean at either name it is opened from here. */
 const INFERENCE = process.env.INFERENCE_CONFIG ? /** @type {import('../inference/inference.js').Config} */ (JSON.parse(process.env.INFERENCE_CONFIG)) : null
 const inferring = INFERENCE && Promise.all([import('../inference/inference.js'), import('../host/serve.js')]).then(([{ inference }, { listener: hosted }]) => hosted(/** @type {any} */ (inference({ ...INFERENCE,
-  origins: [...INFERENCE.origins ?? [], `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`] }, { state: { format: 1, accounts: {} }, save: async () => {} })), false))
+  origins: [...INFERENCE.origins ?? [], `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`] }, { state: { format: 1, accounts: {}, gifts: {} }, save: async () => {} })), false))
 /** Whether this server's policy names anything, for Jean to read it. */
 const POLICY = Boolean(GATEWAY || SHARE_PORT || RELAY_PORT || INFERENCE)
 /**

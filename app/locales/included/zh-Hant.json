@@ -7,10 +7,21 @@
     "other": "剩餘 {count} 點"
   },
   "included.buy": "購買點數，{price} 起",
+  "included.amount": "金額",
+  "included.pack": {
+    "other": "{price} · {count} 點"
+  },
+  "included.company": "發票上的公司名稱（選填）",
+  "included.vat": "加值稅號（選填）",
+  "included.address": "公司地址（選填）",
+  "included.pay": "繼續付款",
   "included.manage": "發票",
+  "included.keep": "請保存這個連結：在另一台裝置上開啟，你的點數就會移到那裡。每張發票裡也都有這個連結。",
+  "included.download": "下載",
   "included.invite": "邀請同事",
   "included.invited": "邀請已複製。開啟它的人會得到專屬的大腦，花的是你的點數。",
   "included.waiting": "已收到付款。正在為你加入點數…",
+  "included.unpaid": "付款沒有成功，也沒有扣任何費用。",
   "included.ready": "{name} Cloud 已準備就緒。",
   "included.late": "你的點數還沒入帳，應該幾分鐘內就會到。",
   "included.failed": "付款服務沒有回應。請稍後再試。",

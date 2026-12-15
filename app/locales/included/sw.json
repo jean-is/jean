@@ -8,10 +8,22 @@
     "other": "Krediti {count} zimebaki"
   },
   "included.buy": "Nunua krediti, kuanzia {price}",
+  "included.amount": "Kiasi",
+  "included.pack": {
+    "one": "{price} · krediti {count}",
+    "other": "{price} · krediti {count}"
+  },
+  "included.company": "Jina la kampuni, kwa ankara (si lazima)",
+  "included.vat": "Namba ya VAT (si lazima)",
+  "included.address": "Anwani ya kampuni (si lazima)",
+  "included.pay": "Endelea kulipa",
   "included.manage": "Ankara",
+  "included.keep": "Hifadhi kiungo hiki: kikifunguliwa kwenye kifaa kingine, kinahamishia krediti zako huko. Kimo pia katika kila ankara.",
+  "included.download": "Pakua",
   "included.invite": "Alika mwenzako wa kazi",
   "included.invited": "Mwaliko umenakiliwa. Atakayeufungua atapata ubongo wake mwenyewe, unaotumia krediti zako.",
   "included.waiting": "Malipo yamepokelewa. Tunaongeza krediti zako…",
+  "included.unpaid": "Malipo hayakufanikiwa, na hakuna kilichotozwa.",
   "included.ready": "{name} Cloud iko tayari.",
   "included.late": "Krediti zako bado hazijafika. Zinapaswa kufika ndani ya dakika chache.",
   "included.failed": "Huduma ya malipo haikujibu. Jaribu tena baada ya muda mfupi.",

@@ -9,10 +9,23 @@
     "other": "{count} crediti rimasti"
   },
   "included.buy": "Compra crediti, da {price}",
+  "included.amount": "Importo",
+  "included.pack": {
+    "one": "{price} · {count} credito",
+    "many": "{price} · {count} crediti",
+    "other": "{price} · {count} crediti"
+  },
+  "included.company": "Nome dell’azienda, per la fattura (facoltativo)",
+  "included.vat": "Partita IVA (facoltativa)",
+  "included.address": "Indirizzo dell’azienda (facoltativo)",
+  "included.pay": "Continua al pagamento",
   "included.manage": "Fatture",
+  "included.keep": "Conserva questo link: aperto su un altro dispositivo, vi sposta i tuoi crediti. Lo contiene anche ogni fattura.",
+  "included.download": "Scarica",
   "included.invite": "Invita un collega",
   "included.invited": "Invito copiato. Chi lo apre riceve un cervello tutto suo, che usa i tuoi crediti.",
   "included.waiting": "Pagamento ricevuto. Aggiunta dei crediti in corso…",
+  "included.unpaid": "Il pagamento non è andato a buon fine e non è stato addebitato nulla.",
   "included.ready": "{name} Cloud è pronto.",
   "included.late": "I tuoi crediti non sono ancora arrivati. Dovrebbero arrivare entro qualche minuto.",
   "included.failed": "Il servizio di pagamento non ha risposto. Riprova tra un momento.",

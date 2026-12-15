@@ -369,3 +369,13 @@ test('what Jean cost over time: each brain request once, helpers and summaries t
   assert.deepEqual(sum.brains.map(({ provider, local, unknown }) => [provider, local, unknown]), [['openrouter', false, false], ['device', true, false], ['other', false, true]])
   assert.deepEqual(sum.costly.map(({ path }) => path), ['a.jsonl'])
 })
+
+test('Jean Cloud apart from OpenRouter, the provider its gateway speaks like: on the receipt and on the Spent page, each its own (D784)', async () => {
+  const { usesOf, tally } = await import('../app/caps/receipt/spent.js')
+  const asked = (/** @type {string} */ id, /** @type {any} */ more = {}) => ({ sessionUpdate: 'tool_call', toolCallId: id, kind: 'think', status: 'completed',
+    rawInput: { provider: 'openrouter', model: 'google/gemini-3.8-flash', local: false, ...more }, rawOutput: { usage: { inputTokens: 100, outputTokens: 10 } } })
+  const updates = [asked('brain-0-a', { included: true }), asked('brain-1-b')]
+  assert.deepEqual(brainsOf(/** @type {any} */ ({ steps: [{ tools: updates }] })).map(({ provider, included }) => [provider, included]), [['openrouter', true], ['openrouter', undefined]])
+  const uses = usesOf(/** @type {any[]} */ (updates.map((update) => ({ at: '2026-12-15T10:00:00', by: 'jean', update }))))
+  assert.deepEqual(tally([{ path: 'a.jsonl', title: 'Both', uses }], () => 0).brains.map(({ provider, included }) => [provider, included]), [['openrouter', true], ['openrouter', undefined]])
+})

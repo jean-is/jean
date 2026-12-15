@@ -8,10 +8,22 @@
     "other": "{count} kreditter tilbage"
   },
   "included.buy": "Køb kreditter, fra {price}",
+  "included.amount": "Beløb",
+  "included.pack": {
+    "one": "{price} · {count} kredit",
+    "other": "{price} · {count} kreditter"
+  },
+  "included.company": "Firmanavn til fakturaen (valgfrit)",
+  "included.vat": "Momsnummer (valgfrit)",
+  "included.address": "Firmaadresse (valgfrit)",
+  "included.pay": "Fortsæt til betaling",
   "included.manage": "Fakturaer",
+  "included.keep": "Gem dette link: Åbnet på en anden enhed flytter det dine kreditter derhen. Hver faktura indeholder det også.",
+  "included.download": "Hent",
   "included.invite": "Inviter en kollega",
   "included.invited": "Invitation kopieret. Den, der åbner den, får sin egen hjerne, som bruger af dine kreditter.",
   "included.waiting": "Betaling modtaget. Dine kreditter tilføjes…",
+  "included.unpaid": "Betalingen gik ikke igennem, og der blev ikke trukket noget.",
   "included.ready": "{name} Cloud er klar.",
   "included.late": "Dine kreditter er ikke kommet endnu. De burde komme inden for et par minutter.",
   "included.failed": "Betalingstjenesten svarede ikke. Prøv igen om lidt.",

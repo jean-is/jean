@@ -78,7 +78,7 @@
     ["Where does the money come from?", "From people who buy {name} Cloud credits, and from organisations of {small} people or more, at {price} a year. Nothing else is sold: no advertising, no data, no place in the list."],
     ["How far do credits go?", "{credits} credits buy {value} of AI at its providers’ own prices, counted as you go: a quick answer takes a few, a long task more. When they run out, you are asked first: buy more, wait for tomorrow’s free AI, or use your own."],
     ["Why does it cost less than the others?", "{name} runs in your browser, with no server of ours holding your work. You pay for the AI and for {name}’s upkeep, nothing else."],
-    ["How does a team pay for {name} Cloud?", "One person buys credits by card and invites colleagues, who spend them. One invoice for everyone; a business with a VAT number pays excl. VAT."],
+    ["How does a team pay for {name} Cloud?", "One person buys credits by card and invites colleagues, who spend them. Each purchase has one invoice for the whole team, VAT included, with the company’s name and VAT number if given."],
     ["Can an organisation try before it pays?", "Yes: a 30-day trial key, with every enterprise feature."],
     ["How does an organisation pay its yearly price?", "On a quote, then an invoice, payable by bank transfer within 30 days."],
     ["What happens when a key ends?", "Every version released before its end date keeps working, forever. Later versions need a new key."],

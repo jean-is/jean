@@ -9,10 +9,23 @@
     "other": "Fermanu {count} crediti"
   },
   "included.buy": "Cumprà crediti, da {price}",
+  "included.amount": "Somma",
+  "included.pack": {
+    "one": "{price} · {count} creditu",
+    "many": "{price} · {count} di crediti",
+    "other": "{price} · {count} crediti"
+  },
+  "included.company": "Nome di a sucietà, per a fattura (facultativu)",
+  "included.vat": "Numeru di TVA (facultativu)",
+  "included.address": "Indirizzu di a sucietà (facultativu)",
+  "included.pay": "Cuntinuà versu u pagamentu",
   "included.manage": "Fatture",
+  "included.keep": "Tenite stu ligame : apertu nant’à un altru apparechju, ci porta i vostri crediti. Ogni fattura u cuntene dinò.",
+  "included.download": "Scaricà",
   "included.invite": "Invità un cullega",
   "included.invited": "Invitu cupiatu. Quellu chì l’apre riceve un cervellu propiu, chì spende i vostri crediti.",
   "included.waiting": "Pagamentu ricevutu. Aghjunghjimu i vostri crediti…",
+  "included.unpaid": "U pagamentu ùn hè micca passatu, è nunda ùn hè statu pigliatu.",
   "included.ready": "{name} Cloud hè prontu.",
   "included.late": "I vostri crediti ùn sò ancu ghjunti. Duverianu ghjunghje di quì à qualchì minutu.",
   "included.failed": "U serviziu di pagamentu ùn hà micca rispostu. Pruvate torna di quì à un mumentu.",

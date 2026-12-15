@@ -8,10 +8,22 @@
     "other": "{count} krediittiä jäljellä"
   },
   "included.buy": "Osta krediittejä, alkaen {price}",
+  "included.amount": "Summa",
+  "included.pack": {
+    "one": "{price} · {count} krediitti",
+    "other": "{price} · {count} krediittiä"
+  },
+  "included.company": "Yrityksen nimi laskuun (valinnainen)",
+  "included.vat": "ALV-numero (valinnainen)",
+  "included.address": "Yrityksen osoite (valinnainen)",
+  "included.pay": "Jatka maksamaan",
   "included.manage": "Laskut",
+  "included.keep": "Säilytä tämä linkki: toisella laitteella avattuna se siirtää krediittisi sinne. Jokainen lasku sisältää sen myös.",
+  "included.download": "Lataa",
   "included.invite": "Kutsu työtoveri",
   "included.invited": "Kutsu kopioitu. Sen avaaja saa omat aivot, jotka käyttävät sinun krediittejäsi.",
   "included.waiting": "Maksu vastaanotettu. Krediittejäsi lisätään…",
+  "included.unpaid": "Maksu ei mennyt läpi, eikä mitään veloitettu.",
   "included.ready": "{name} Cloud on valmis.",
   "included.late": "Krediittisi eivät ole vielä tulleet. Niiden pitäisi tulla muutaman minuutin kuluessa.",
   "included.failed": "Maksupalvelu ei vastannut. Yritä hetken päästä uudelleen.",
