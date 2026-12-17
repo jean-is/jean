@@ -137,6 +137,16 @@ test('the container images run on a hardened cluster: any user in group 0, a rea
   for (const [name, stage] of Object.entries(stages)) if (/^RUN /m.test(stage)) assert.match(stage, /^--platform=\$BUILDPLATFORM /, `${name || 'jean'} runs only on the builder's platform`)
 })
 
+test('CI builds Jean’s image with Alpine’s newest fixes, never a layer its cache kept from an older day', async () => {
+  const [docker, ci] = await Promise.all([read('deploy/docker/Dockerfile'), read('.github/workflows/ci.yml')])
+  assert.match(docker, /^FROM --platform=\$BUILDPLATFORM \S+ AS alpine-fixes$/m)
+  const { parse } = await import('../scripts/ci.js')
+  const builds = Object.values(/** @type {any} */ (parse(ci)).jobs).flatMap((job) => job.steps)
+    .filter((step) => step.uses?.startsWith('docker/build-push-action@') && (!step.with.target || step.with.target.includes('matrix.target')))
+  assert.equal(builds.length, 2, 'the containers job’s, which Trivy scans, and the images job’s, which pushes')
+  for (const step of builds) assert.equal(step.with['no-cache-filters'], 'alpine-fixes', step.with.tags)
+})
+
 test('each container image carries Jean’s own labels, in place of nginx’s, and CI labels and annotates it alike', async () => {
   const [docker, ci] = await Promise.all([read('deploy/docker/Dockerfile'), read('.github/workflows/ci.yml')])
   /** Each stage by its name, the last one, Jean's, as ''. */

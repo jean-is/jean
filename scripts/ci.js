@@ -327,7 +327,7 @@ export const ACTIONS = {
     run: (job) => job.sh(`docker buildx inspect ${BUILDER} >/dev/null 2>&1 || docker buildx create --name ${BUILDER} --driver docker-container --bootstrap || docker buildx inspect ${BUILDER} >/dev/null`),
   },
   'docker/build-push-action': {
-    inputs: ['context', 'file', 'target', 'platforms', 'build-args', 'load', 'push', 'tags', 'labels', 'annotations', 'provenance', 'sbom', 'cache-from', 'cache-to'],
+    inputs: ['context', 'file', 'target', 'platforms', 'build-args', 'load', 'push', 'tags', 'labels', 'annotations', 'provenance', 'sbom', 'cache-from', 'cache-to', 'no-cache-filters'],
     host: true,
     run: (job, inputs) => {
       const quote = (/** @type {string} */ text) => `'${text.replaceAll("'", "'\\''")}'`
@@ -341,6 +341,8 @@ export const ACTIONS = {
       for (const label of (inputs.labels ?? '').split('\n').filter(Boolean)) args.push(`--label ${quote(label)}`)
       if (inputs.provenance) args.push(`--provenance ${quote(inputs.provenance)}`)
       if (inputs.sbom) args.push(`--sbom ${quote(inputs.sbom)}`)
+      // A stage the builder's own cache would hold at an older day's packages, as GitHub's would.
+      for (const stage of list(inputs['no-cache-filters'])) args.push(`--no-cache-filter ${quote(stage)}`)
       if (inputs.push === 'true') job.log(inputs.load === 'true' ? 'built and loaded, not pushed\n' : 'built for every platform, kept in the builder’s cache, not pushed\n')
       // GitHub's cache (type=gha) is the builder's own here.
       return job.sh([...args, quote(inputs.context || '.')].join(' '))

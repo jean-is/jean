@@ -136,13 +136,16 @@ FROM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5db
 
 # The fixes that nginx's image doesn't have yet, for which Trivy fails CI: Alpine's musl and musl-utils 1.2.6-r3
 # (CVE-2026-107891), zlib after 1.3.2-r0 (CVE-2026-85091), libcrypto3 and libssl3 3.5.9-r2 (CVE-2026-124709), busybox,
-# busybox-binsh and ssl_client 1.37.0-r32 (CVE-2026-140044), and nginx 1.30.7 (CVE-2026-113425, CVE-2026-121810, CVE-2026-123007, CVE-2026-123633, CVE-2026-118899, CVE-2026-123634),
+# busybox-binsh and ssl_client 1.37.0-r33 (CVE-2026-140044, CVE-2026-38754), and nginx 1.30.7 (CVE-2026-113425, CVE-2026-121810, CVE-2026-123007, CVE-2026-123633, CVE-2026-118899, CVE-2026-123634),
 # nginx.org's own build from its repository for the image's Alpine, whose key the image keeps and whose version its
 # world pins, so it is added at the new one. apk upgrades them in a copy of the image for the platform built, from the
 # builder's own platform, running nothing of that copy's, and Jean's image takes only their files outside etc/, where
 # apk keeps the configuration nginx's image rewrote, and apk's record of them, so that an image for another platform
-# still runs nothing under emulation. This stage and the COPY from it go once nginx's image at the digest pinned has
-# them, which Trivy says when it scans that image alone.
+# still runs nothing under emulation. Alpine's packages come at their newest, never at a version named here, since its
+# builders for arm64 can be days behind those for amd64; and CI never takes this stage from its cache
+# (no-cache-filters in ci.yml), where a layer keeps the versions of the day it was made, so a later fix Alpine makes
+# to one of them reaches the next build. This stage and the COPY from it go once nginx's image at the digest pinned
+# has them, which Trivy says when it scans that image alone.
 FROM --platform=$BUILDPLATFORM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 AS alpine-fixes
 USER root
 COPY --from=nginx / /target

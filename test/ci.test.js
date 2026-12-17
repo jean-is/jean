@@ -127,6 +127,15 @@ describe('the jobs, as replayed here', () => {
     assert.match(asked[1], / config --severity HIGH,CRITICAL --exit-code 1 rendered$/)
   })
 
+  it('builds afresh the stages CI never takes from its cache', async () => {
+    /** @type {string[]} */
+    const asked = []
+    const job = /** @type {import('../scripts/ci.js').Job} */ ({ sh: async (script) => { asked.push(script); return 0 }, log: () => {} })
+    const build = /** @type {NonNullable<import('../scripts/ci.js').Action['run']>} */ (ACTIONS['docker/build-push-action'].run)
+    await build(job, { context: '.', file: 'deploy/docker/Dockerfile', load: 'true', tags: 'jean-ci:jean', 'no-cache-filters': 'alpine-fixes' }, { matrix: {}, github: GITHUB, steps: {} }, {})
+    assert.match(asked[0], / --no-cache-filter 'alpine-fixes' '\.'$/)
+  })
+
   it('runs the Trivy that the pinned trivy-action runs', () => {
     assert.deepEqual([...new Set([...CI.matchAll(/aquasecurity\/trivy-action@([0-9a-f]{40})/g)].map((match) => match[1]))], [TRIVY.action], 'a new trivy-action: TRIVY in scripts/ci.js takes the version its action.yaml defaults to')
     assert.match(TRIVY.image, /@sha256:[0-9a-f]{64}$/)
