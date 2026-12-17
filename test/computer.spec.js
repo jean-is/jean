@@ -95,7 +95,8 @@ test('scripts end on their value, their errors come back as text, and they have 
     await updateSettings({ computer: { internet: 'off' } })
     const tools = loaded.value.get('computer')?.tools ?? []
     const run = tools.find((tool) => tool.spec.name === 'javascript')
-    const ctx = { declared: ['javascript'], declare() {}, call: async () => '' }
+    // A file's bytes come as base64, which file() gives as bytes.
+    const ctx = { declared: ['javascript'], declare() {}, call: async (/** @type {string} */ name, /** @type {any} */ args) => (args?.bytes ? btoa('PK\x03\x04') : '') }
     const results = []
     const scripts = [
       'return 6 * 7',
@@ -104,6 +105,7 @@ test('scripts end on their value, their errors come back as text, and they have 
       // No return: the last expression is the result, as in a console, awaited if a promise.
       'Math.cos(9)',
       'const text = await tools.file({ file: "a.csv" })\ntext.length + 1',
+      'const bytes = await file("Plan.xlsx", { bytes: true })\nbytes.length + "," + bytes.subarray(0, 2).join() + "," + (bytes instanceof Uint8Array)',
       'Promise.resolve(6 * 7)',
       'const nothing = 1',
       'await fs.writeFile("notes/a.txt", "kept")\nawait fs.readFile("notes/a.txt")',
@@ -117,18 +119,19 @@ test('scripts end on their value, their errors come back as text, and they have 
     }
     return results
   })
-  expect(output.slice(0, 8)).toEqual([
+  expect(output.slice(0, 9)).toEqual([
     'Result: 42',
     'Result: functionundefinedundefined',
     'failed: The script failed: Error: nope',
     'Result: -0.9111302618846769',
     'Result: 1',
+    'Result: 4,80,75,true',
     'Result: 42',
     'The script gave no result: end it with the value you need, or return it.',
     'Result: kept',
   ])
-  expect(output[8]).toMatch(/^failed: The script failed: .*no internet.*Settings › Computer/s)
-  expect(output.slice(9)).toEqual([
+  expect(output[9]).toMatch(/^failed: The script failed: .*no internet.*Settings › Computer/s)
+  expect(output.slice(10)).toEqual([
     `Result: ${JSON.stringify([{ 'Nom, prénom': 'Dupont, Jean', Note: 'payé\nen mars', Montant: '12,5' }, { 'Nom, prénom': 'Martin, Léa', Note: '', Montant: 40 }])}`,
     `Result: ${JSON.stringify([{ 'Name;Note': 'A;b', Total: 3 }])}`,
   ])
@@ -144,7 +147,7 @@ test('Python: its standard library, the last line as the result, errors as text,
     await updateSettings({ computer: { internet: 'off' } })
     const python = loaded.value.get('computer')?.tools?.find((tool) => tool.spec.name === 'python')
     const calls = /** @type {string[]} */ ([])
-    const ctx = { declared: ['python'], declare() {}, call: async (/** @type {string} */ name, /** @type {any} */ args) => { calls.push(`${name} ${JSON.stringify(args.file ?? args.files)}`); return name === 'file' ? 'region,sales\nNorth,3\nSouth,4' : '' } }
+    const ctx = { declared: ['python'], declare() {}, call: async (/** @type {string} */ name, /** @type {any} */ args) => { calls.push(`${name} ${JSON.stringify(args.file ?? args.files)}`); return name !== 'file' ? '' : args.bytes ? btoa('PK\x03\x04') : 'region,sales\nNorth,3\nSouth,4' } }
     const results = []
     const scripts = [
       '6 * 7',
@@ -156,6 +159,7 @@ test('Python: its standard library, the last line as the result, errors as text,
       'import pandas',
       'raise ValueError("nope")',
       'import csv, io\ntext = await file("sales.csv")\nsum(int(row["sales"]) for row in csv.DictReader(io.StringIO(text)))',
+      'raw = await file("Plan.xlsx", bytes=True)\n[type(raw).__name__, len(raw), raw[:2].decode()]',
       'x = 1',
       'import os\nopen("made.txt", "w").write("by python")\n[os.getcwd(), open("made.txt").read()]',
     ]
@@ -174,10 +178,11 @@ test('Python: its standard library, the last line as the result, errors as text,
   expect(results[6]).toMatch(/^failed: The script failed: .*ModuleNotFoundError.*\nInstall it first: pip install <package> in bash/s)
   expect(results[7]).toMatch(/^failed: The script failed: .*ValueError: nope/s)
   expect(results[8]).toBe('Result: 7')
-  expect(results[9]).toBe('The script gave no result: end it with the value you need, or return it.')
-  expect(results[10]).toBe('Result: [\n "/workspace",\n "by python"\n]')
+  expect(results[9]).toBe('Result: [\n "bytes",\n 4,\n "PK"\n]')
+  expect(results[10]).toBe('The script gave no result: end it with the value you need, or return it.')
+  expect(results[11]).toBe('Result: [\n "/workspace",\n "by python"\n]')
   // Its file is kept in /workspace, through save_workspace, which Jean makes under the rules.
-  expect(calls).toEqual(['file "sales.csv"', 'save_workspace ["made.txt"]'])
+  expect(calls).toEqual(['file "sales.csv"', 'file "Plan.xlsx"', 'save_workspace ["made.txt"]'])
 })
 
 /** Sends a message, and the answer to it once it has ended. @param {import('@playwright/test').Page} page @param {string} text */

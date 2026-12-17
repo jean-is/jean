@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // A workbook's cells changed in place (D229): a cell takes a formula ("=…"), TRUE or FALSE, a number (unless
-// its style shows numbers as text) or text, in the cell itself so the shared strings stay as they were, and
+// its style shows numbers as text), a date where it shows one, or text, in the cell itself so the shared strings stay as they were, and
 // keeps its style, emptied too; the rest stays as it was once unzipped. Excel works the formulas out again as
 // it opens the file, and rebuilds their chain, dropped once a formula is written over. What changes only as a
 // whole is refused, or Excel would repair the file: a table's header, a formula others share, part of an array.
 import { readZip, writeZip } from '../../core/zip.js'
-import { attr, columnIndex, decodeEntities, relationships, resolveTarget, sharedStrings, sheetRows } from './extract.js'
+import { attr, columnIndex, columnName as column, dateStyles, decodeEntities, moved, relationships, resolveTarget, sharedStrings, sheetRows } from './extract.js'
 
 /** A cell to change: its sheet by its place among the workbook's, from 0, and its value as typed. @typedef {{ sheet: number, ref: string, value: string }} CellChange */
 /** @typedef {{ at: number, source: string, attrs: string, body: string }} Placed */
@@ -15,8 +15,6 @@ const ESCAPES = /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt
 
 /** Text safe in XML: escaped, without the characters XML forbids. @param {string} text */
 const escape = (text) => text.replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>]/g, (char) => ESCAPES[char])
-/** "A", "B", … "Z", "AA"… @param {number} index from 0 @returns {string} */
-const column = (index) => (index >= 26 ? column(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26))
 /** "B3" → [1, 3]; "B2:C4" → [1, 2, 2, 4]. @param {string} range */
 const corners = (range) => range.split(':').flatMap((ref) => [columnIndex(ref), Number(/\d+$/.exec(ref)?.[0])])
 /** The elements of that name, each with its attributes and what it holds. @param {string} name with its prefix */
@@ -31,7 +29,7 @@ const placed = (matches, at, last) => matches.map((match) => {
   return { at: (last = ref ? at(ref) : last + 1), source: match[0], attrs: match[1], body: match[2] ?? '' }
 })
 
-/** A workbook unzipped: its parts, read and written as text, its sheets in order, and the styles that show numbers as text (format 49, "@"). @param {Uint8Array} bytes @param {string} name */
+/** A workbook unzipped: its parts, read and written as text, its sheets in order, the styles that show numbers as text (format 49, "@") and those that show dates. @param {Uint8Array} bytes @param {string} name */
 async function open(bytes, name) {
   const parts = new Map(await Promise.all(readZip(bytes).map(async (entry) => /** @type {[string, Uint8Array]} */ ([entry.name, await entry.read()]))))
   const text = (/** @type {string} */ path) => (parts.has(path) ? new TextDecoder().decode(parts.get(path)) : null)
@@ -42,7 +40,7 @@ async function open(bytes, name) {
   const sheets = [...workbook.matchAll(/<(?:\w+:)?sheet\b([^>]*)>/g)].map((match) => ({ name: attr(match[1], 'name') ?? '', path: resolveTarget('xl', targets.get(attr(match[1], 'r:id') ?? '') ?? '') }))
   const xfs = /<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/.exec(text('xl/styles.xml') ?? '')?.[1] ?? ''
   const texts = new Set([...xfs.matchAll(/<(?:\w+:)?xf\b([^>]*)>/g)].flatMap((match, i) => (attr(match[1], 'numFmtId') === '49' ? [String(i)] : [])))
-  return { name, parts, text, put, sheets, texts }
+  return { name, parts, text, put, sheets, texts, dates: dateStyles(text('xl/styles.xml') ?? '') }
 }
 /** @typedef {Awaited<ReturnType<typeof open>>} Book */
 
@@ -62,10 +60,13 @@ function wholes(book, path, xml) {
   return found
 }
 
-/** A cell's XML; nothing for an empty one without a style. @param {string} ref @param {string} value @param {string | null} style @param {string} p the prefix @param {Set<string>} texts the styles that show numbers as text */
-function cellOf(ref, value, style, p, texts) {
+/** A cell's XML; nothing for an empty one without a style. @param {string} ref @param {string} value @param {string | null} style @param {string} p the prefix @param {Book} book */
+function cellOf(ref, value, style, p, { texts, dates }) {
   const head = `<${p}c r="${ref}"${style ? ` s="${style}"` : ''}`
   const typed = !texts.has(style ?? '0')
+  // A date where its cell shows one, as Excel counts them: days since 1899-12-30.
+  const day = dates.has(Number(style ?? 0)) && /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?$/.exec(value)
+  if (day) value = String((Date.UTC(+day[1], +day[2] - 1, +day[3], +(day[4] ?? 0), +(day[5] ?? 0)) - Date.UTC(1899, 11, 30)) / 86_400_000)
   if (!value) return style ? `${head}/>` : ''
   if (/^=./s.test(value)) return `${head}><${p}f>${escape(value.slice(1))}</${p}f></${p}c>`
   if (typed && /^(true|false)$/i.test(value)) return `${head} t="b"><${p}v>${/^t/i.test(value) ? 1 : 0}</${p}v></${p}c>`
@@ -75,9 +76,9 @@ function cellOf(ref, value, style, p, texts) {
 
 /**
  * A sheet with one cell changed, once `check` lets it (given the cell's XML, '' if none); its row loses `spans`, a mere hint at where its cells are.
- * @param {string} xml @param {number} col from 0 @param {number} row from 1 @param {string} value @param {(ref: string, cell: string) => void} check @param {Set<string>} texts
+ * @param {string} xml @param {number} col from 0 @param {number} row from 1 @param {string} value @param {(ref: string, cell: string) => void} check @param {Book} book
  */
-function writeCell(xml, col, row, value, check, texts) {
+function writeCell(xml, col, row, value, check, book) {
   const p = prefixOf(xml)
   const data = elements(`${p}sheetData`).exec(xml)
   if (!data) throw new Error('This sheet is a chart, without cells.')
@@ -89,7 +90,7 @@ function writeCell(xml, col, row, value, check, texts) {
   const old = cells[here]?.at === col ? cells[here] : null
   const ref = `${column(col)}${row}`
   check(ref, old?.source ?? '')
-  const made = cellOf(ref, value, attr(old?.attrs ?? '', 's'), p, texts)
+  const made = cellOf(ref, value, attr(old?.attrs ?? '', 's'), p, book)
   if (!old && !made) return xml
   cells.splice(here < 0 ? cells.length : here, old ? 1 : 0, ...(made ? [{ at: col, source: made, attrs: '', body: '' }] : []))
   const source = rowOf(p, (found?.attrs ?? ` r="${row}"`).replace(/\sspans="[^"]*"/, ''), cells, found?.body ?? '')
@@ -113,9 +114,6 @@ const TOKENS = /\s*(?:(\d+(?:\.\d+)?(?:E[-+]?\d+)?)|(\$?[A-Z]{1,3}\$?\d+)(?::(\$
 const NAMED = /(?<![\w.!$:'"])\$?([A-Z]{1,3})(?:\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?|:\$?([A-Z]{1,3}))(?![\w(!])/g
 /** "$B$3" → [1, 3]. @param {string} ref */
 const placeOf = (ref) => corners(ref.replace(/\$/g, ''))
-/** A formula others share, as it is in a cell so many rows and columns from the one holding it. @param {string} formula @param {number} rows @param {number} cols */
-const moved = (formula, rows, cols) => formula.replace(/(?<![\w.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])/g, (_, fixedCol, col, fixedRow, row) =>
-  `${fixedCol}${fixedCol ? col : column(columnIndex(col) + cols)}${fixedRow}${fixedRow ? row : Number(row) + rows}`)
 
 /**
  * What a formula comes to, for what Jean knows: + - * / ^, brackets, and SUM, AVERAGE, MIN, MAX and COUNT over cells and ranges; else null.
@@ -243,8 +241,8 @@ function workOut(xml, changed) {
   return `${xml.slice(0, data.index)}<${p}sheetData${data[1]}>${body.join('')}</${p}sheetData>${xml.slice(data.index + data[0].length)}`
 }
 
-/** @param {Book} book @param {CellChange[]} changes @param {boolean} keep a formula stays unless a formula replaces it: the brain reads what it comes to, not it */
-async function write(book, changes, keep) {
+/** @param {Book} book @param {CellChange[]} changes */
+async function write(book, changes) {
   const sheets = /** @type {Map<number, string>} */ (new Map())
   const changed = /** @type {Map<number, Set<string>>} */ (new Map())
   let formulas = false
@@ -260,10 +258,9 @@ async function write(book, changes, keep) {
       if (wall) throw new Error(`${ref} in ${name} ${wall[1]}: change it in a spreadsheet app.`)
       const formula = FORMULA.exec(cell)
       if (formula && attr(formula[1], 't') === 'shared' && attr(formula[1], 'ref')) throw new Error(`${ref} in ${name} holds the formula that the cells of ${attr(formula[1], 'ref')} share: change it in a spreadsheet app.`)
-      if (formula && keep && !value.startsWith('=')) throw new Error(`${ref} in ${name} is worked out by a formula${formula[2] ? `, =${decodeEntities(formula[2])}` : ''}: give a new formula, starting with =, or change the cells it uses.`)
       formulas ||= Boolean(formula)
     }
-    sheets.set(sheet, writeCell(xml, col, row, value, check, book.texts))
+    sheets.set(sheet, writeCell(xml, col, row, value, check, book))
   }
   for (const [sheet, xml] of sheets) book.put(book.sheets[sheet].path, workOut(xml, changed.get(sheet) ?? new Set()))
   book.put('xl/workbook.xml', recalc(book.text('xl/workbook.xml') ?? ''))
@@ -273,28 +270,36 @@ async function write(book, changes, keep) {
 
 /** A workbook with cells changed, each taking what was typed in it. @param {Uint8Array} bytes @param {CellChange[]} changes @param {string} name */
 export async function setCells(bytes, changes, name) {
-  return write(await open(bytes, name), changes, false)
+  return write(await open(bytes, name), changes)
 }
 
+/** A cell as Files reads it, without what its formula came to: "=SUM(B2:B9) → 120" → "=SUM(B2:B9)", the arrow the first outside quotes. @param {string} text */
+const bare = (text) => (text.startsWith('=') ? /^((?:[^"]|"[^"]*")*?) → /s.exec(text)?.[1] ?? text : text)
+
 /**
- * A workbook with one passage of its text replaced, as Files reads it to the brain (a row's cells apart by tabs): quoted exactly, found once,
- * within one row. The cells it spans take their new text; one that ends its row may add cells after it, or empty them. @param {Uint8Array} bytes
+ * A workbook with one passage of its text replaced, as Files reads it to the brain (a row's cells apart by tabs, a formula with what it came to): quoted
+ * exactly, found once, within one row. The cells it spans take their new text, a formula without what it came to, which Excel works out; one that
+ * ends its row may add cells after it, or empty them. @param {Uint8Array} bytes
  * @param {string} old @param {string} replacement @param {string} name @param {(text: string, old: string, replacement: string, name: string) => string} replaceOnce
  */
 export async function replaceInSheet(bytes, old, replacement, name, replaceOnce) {
   if (/[\r\n]/.test(old + replacement)) throw new Error(`In ${name}, change one row at a time: no line breaks in the passage or the new text.`)
   const book = await open(bytes, name)
   const shared = sharedStrings(book.text('xl/sharedStrings.xml') ?? '')
-  const lines = book.sheets.flatMap(({ path }, sheet) => {
-    const xml = book.text(path) ?? ''
-    return placed([...xml.matchAll(elements(`${prefixOf(xml)}row`))], Number, 0).map((row) => ({ sheet, row: row.at, text: sheetRows(row.source, shared)[0] ?? '' }))
-  })
+  const lines = book.sheets.flatMap(({ path }, sheet) => sheetRows(book.text(path) ?? '', shared, book.dates, true).map((text, at) => ({ sheet, row: at + 1, text })))
   replaceOnce(lines.map((line) => line.text).join('\n'), old, replacement, name)
   // The passage has no line break, so it is within one row.
   const line = /** @type {(typeof lines)[number]} */ (lines.find((each) => each.text.includes(old)))
   const start = line.text.indexOf(old)
   const [was, now] = [line.text, line.text.slice(0, start) + replacement + line.text.slice(start + old.length)].map((text) => text.split('\t'))
   if (was.length !== now.length && start + old.length < line.text.length) throw new Error(`In ${name}, keep the cells a passage spans: as many tabs in the new text as in the passage, unless it ends its row.`)
-  const changes = Array.from({ length: Math.max(was.length, now.length) }, (_, col) => ({ sheet: line.sheet, ref: `${column(col)}${line.row}`, value: now[col] ?? '' }))
-  return write(book, changes.filter((cell, col) => cell.value !== (was[col] ?? '')), true)
+  const changes = /** @type {CellChange[]} */ ([])
+  for (let col = 0; col < Math.max(was.length, now.length); col++) {
+    const [before, after] = [was[col] ?? '', now[col] ?? ''], value = bare(after), ref = `${column(col)}${line.row}`
+    if (after === before || (value === after && value === bare(before))) continue
+    // What a formula came to is Excel's to work out, never written.
+    if (value === bare(before)) throw new Error(`${ref} in ${book.sheets[line.sheet].name} comes to what its formula, ${value}, works out: change the formula, or the cells it uses.`)
+    changes.push({ sheet: line.sheet, ref, value })
+  }
+  return write(book, changes)
 }

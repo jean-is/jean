@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { test, expect, start, connectFakeBrain, ask, answered, inkOf, pdf } from './helpers.js'
 import { numbersFile } from './fixtures/numbers.js'
+import { makeFile } from '../app/caps/made/formats.js'
 
 /** The answer on screen, once it has ended. @param {import('@playwright/test').Page} page */
 const answer = (page) => page.locator('.msg-jean .prose').last()
@@ -45,6 +46,21 @@ test('a Numbers spreadsheet is read, its rows found by search_files and its text
   await expect(answer(page)).toContainText('Rent 1200.5 2026-01-15')
   await answer(page).locator('button.cite').click()
   await expect(page.locator('app-preview .view-text')).toContainText('Sheet: Budget 2026, table: Costs')
+})
+
+test('a workbook shared reads to the brain with each formula and what it came to; a script reads what they came to, or its bytes', async ({ page }) => {
+  await start(page)
+  const plan = (await makeFile('Plan.xlsx', 'Item,Amount\nRent,1200\nTotal,=SUM(B2:B2)')).bytes
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: 'Plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(plan) })
+  await expect(page.locator('.attachment[data-status="ready"]')).toHaveCount(1)
+  const [read, text, bytes] = await page.evaluate(async () => {
+    const tools = (await import('/ui/caps.js')).loaded.value.get('files')?.tools ?? []
+    const run = (/** @type {string} */ name, /** @type {any} */ args) => tools.find((tool) => tool.spec.name === name)?.run(args, /** @type {any} */ ({ meta: {} }))
+    return [await run('read', { file: 'Plan.xlsx' }), await run('file', { file: 'Plan.xlsx' }), await run('file', { file: 'Plan.xlsx', bytes: true })]
+  })
+  expect(read).toContain('Sheet: Plan\nItem\tAmount\nRent\t1200\nTotal\t=SUM(B2:B2) → 1200')
+  expect(text).toBe('Sheet: Plan\nItem\tAmount\nRent\t1200\nTotal\t1200')
+  expect(Buffer.from(String(bytes), 'base64').equals(Buffer.from(plan))).toBe(true)
 })
 
 test('a scanned PDF, with no text, is shown to the brain as pictures of its pages (D479)', async ({ page }) => {

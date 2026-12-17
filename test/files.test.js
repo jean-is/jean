@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { memoryFS, walk } from '../app/core/fs.js'
 import { crc32, readZip, writeZip } from '../app/core/zip.js'
-import { decodeText, docx, extractPages, extractable, isBinary, numbered, pageText, paginate, sheetRows, slideText } from '../app/caps/files/extract.js'
+import { decodeText, docx, extractPages, extractable, isBinary, numbered, pageText, paginate, results, sheetRows, slideText } from '../app/caps/files/extract.js'
 import { asMarkdown, blocks, doc, odt, prose, rtf } from '../app/caps/files/texts.js'
 import { addFile, documentPart, estimateTokens, fileMeta, fileText, fileTitle, indexOf, joinPages, pagesThatFit, parsePages, passages, preselect, readTool, splitPages, weigh } from '../app/core/files.js'
 import { searchTool, every, anchor, pack, unpack, indexed } from '../app/caps/files/search.js'
@@ -97,6 +97,34 @@ test('slides and sheets', () => {
     <row r="2"><c r="A2" t="inlineStr"><is><t>Inline</t></is></c><c r="B2"><v>42.5</v></c><c r="C2" t="b"><v>1</v></c><c r="D2" t="str"><f>A1</f><v>Name</v></c></row>
   </sheetData></worksheet>`
   assert.deepEqual(sheetRows(sheet, ['Name', 'Total']), ['Name\t\tTotal', 'Inline\t42.5\tTRUE\tName'])
+})
+
+test('a sheet reads a row a line, as its number says, each formula with what it came to, a shared one moved to each of its cells; its values alone where asked', () => {
+  const sheet = `<x:worksheet><x:sheetData>
+    <x:row r="1"><x:c r="A1" t="s"><x:v>0</x:v></x:c><x:c r="B1"><x:v>0.30000000000000004</x:v></x:c></x:row>
+    <x:row r="3"><x:c r="A3"><x:f t="shared" ref="A3:B4" si="0">B1*$B$1+'FY2026'!A3+FY2026!A3&amp;"A3"</x:f><x:v>1234567.891234</x:v></x:c><x:c r="B3"><x:f t="shared" si="0"/><x:v>0.10079945612345678</x:v></x:c></x:row>
+    <x:row><x:c r="A4"><x:f t="shared" si="0"/><x:v>2</x:v></x:c><x:c r="C4" t="e"><x:f>1/0</x:f><x:v>#DIV/0!</x:v></x:c><x:c r="D4" t="str"><x:f>A1&amp;" → total"</x:f><x:v>Name → total</x:v></x:c><x:c r="E4" t="b"><x:f>B1&gt;0</x:f><x:v>1</x:v></x:c><x:c r="F4" s="1"><x:f>B1+46298</x:f><x:v>46298</x:v></x:c><x:c r="G4"><x:f>IF(B1,1,0)</x:f></x:c></x:row>
+  </x:sheetData></x:worksheet>`
+  assert.deepEqual(sheetRows(sheet, ['Name'], new Set([1]), true), [
+    'Name\t0.30000000000000004',
+    '',
+    `=B1*$B$1+'FY2026'!A3+FY2026!A3&"A3" → 1234568\t=C1*$B$1+'FY2026'!B3+FY2026!B3&"A3" → 0.100799`,
+    `=B2*$B$1+'FY2026'!A4+FY2026!A4&"A3" → 2\t\t=1/0 → #DIV/0!\t=A1&" → total" → Name → total\t=B1>0 → TRUE\t=B1+46298 → 2026-10-03\t=IF(B1,1,0)`,
+  ], 'the whole of a big number, six digits of a small one')
+  assert.deepEqual(sheetRows(sheet, ['Name'], new Set([1])), ['Name\t0.30000000000000004', '', '1234567.891234\t0.10079945612345678', '2\t\t#DIV/0!\tName → total\tTRUE\t2026-10-03\t=IF(B1,1,0)'])
+  assert.equal(results(`Sheet: A\nName\t=A1&" → total" → Name → total\t=IF(B1,1,0)\n=B1*2 → 4\t3`), 'Sheet: A\nName\tName → total\t=IF(B1,1,0)\n4\t3', 'scripts read what formulas came to')
+})
+
+test('a sheet’s page holds 200 rows at most, and fewer when they are long, so one read holds it', async () => {
+  const row = (/** @type {number} */ r) => `<row r="${r}"><c r="A${r}" t="inlineStr"><is><t>${'x'.repeat(r <= 250 ? 10 : 200)}</t></is></c></row>`
+  const bytes = await zipOf({
+    'xl/workbook.xml': '<workbook><sheets><sheet name="Long" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${Array.from({ length: 400 }, (_, i) => row(i + 1)).join('')}</sheetData></worksheet>`,
+  })
+  const pages = /** @type {string[]} */ (await extractPages('Long.xlsx', bytes))
+  assert.deepEqual(pages.map((page) => page.split('\n')[0]), ['Sheet: Long (rows 1–200)', 'Sheet: Long (rows 201–326)', 'Sheet: Long (rows 327–400)'])
+  assert.ok(pages.every((page) => page.length < 16_500), 'each page fits a read of 6,000 tokens')
 })
 
 test('an Office file is drawn in a page of its own: its viewer’s modules as text it makes blob: addresses of under an import map, its parser and the file as data, nothing from anywhere (D183)',
@@ -222,8 +250,8 @@ test('setCells works out again the formulas that use a changed cell, and theirs,
       + `<row r="3">${c('A3', '<v>3</v>')}${c('B3', '<f t="shared" si="0"/><v>30</v>')}</row></sheetData></worksheet>`,
   })
   const rows = async (/** @type {string} */ ref, /** @type {string} */ value) => (await extractPages('Calc.xlsx', await setCells(bytes, [{ sheet: 0, ref, value }], 'Calc.xlsx')))[0].split('\n').slice(1)
-  assert.deepEqual(await rows('A2', '5'), ['1\t10\t90\t1\t\t0', '5\t50\t91\t\t\t0', '3\t30'], 'what doesn’t use A2 stays as it was')
-  assert.deepEqual(await rows('A1', '4'), ['4\t40\t90\t=IF(A1>0,1,0)\t\t=F2+1', '2\t20\t94\t\t\t=F1+A1', '3\t30'])
+  assert.deepEqual(await rows('A2', '5'), ['1\t=A1*10 → 10\t=SUM(B1:B3) → 90\t=IF(A1>0,1,0) → 1\t\t=F2+1 → 0', '5\t=A2*10 → 50\t=C1+A1 → 91\t\t\t=F1+A1 → 0', '3\t=A3*10 → 30'], 'what doesn’t use A2 stays as it was')
+  assert.deepEqual(await rows('A1', '4'), ['4\t=A1*10 → 40\t=SUM(B1:B3) → 90\t=IF(A1>0,1,0)\t\t=F2+1', '2\t=A2*10 → 20\t=C1+A1 → 94\t\t\t=F1+A1', '3\t=A3*10 → 30'])
 })
 
 const budget = () => makeFile('Budget.xlsx', 'Item,Amount\nRent,1200\nFood,450\nTotal,=SUM(B2:B3)').then((made) => made.bytes)
@@ -237,7 +265,7 @@ test('setCells: numbers, text, formulas and booleans in place, a style kept, a c
     { sheet: 0, ref: 'B2', value: '1300' }, { sheet: 0, ref: 'A3', value: 'Groceries & co' }, { sheet: 0, ref: 'B4', value: '' },
     { sheet: 0, ref: 'D1', value: ' Note ' }, { sheet: 0, ref: 'C5', value: '=B2*2' }, { sheet: 0, ref: 'C1', value: 'true' }, { sheet: 0, ref: 'A1', value: '007' },
   ], 'Budget.xlsx')
-  assert.deepEqual(await extractPages('Budget.xlsx', changed), ['Sheet: Budget\n007\tAmount\tTRUE\t Note \nRent\t1300\nGroceries & co\t450\nTotal\n\t\t2600'])
+  assert.deepEqual(await extractPages('Budget.xlsx', changed), ['Sheet: Budget\n007\tAmount\tTRUE\t Note \nRent\t1300\nGroceries & co\t450\nTotal\n\t\t=B2*2 → 2600'])
   const [before, after] = [await partsOf(bytes), await partsOf(changed)]
   const sheet = after['xl/worksheets/sheet1.xml']
   assert.ok(sheet.includes('<c r="A1" s="1" t="inlineStr"><is><t>007</t></is></c>'), 'the header’s style kept; leading zeros keep it text')
@@ -289,29 +317,46 @@ test('setCells: a table’s header and part of an array formula change only as a
   await assert.rejects(setCells(bytes, [{ sheet: 0, ref: 'B1', value: 'Points' }], 'Scores.xlsx'), /B1 in Scores heads a column of the table Scores/)
   await assert.rejects(setCells(bytes, [{ sheet: 0, ref: 'D3', value: '1' }], 'Scores.xlsx'), /D3 in Scores is part of an array formula over D2:D3/)
   const changed = await setCells(bytes, [{ sheet: 0, ref: 'A2', value: 'Bea' }, { sheet: 0, ref: 'B2', value: '4' }, { sheet: 0, ref: 'C1', value: 'Note' }], 'Scores.xlsx')
-  assert.deepEqual(await extractPages('Scores.xlsx', changed), ['Sheet: Scores\nName\tScore\tNote\nBea\t4\t\t6'])
+  assert.deepEqual(await extractPages('Scores.xlsx', changed), ['Sheet: Scores\nName\tScore\tNote\nBea\t4\t\t=B2:B3*2 → 6'])
   assert.ok((await partsOf(changed))['xl/workbook.xml'].includes('<calcPr calcId="191029" fullCalcOnLoad="1"/>'))
 })
 
-test('replaceInSheet: a passage within one row, as Files reads it; one that ends its row adds cells; a formula stays unless a formula replaces it (D229)', async () => {
+test('replaceInSheet: a passage within one row, as Files reads it; one that ends its row adds cells; a formula changes, or a value takes its place, but what it came to is worked out (D229)', async () => {
   const bytes = await budget()
   const text = async (/** @type {Uint8Array} */ data) => (await extractPages('Budget.xlsx', data)).join('\n')
-  assert.equal(await text(bytes), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t1650')
+  assert.equal(await text(bytes), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=SUM(B2:B3) → 1650')
   const changed = await replaceInSheet(bytes, 'Food\t450', 'Food\t500', 'Budget.xlsx', replaceOnce)
-  assert.equal(await text(changed), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t500\nTotal\t1700', 'the total worked out again')
+  assert.equal(await text(changed), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t500\nTotal\t=SUM(B2:B3) → 1700', 'the total worked out again')
   assert.ok((await partsOf(changed))['xl/worksheets/sheet1.xml'].includes('<row r="3"><c r="A3" t="s"><v>3</v></c><c r="B3"><v>500</v></c></row>'), 'only the cell that changed')
-  assert.equal(await text(await replaceInSheet(bytes, 'Rent\t1200', 'Rent\t1200\tmonthly', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1200\tmonthly\nFood\t450\nTotal\t1650')
-  assert.equal(await text(await replaceInSheet(bytes, 'nt\t12', 'nt\t13', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1300\nFood\t450\nTotal\t1750')
+  assert.equal(await text(await replaceInSheet(bytes, 'Rent\t1200', 'Rent\t1200\tmonthly', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1200\tmonthly\nFood\t450\nTotal\t=SUM(B2:B3) → 1650')
+  assert.equal(await text(await replaceInSheet(bytes, 'nt\t12', 'nt\t13', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1300\nFood\t450\nTotal\t=SUM(B2:B3) → 1750')
   await assert.rejects(replaceInSheet(bytes, 'Item', 'Item\tCategory', 'Budget.xlsx', replaceOnce), /keep the cells a passage spans/)
   await assert.rejects(replaceInSheet(bytes, '450\nTotal', 'x', 'Budget.xlsx', replaceOnce), /one row at a time/)
   await assert.rejects(replaceInSheet(bytes, 'nowhere', 'x', 'Budget.xlsx', replaceOnce), /not in Budget\.xlsx/)
-  await assert.rejects(replaceInSheet(bytes, 'Total\t1650', 'Total\t1700', 'Budget.xlsx', replaceOnce), /B4 in Budget is worked out by a formula, =SUM\(B2:B3\): give a new formula/)
-  const doubled = await replaceInSheet(bytes, 'Total\t1650', 'Total\t=SUM(B2:B3)*2', 'Budget.xlsx', replaceOnce)
-  assert.equal(await text(doubled), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t3300')
-  const tested = await replaceInSheet(bytes, 'Total\t1650', 'Total\t=IF(B2>1000,1,0)', 'Budget.xlsx', replaceOnce)
+  await assert.rejects(replaceInSheet(bytes, '→ 1650', '→ 1700', 'Budget.xlsx', replaceOnce), /B4 in Budget comes to what its formula, =SUM\(B2:B3\), works out: change the formula, or the cells it uses/)
+  const doubled = await replaceInSheet(bytes, 'SUM(B2:B3) → 1650', 'SUM(B2:B3)*2 → 1650', 'Budget.xlsx', replaceOnce)
+  assert.equal(await text(doubled), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=SUM(B2:B3)*2 → 3300', 'what it came to before left aside')
+  const tested = await replaceInSheet(bytes, '=SUM(B2:B3) → 1650', '=IF(B2>1000,1,0)', 'Budget.xlsx', replaceOnce)
   assert.equal(await text(tested), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=IF(B2>1000,1,0)', 'one Jean can’t work out shows as itself')
+  assert.equal(await text(await replaceInSheet(bytes, 'Total\t=SUM(B2:B3) → 1650', 'Total\t1650', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t1650', 'a value in its place')
+  assert.equal(await text(await replaceInSheet(bytes, 'Total\t=SUM(B2:B3) → 1650', 'Total\t=SUM(B2:B3)', 'Budget.xlsx', replaceOnce)), await text(bytes), 'the same formula, without what it came to, changes nothing')
   // Back as it was.
   assert.equal(await text(await replaceInSheet(changed, 'Food\t500', 'Food\t450', 'Budget.xlsx', replaceOnce)), await text(bytes))
+})
+
+test('replaceInSheet: a date reads, and is written, as a date where its cell shows one; a prefixed workbook as any other (D229)', async () => {
+  const bytes = await zipOf({
+    'xl/workbook.xml': `<x:workbook xmlns:r="${RELS}"><x:sheets><x:sheet name="Plan" sheetId="1" r:id="rId1"/></x:sheets></x:workbook>`,
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/styles.xml': '<x:styleSheet><x:cellXfs count="2"><x:xf numFmtId="0"/><x:xf numFmtId="14" applyNumberFormat="1"/></x:cellXfs></x:styleSheet>',
+    'xl/sharedStrings.xml': '<x:sst><x:si><x:t>Start</x:t></x:si></x:sst>',
+    'xl/worksheets/sheet1.xml': '<x:worksheet><x:sheetData><x:row r="2"><x:c r="A2" t="s"><x:v>0</x:v></x:c><x:c r="B2" s="1"><x:v>46298</x:v></x:c><x:c r="C2" s="1"><x:f>B2+30</x:f><x:v>46328</x:v></x:c></x:row></x:sheetData></x:worksheet>',
+  })
+  const text = async (/** @type {Uint8Array} */ data) => (await extractPages('Plan.xlsx', data)).join('\n')
+  assert.equal(await text(bytes), 'Sheet: Plan\n\nStart\t2026-10-03\t=B2+30 → 2026-11-02')
+  const changed = await replaceInSheet(bytes, 'Start\t2026-10-03', 'Start\t2026-11-01', 'Plan.xlsx', replaceOnce)
+  assert.equal(await text(changed), 'Sheet: Plan\n\nStart\t2026-11-01\t=B2+30 → 2026-12-01')
+  assert.ok((await partsOf(changed))['xl/worksheets/sheet1.xml'].includes('<x:c r="B2" s="1"><x:v>46327</x:v></x:c>'), 'a count of days, in its style')
 })
 
 // ─── Library ─────────────────────────────────────────────────────────────────

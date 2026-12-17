@@ -386,5 +386,5 @@ test('a workbook’s cells change in its pane, in the version on show, which the
   expect(told).toEqual(['The user changed Budget.xlsx beside the task: B3 in Budget is now 500.', 'The user changed Budget.xlsx beside the task: A2 in Budget is now Loyer.'])
   const [download] = await Promise.all([page.waitForEvent('download'), downloadFile(page.locator('.preview'), 'Budget.xlsx')])
   const saved = new Uint8Array(await readFile(await download.path()))
-  expect(await extractPages('Budget.xlsx', saved)).toEqual(['Sheet: Budget\nItem\tAmount\nLoyer\t1200\nFood\t500\nTotal\t1700'])
+  expect(await extractPages('Budget.xlsx', saved)).toEqual(['Sheet: Budget\nItem\tAmount\nLoyer\t1200\nFood\t500\nTotal\t=SUM(B2:B3) → 1700'])
 })

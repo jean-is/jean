@@ -161,7 +161,7 @@ async function keep(changes, mount, held, ctx) {
 const SHOWN = /** @type {Record<string, string>} */ ({ html: 'text/html', htm: 'text/html', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', tsv: 'text/tab-separated-values', md: 'text/markdown', txt: 'text/plain' })
-const OPENS = new Set(['html', 'htm', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'pptx', 'docx', 'xlsx'])
+const OPENS = new Set(Object.keys(SHOWN).slice(0, 12))
 /** @param {string} path */
 const extension = (path) => /\.([a-z0-9]+)$/i.exec(path)?.[1].toLowerCase() ?? ''
 /** @param {string} path */
@@ -193,10 +193,8 @@ const saveTool = {
     const { mount, changes, held } = batch
     const shown = mount.folder ? await preview(mount.fs, changes) : []
     const done = await incoming(mount.fs, held, changes)
-    // A page, a picture, a PDF, an Office file, a table or a text made in the project's workspace shows under
-    // the answer, and the first page, picture or document opens beside the conversation on screen (D163). Each is
-    // kept as it is now, a version of its own, by its content, as Things Jean made keeps its files:
-    // the next run may change the workspace's, never this one (D164). The user's folder has its own ways (D156).
+    // What the project's workspace made shows under the answer, the first page, picture or document beside the conversation (D163),
+    // each kept as it is now, a version of its own by its content (D164). The user's folder has its own ways (D156).
     /** @type {import('../../core/events.js').MadeFile[]} */
     const made = []
     const before = filesMade(callsIn(mount.conversation?.records ?? [], mount.conversation?.turn?.steps))
@@ -397,7 +395,7 @@ const javascriptTool = {
     name: 'javascript',
     description: [
       'Run JavaScript on your computer, in a sandbox. Top-level await works; return the result, which comes back as JSON with anything logged.',
-      'Available in scripts: await file(name) returns the whole text of a shared file (spreadsheets as tab-separated rows under "Sheet:" lines);',
+      'Available in scripts: await file(name) returns the whole text of a shared file (spreadsheets as tab-separated rows under "Sheet:" lines), await file(name, { bytes: true }) its bytes;',
       'csv(text) turns CSV or tab-separated text into rows, objects keyed by the header, numbers as numbers;',
       "await fs.readFile(path), fs.writeFile(path, text) and fs.readdir(path) work in /workspace, the conversation's folder (not the files shared, which file reads), and a web page or a picture written there opens beside the conversation;",
       'await fetch(url, init) reaches the internet as Settings allow;',
@@ -420,7 +418,7 @@ const pythonTool = {
       "Run Python 3 on your computer, in a sandbox, in /workspace, the conversation's folder (not the files shared, which file reads, below).",
       'Its standard library is there; packages install with `import micropip` then `await micropip.install("pandas")` when the internet is allowed.',
       'Top-level await works; the value of the last line comes back as JSON, with anything printed. For the internet, `from pyodide.http import pyfetch` (requests and urllib wait for a reply, which the sandbox can\'t).',
-      'Available in scripts: await file(name) returns the whole text of a shared file (spreadsheets as tab-separated rows under "Sheet:" lines);',
+      'Available in scripts: await file(name) returns the whole text of a shared file (spreadsheets as tab-separated rows under "Sheet:" lines), await file(name, bytes=True) its bytes;',
       'await tools.<name>(**args) calls any tool, including ones found with await search_tools(query).',
     ].join(' '),
     parameters: { type: 'object', properties: { code: { type: 'string', description: 'The script' } }, required: ['code'] },

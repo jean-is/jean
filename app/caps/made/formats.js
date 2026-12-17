@@ -10,7 +10,7 @@ import { xmpOf, GENERATED } from '../pictures/mark.js'
 import { BRAND } from '../../brand.js'
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+export const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const TEXT = /** @type {Record<string, string>} */ ({
   txt: 'text/plain', md: 'text/markdown', markdown: 'text/markdown', csv: 'text/csv', tsv: 'text/tab-separated-values',
   html: 'text/html', htm: 'text/html', svg: 'image/svg+xml', xml: 'application/xml', json: 'application/json',

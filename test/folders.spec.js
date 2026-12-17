@@ -408,7 +408,7 @@ test.describe('in place', () => {
     await box.press('Enter')
     // Written in the folder itself, its total worked out again, and shown again with it.
     await expect.poll(async () => (await extractPages('Budget.xlsx', await bytes(page, 'Books/Budget.xlsx'))).join('\n'), { timeout: 15_000 })
-      .toBe('Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t500\nTotal\t1700')
+      .toBe('Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t500\nTotal\t=SUM(B2:B3) → 1700')
     await expect.poll(() => first?.evaluate((frame) => frame.isConnected), { timeout: 15_000 }).toBe(false)
     await expect(box).toBeAttached({ timeout: 15_000 })
     await grid.click({ position: B3 })

@@ -15,7 +15,7 @@ import { searchTool } from './search.js'
 import { addFile, readTool, fileText, splitPages, fileNamed } from '../../core/files.js'
 import { isPicture, latestOf, noteRecord } from '../../core/events.js'
 import { readZip } from '../../core/zip.js'
-import { extractPages, paginate } from './extract.js'
+import { extractPages, paginate, results } from './extract.js'
 import { fitPicture } from './pictures.js'
 import { t, useStrings } from '../../core/i18n.js'
 
@@ -48,9 +48,12 @@ const find = (args, signal) => {
   return filesNow(signal).findLast((link) => link.name.toLowerCase() === wanted || link.uri.toLowerCase() === wanted)
 }
 
-/** A shared file's whole text, or a file's in the conversation's folder (D141), for scripts (codemode): never declared to the brain. @type {import('../../core/loop.js').Tool} */
+/**
+ * A shared file's whole text, a workbook's formulas as what they came to, or a file's in the conversation's folder (D141); or a shared file's
+ * bytes, in base64, which the computer's scripts take as bytes: for scripts (codemode), never declared to the brain. @type {import('../../core/loop.js').Tool}
+ */
 const fileTool = {
-  spec: { name: 'file', description: 'The whole text of a shared file, or of a file in the folder by its path.', parameters: { type: 'object', properties: { file: { type: 'string' } }, required: ['file'] } },
+  spec: { name: 'file', description: 'The whole text of a shared file, or of a file in the folder by its path; with bytes, a shared file\'s bytes in base64.', parameters: { type: 'object', properties: { file: { type: 'string' }, bytes: { type: 'boolean' } }, required: ['file'] } },
   kind: 'read',
   hidden: true,
   title: (args) => `Read ${args?.file ?? ''}`,
@@ -59,13 +62,13 @@ const fileTool = {
     return link ? [{ path: link.uri }] : []
   },
   run: async (args, ctx) => {
-    const link = find(args, ctx.signal)
-    const inFolder = !link && loaded.value.has('folders') ? await (await import('../folders/folders.js')).scriptFile(String(args?.file ?? ''), ctx) : null
-    if (inFolder !== null) return inFolder
-    if (!link) throw new Error(`No file named "${args?.file}". Files: ${currentFiles(ctx.signal).map((f) => f.name).join(', ') || 'none'}.`)
-    const text = await fileText(app.fs, app.projectDir, link.uri)
-    if (text === null) throw new Error(`"${link.name}" is no longer available.`)
-    return splitPages(text).join('\n')
+    const link = find(args, ctx.signal), sheets = /\.xlsx$/i.test(link?.name ?? String(args?.file)) ? results : (/** @type {string} */ text) => text
+    const inFolder = !link && !args?.bytes && loaded.value.has('folders') ? await (await import('../folders/folders.js')).scriptFile(String(args?.file ?? ''), ctx) : null
+    if (inFolder !== null) return sheets(inFolder)
+    if (!link) throw new Error(`No file named "${args?.file}". Files: ${currentFiles(ctx.signal).map((f) => f.name).join(', ') || 'none'}.${args?.bytes && loaded.value.has('folders') ? ' The folder\'s are in /workspace.' : ''}`)
+    const found = await (args?.bytes ? app.fs.readBytes(`${app.projectDir}/${link.uri}`) : fileText(app.fs, app.projectDir, link.uri))
+    if (found === null) throw new Error(`"${link.name}" is no longer available.`)
+    return typeof found === 'string' ? sheets(splitPages(found).join('\n')) : btoa(Array.from(found, (byte) => String.fromCharCode(byte)).join(''))
   },
 }
 

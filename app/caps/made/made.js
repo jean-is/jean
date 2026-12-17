@@ -9,7 +9,7 @@ import { lexed } from '../layouts/shapes.js'
 import { signal } from '@preact/signals-core'
 import { Element, define } from '../../ui/base.js'
 import { register, loaded, slots } from '../../ui/caps.js'
-import { app, notify, conversationOf } from '../../ui/state.js'
+import { app, notify, conversationOf, currentFiles } from '../../ui/state.js'
 import { save } from '../../ui/save.js'
 import { act } from '../../ui/acts.js'
 import { icon, icons } from '../../ui/menu-icons.js'
@@ -32,14 +32,22 @@ await useStrings('out')
 
 /**
  * Files made in the conversation a call works for, oldest first: those of earlier answers, then
- * this one's, the computer's pages included (D164), or only those written here (`written`), which
- * edit changes: the computer changes its own, in /workspace.
- * @param {AbortSignal} [signal] its run's @param {boolean} [written] @returns {MadeFile[]}
+ * this one's, the computer's pages included (D164).
+ * @param {AbortSignal} [signal] its run's @returns {MadeFile[]}
  */
-function madeFiles(signal, written = false) {
+function madeFiles(signal) {
   const conversation = conversationOf(signal)
-  const calls = callsIn(conversation?.records ?? [], conversation?.turn?.steps)
-  return written ? calls.flatMap((call) => (call._meta?.file ? [call._meta.file] : [])) : filesMade(calls)
+  return filesMade(callsIn(conversation?.records ?? [], conversation?.turn?.steps))
+}
+
+/**
+ * What edit changes, oldest first: the files written here, and the workbooks the user shared, cell by cell (D229); the
+ * computer changes its own, in /workspace. @param {AbortSignal} [signal] its run's @returns {(MadeFile & { shared?: boolean })[]}
+ */
+function editable(signal) {
+  const conversation = conversationOf(signal), records = conversation?.records ?? [], steps = conversation?.turn?.steps
+  const [written, shared] = /** @type {Set<unknown>[]} */ ([new Set(callsIn(records, steps).map((call) => call._meta?.file)), new Set(currentFiles(signal).filter((link) => /\.xlsx$/i.test(link.name)))])
+  return taskFiles(records, steps).flatMap((file) => (written.has(file) ? [/** @type {MadeFile} */ (file)] : shared.has(file) ? [{ mimeType: '', size: 0, ...file, shared: true }] : []))
 }
 
 /**
@@ -99,7 +107,7 @@ const writeTool = {
 const editTool = {
   spec: {
     name: 'edit',
-    description: 'Change part of a file you made with write: replace a passage of what you wrote (its Markdown, CSV or text), quoted exactly, with new text; in a spreadsheet the user changed, of how it reads, cells apart by tabs. The passage must be there once. The user gets the new version.',
+    description: "Change part of a file you made with write, or of a workbook the user shared: replace a passage, quoted exactly as you read it, with new text. A workbook you didn't write reads a row a line from row 1, its cells apart by tabs from column A, a formula as =… → what it came to, which Excel works out again. The passage must be there once, within one row of such a workbook. The user gets the new version.",
     parameters: {
       type: 'object',
       properties: {
@@ -114,21 +122,21 @@ const editTool = {
   title: (args) => `Edit ${args?.file ?? ''}`,
   locations: (args) => [{ path: String(args?.file ?? '') }],
   run: async (args, ctx) => {
-    const files = madeFiles(ctx.signal, true)
+    const files = editable(ctx.signal)
     const wanted = String(args?.file ?? '').trim().toLowerCase()
     const made = files.findLast((file) => file.name.toLowerCase() === wanted)
-    if (!made) throw new Error(`No file named "${args?.file}" was made in this conversation. Made: ${[...new Set(files.map((file) => file.name))].join(', ') || 'none'}. Use write to make it.`)
+    if (!made) throw new Error(`No file named "${args?.file}" was made in this conversation, nor a workbook shared. Those you can change: ${[...new Set(files.map((file) => file.name))].join(', ') || 'none'}. Use write to make it.`)
+    const { replaceOnce, XLSX } = await import('./formats.js')
     // As it is now: a workbook holds the copy the user last changed it into in its pane (D229).
-    const found = { ...made, uri: latestOf(conversationOf(ctx.signal)?.records ?? [], made.uri) }
+    const found = { ...made, mimeType: made.mimeType || XLSX, uri: latestOf(conversationOf(ctx.signal)?.records ?? [], made.uri) }
     const text = await fileText(app.fs, app.projectDir, found.uri)
-    if (text === null) throw new Error(`${found.name} is no longer on this device. Use write to make it again.`)
-    const { replaceOnce } = await import('./formats.js')
+    if (text === null) throw new Error(`${found.name} is no longer on this device.${made.shared ? '' : ' Use write to make it again.'}`)
     const [old, replacement] = [String(args?.old ?? ''), String(args?.new ?? '')]
-    // A workbook the user changed in its pane has what Files reads as its text: it changes cell by cell (D229).
+    // A workbook shared, or changed in its pane, has what Files reads as its text: it changes cell by cell, the rest kept as it is (D229).
     const changed = /\.xlsx$/i.test(found.name) && splitPages(text)[0]?.startsWith('Sheet: ') ? await changeCells(found, old, replacement, replaceOnce)
       : replaceOnce(splitPages(text).join('\n'), old, replacement, found.name)
     const { kept, version } = await keep(found.name, changed, ctx)
-    return `Changed ${kept}. The new version, version ${version}, shows under your answer, and the earlier one stays under its own.`
+    return `Changed ${kept}. The new version${version > 1 ? `, version ${version},` : ''} shows under your answer, and ${made.shared ? 'the one the user shared stays as it was' : 'the earlier one stays under its own'}.`
   },
 }
 
@@ -148,7 +156,7 @@ register({
   tools: [writeTool, editTool],
   lines: [
     { name: 'write', line: 'make a file the user can save: .docx, .xlsx or text' },
-    { name: 'edit', line: 'change part of a file you made' },
+    { name: 'edit', line: 'change part of a file you made, or of a workbook the user shared' },
   ],
   rules: ['Documents and spreadsheets the user asks for are files.', 'In files, write formulas with symbols, such as φ ≈ 1.618 or x², not LaTeX.'],
 })

@@ -8,7 +8,9 @@ import { readZip } from '../../core/zip.js'
 /** @typedef {import('../../core/zip.js').ZipEntry} ZipEntry */
 
 const PAGE_CHARS = 4000
+// A sheet's page: as many rows, and so many characters as one read gives (about 6,000 tokens).
 const SHEET_ROWS = 200
+const SHEET_CHARS = 4 * PAGE_CHARS
 const TEXT = /\.(txt|md|markdown|csv|tsv|json|xml|html?|log|ya?ml|ini|srt|vtt|sd-jwt)$/i
 
 /** @param {string} name */
@@ -230,28 +232,32 @@ export function pageText(items, body = bodySize(items)) {
 // ─── Excel ───────────────────────────────────────────────────────────────────
 
 /**
- * Each sheet as tab-separated rows (tablePages). Values are as stored, but for dates, written as dates.
+ * Each sheet as tab-separated rows (tablePages). Values are as stored, but for dates, written as dates, and formulas with what they came to.
  * @param {(path: string) => Promise<string | null>} xml
  */
 async function xlsx(xml) {
   const workbook = (await xml('xl/workbook.xml')) ?? '', targets = relationships((await xml('xl/_rels/workbook.xml.rels')) ?? '')
   const shared = sharedStrings((await xml('xl/sharedStrings.xml')) ?? ''), dates = dateStyles((await xml('xl/styles.xml')) ?? '')
   const sheets = /** @type {{ title: string, rows: string[] }[]} */ ([])
-  for (const match of workbook.matchAll(/<sheet\b([^>]*)>/g)) {
+  for (const match of workbook.matchAll(/<(?:\w+:)?sheet\b([^>]*)>/g)) {
     const target = targets.get(attr(match[1], 'r:id') ?? ''), source = target ? await xml(resolveTarget('xl', target)) : null
-    if (source !== null) sheets.push({ title: `Sheet: ${attr(match[1], 'name') ?? ''}`, rows: sheetRows(source, shared, dates) })
+    if (source !== null) sheets.push({ title: `Sheet: ${attr(match[1], 'name') ?? ''}`, rows: sheetRows(source, shared, dates, true) })
   }
   return tablePages(sheets)
 }
 
-/** Tables' rows, SHEET_ROWS per page, each page headed by its table's title and its column names. @param {{ title: string, rows: string[] }[]} tables */
+/** Tables' rows, SHEET_ROWS or SHEET_CHARS a page, each page headed by its table's title and its column names. @param {{ title: string, rows: string[] }[]} tables */
 function tablePages(tables) {
   const pages = /** @type {string[]} */ ([])
-  for (const { title, rows } of tables) for (let start = 0; start < Math.max(rows.length, 1); start += SHEET_ROWS) {
-    const chunk = rows.slice(start, start + SHEET_ROWS), range = rows.length > SHEET_ROWS ? ` (rows ${start + 1}–${start + chunk.length})` : ''
-    // Each page names its columns, as the first row does.
-    if (start) chunk.unshift(rows[0])
-    pages.push(`${title}${range}\n${chunk.join('\n')}`.trimEnd())
+  for (const { title, rows } of tables) {
+    const starts = [0]
+    for (let i = 0, size = 0; i < rows.length; i++) if ((size += rows[i].length + 1) > SHEET_CHARS && i > /** @type {number} */ (starts.at(-1)) || i - /** @type {number} */ (starts.at(-1)) >= SHEET_ROWS) starts.push(i), size = rows[i].length + 1
+    for (const [n, start] of starts.entries()) {
+      const chunk = rows.slice(start, starts[n + 1]), range = starts.length > 1 ? ` (rows ${start + 1}–${start + chunk.length})` : ''
+      // Each page names its columns, as the first row does.
+      if (start) chunk.unshift(rows[0])
+      pages.push(`${title}${range}\n${chunk.join('\n')}`.trimEnd())
+    }
   }
   return pages.length ? pages : ['']
 }
@@ -262,38 +268,59 @@ export function sharedStrings(source) {
   let current = '', inText = false
   for (const token of tokens(source)) {
     if ('text' in token) current += inText ? token.text : ''
-    else if (token.name === 't') inText = !token.close && !token.selfClosing
-    else if (token.name === 'si') token.close ? strings.push(current) : (current = '')
+    else if (local(token.name) === 't') inText = !token.close && !token.selfClosing
+    else if (local(token.name) === 'si') token.close ? strings.push(current) : (current = '')
   }
   return strings
 }
+
+/** A name without its prefix ("x:c" → "c"), as some writers give one. @param {string} name */
+const local = (name) => name.slice(name.indexOf(':') + 1)
 
 /**
  * @param {string} source a worksheet
  * @param {string[]} shared
  * @param {Set<number>} [dates] the styles that show a number as a date
- * @returns {string[]} tab-separated rows; gaps between cells are kept as empty columns; a formula without its result shows as itself
+ * @param {boolean} [formulas] each formula with what it came to, "=SUM(B2:B9) → 120" (its number to six digits, its whole part whole), not that alone
+ * @returns {string[]} tab-separated rows, row n the nth, as cells are in their columns; a formula without its result shows as itself
  */
-export function sheetRows(source, shared, dates = new Set()) {
-  const rows = /** @type {string[]} */ ([])
-  let row = /** @type {string[]} */ ([]), column = 0, type = '', date = false, value = '', formula = '', inValue = false, inFormula = false
+export function sheetRows(source, shared, dates = new Set(), formulas = false) {
+  const rows = /** @type {string[]} */ ([]), masters = /** @type {Map<string | null, [string, number, number]>} */ (new Map())
+  let row = /** @type {string[]} */ ([]), at = 0, column = 0, type = '', date = false, value = '', formula = '', share = /** @type {string | null | undefined} */ (null), inValue = false, inFormula = false
   for (const token of tokens(source)) {
     if ('text' in token) { inValue ? (value += token.text) : inFormula && (formula += token.text); continue }
-    const { name, close, attrs, selfClosing } = token
-    if (name === 'row' && !close) row = []
-    // A row ends at its last cell that holds something; a gap between two, which join() reads as empty, stays.
-    else if (name === 'row' && close) rows.push(row.join('\t').replace(/\t+$/, ''))
+    const { close, attrs, selfClosing } = token, name = local(token.name)
+    if (name === 'row' && !close) row = [], at = Number(attr(attrs, 'r')) || at + 1
+    // A row ends at its last cell that holds something; a gap between two, which join() reads as empty, stays, and so do rows between.
+    else if (name === 'row' && close) {
+      while (rows.length < at - 1) rows.push('')
+      rows.push(row.join('\t').replace(/\t+$/, ''))
+    }
     else if (name === 'c' && !close) {
       const ref = attr(attrs, 'r')
-      column = ref ? columnIndex(ref) : row.length, type = attr(attrs, 't') ?? '', date = dates.has(Number(attr(attrs, 's') ?? -1)), value = formula = ''
+      column = ref ? columnIndex(ref) : row.length, type = attr(attrs, 't') ?? '', date = dates.has(Number(attr(attrs, 's') ?? -1)), value = formula = '', share = null
       if (selfClosing) row[column] = ''
-    } else if (name === 'c' && close) row[column] = (value || !formula ? cellValue(date && !type ? 'd' : type, value, shared) : `=${formula}`).replace(/[\t\n]+/g, ' ')
-    else if (name === 'v' || name === 't') inValue = !close && !selfClosing
-    else if (name === 'f') inFormula = !close && !selfClosing
+    } else if (name === 'c' && close) {
+      // A cell of a shared formula holds none: it is the first cell's, moved.
+      if (share != null) formula ? masters.set(share, [formula, column, at]) : (formula = ((master) => (master ? moved(master[0], at - master[2], column - master[1]) : ''))(masters.get(share)))
+      const shown = cellValue(date && !type ? 'd' : type, value, shared), number = Number(value)
+      row[column] = (formula && (formulas || !value) ? `=${formula}${value ? ` → ${type || date || !Number.isFinite(number) ? shown : Number(number.toPrecision(Math.min(21, Math.max(6, Math.floor(Math.log10(Math.abs(number))) + 1))))}` : ''}` : shown).replace(/[\t\n]+/g, ' ')
+    } else if (name === 'v' || name === 't') inValue = !close && !selfClosing
+    else if (name === 'f') inFormula = !close && !selfClosing, close || (share = attr(attrs, 't') === 'shared' ? attr(attrs, 'si') : null)
   }
   while (rows.length && !rows.at(-1)) rows.pop()
   return rows
 }
+
+/** A workbook's text as scripts read it: each formula's result alone, where it has one. @param {string} text */
+export const results = (text) => text.replace(/(^|\t)=(?:[^"\t\n]|"[^"\t\n]*")*? → /gm, '$1')
+
+/** "A", "B", … "Z", "AA"… @param {number} index from 0 @returns {string} */
+export const columnName = (index) => (index >= 26 ? columnName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26))
+
+/** A formula others share, as it is in a cell so many rows and columns from the one holding it: its cells move but for their $ parts, words in quotes and sheets' names stay. @param {string} formula @param {number} rows @param {number} cols */
+export const moved = (formula, rows, cols) => formula.replace(/"[^"]*"|'[^']*'|(?<![\w.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(!])/g, (all, fixedCol, col, fixedRow, row) =>
+  (col ? `${fixedCol}${fixedCol ? col : columnName(columnIndex(col) + cols)}${fixedRow}${fixedRow ? row : Number(row) + rows}` : all))
 
 /** "BC12" → 54 (zero-based). @param {string} ref */
 export const columnIndex = (ref) => [.../^[A-Z]+/i.exec(ref)?.[0].toUpperCase() ?? 'A'].reduce((index, char) => index * 26 + char.charCodeAt(0) - 64, 0) - 1
@@ -313,9 +340,9 @@ function cellValue(type, value, shared) {
  * @param {string} source xl/styles.xml
  */
 export function dateStyles(source) {
-  const custom = new Map([...source.matchAll(/<numFmt\b([^>]*)>/g)].map((m) => [Number(attr(m[1], 'numFmtId')), decodeEntities(attr(m[1], 'formatCode') ?? '')]))
+  const custom = new Map([...source.matchAll(/<(?:\w+:)?numFmt\b([^>]*)>/g)].map((m) => [Number(attr(m[1], 'numFmtId')), decodeEntities(attr(m[1], 'formatCode') ?? '')]))
   const isDate = (/** @type {number} */ id) => id >= 14 && id <= 22 || id >= 27 && id <= 36 || id >= 45 && id <= 47 || id >= 50 && id <= 58
     || /[dmy]/i.test((custom.get(id) ?? '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''))
-  const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(source)?.[1] ?? ''
-  return new Set([...xfs.matchAll(/<xf\b([^>]*)\/?>/g)].flatMap((m, i) => (isDate(Number(attr(m[1], 'numFmtId') ?? 0)) ? [i] : [])))
+  const xfs = /<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/.exec(source)?.[1] ?? ''
+  return new Set([...xfs.matchAll(/<(?:\w+:)?xf\b([^>]*)\/?>/g)].flatMap((m, i) => (isDate(Number(attr(m[1], 'numFmtId') ?? 0)) ? [i] : [])))
 }

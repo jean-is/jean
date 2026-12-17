@@ -3,9 +3,10 @@
 // web page or a Word document, its table as CSV the way this locale's spreadsheets read it, and
 // printed alone. Files the brain writes (D119): a Word document from the first message on,
 // changed in place, holding a picture Jean made in the task by its name (D730), and a spreadsheet written from a script.
-import { readZip } from '../app/core/zip.js'
+import { readZip, writeZip } from '../app/core/zip.js'
 import { test, expect, start, connectFakeBrain, ask, answered, turnOn, paint, SALES, nameOf } from './helpers.js'
 import { extractPages } from '../app/caps/files/extract.js'
+import { makeFile } from '../app/caps/made/formats.js'
 
 test.beforeEach(async ({ page }) => {
   // The clipboard, the printer and the share sheet are the browser's: record what reaches them.
@@ -146,6 +147,25 @@ test('a Word document from the first message, saved, then changed', { tag: '@chr
   const drawn = page.frameLocator('app-preview iframe').locator('main')
   await expect(drawn).toContainText('Deliver them', { timeout: 15_000 })
   await expect(drawn).not.toContainText('Sell the rest')
+})
+
+test('a workbook the user shared changes cell by cell: a formula fixed, its look and its other parts kept, the one shared as it was (D229)', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  // A total that misses a row, and a part Jean doesn't read, a chart's.
+  const parts = await Promise.all(readZip((await makeFile('Plan.xlsx', 'Item,Amount\nRent,1200\nFood,450\nTotal,=SUM(B2:B2)')).bytes).map(async (entry) => ({ name: entry.name, bytes: await entry.read() })))
+  const plan = await writeZip([...parts, { name: 'xl/charts/chart1.xml', bytes: new TextEncoder().encode('<c:chartSpace/>') }])
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: 'Plan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(plan) })
+  await expect(page.locator('.attachment[data-status="ready"]')).toHaveCount(1)
+  await ask(page, `Call edit with ${JSON.stringify({ file: 'Plan.xlsx', old: '=SUM(B2:B2) → 1200', new: '=SUM(B2:B3)' })}`)
+  const answer = page.locator('.msg-jean').last()
+  await expect(answer.locator('.prose')).toContainText('Changed Plan.xlsx. The new version shows under your answer, and the one the user shared stays as it was.')
+  const fixed = await saved(page, answer, 'Save Plan.xlsx')
+  expect(fixed.text).toBe('Sheet: Plan\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=SUM(B2:B3) → 1650')
+  const [before, after] = await Promise.all([plan, new Uint8Array(fixed.bytes)].map(async (bytes) => Object.fromEntries(await Promise.all(readZip(bytes).map(async (entry) => [entry.name, new TextDecoder().decode(await entry.read())])))))
+  expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort())
+  for (const name of ['xl/styles.xml', 'xl/sharedStrings.xml', 'xl/charts/chart1.xml']) expect(after[name], name).toBe(before[name])
+  expect(after['xl/worksheets/sheet1.xml']).not.toBe(before['xl/worksheets/sheet1.xml'])
 })
 
 test('a Word document holds a picture Jean made in the task, named in its Markdown by the name it was made under (D730)', { tag: '@chromium' }, async ({ page }) => {

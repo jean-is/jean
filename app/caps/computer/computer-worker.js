@@ -786,7 +786,7 @@ globalThis.searchTools = (query) => tools.find_tools({ query })
 globalThis.models = {
   decide: async (state, questions) => JSON.parse(await tools.decide({ state, questions })),
 }
-globalThis.file = (name) => tools.file({ file: name })
+globalThis.file = async (name, { bytes } = {}) => ((got) => (bytes ? Buffer.from(got, 'base64') : got))(await tools.file({ file: name, bytes }))
 globalThis.fs = {
   readFile: (path) => __host('read', String(path)),
   writeFile: async (path, text) => { await __host('write', JSON.stringify([String(path), String(text)])) },
@@ -1882,8 +1882,8 @@ class _Tools:
 
 tools = _Tools()
 
-async def file(name):
-    return await tools.file(file=name)
+async def file(name, bytes=False):
+    return (__import__('base64').b64decode if bytes else str)(await tools.file(file=name, bytes=bytes))
 
 async def search_tools(query):
     return await tools.find_tools(query=query)
