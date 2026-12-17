@@ -10,7 +10,7 @@ import { searchTool, every, anchor, pack, unpack, indexed } from '../app/caps/fi
 import { isPicture } from '../app/core/events.js'
 import { exportBackup, importBackup, isBackedUp } from '../app/caps/backup/archive.js'
 import { officePage } from '../app/caps/files/office.js'
-import { evaluate, replaceInSheet, setCells } from '../app/caps/files/cells.js'
+import { checks, replaceInSheet, setCells } from '../app/caps/files/cells.js'
 import { makeFile, replaceOnce } from '../app/caps/made/formats.js'
 import { numbersFile, numbersPages } from './fixtures/numbers.js'
 import { existsSync } from 'node:fs'
@@ -225,33 +225,25 @@ test('unsnappy: literals and copies, a copy overlapping what it writes', async (
 
 // ─── Cells changed in place (D229) ───────────────────────────────────────────
 
-test('evaluate: arithmetic and totals over cells and ranges, text left out of totals; anything else is no number (D229)', () => {
-  const cells = /** @type {Record<string, number | null>} */ ({ '0,1': 2, '0,2': 3, '0,3': null, '1,1': 10, '1,4': NaN })
-  const at = (/** @type {number} */ col, /** @type {number} */ row) => cells[`${col},${row}`]
-  assert.equal(evaluate('A1+A2*B1', at), 32)
-  assert.equal(evaluate(' ( A1 + A2 ) * B1 ', at), 50)
-  assert.equal(evaluate('-A1^2', at), 4, 'as Excel: the minus first')
-  assert.equal(evaluate('B1/4-C9', at), 2.5, 'an empty cell is 0')
-  assert.equal(evaluate('0.1+0.2', at), 0.3)
-  assert.equal(evaluate('SUM(A1:A4)', at), 5, 'text and empty cells left out')
-  assert.equal(evaluate('AVERAGE(A1:A2,B1)', at), 5)
-  assert.equal(evaluate('MAX($A$1:A2)+MIN(A1,B1)+COUNT(B1:A3)', at), 8)
-  for (const formula of ['A3+1', 'B1/0', 'SUM(B1:B4)', 'IF(A1>1,1,0)', 'Sheet2!A1', 'A1&A2', 'SUM(A1:A2', 'AVERAGE(C1:C3)', 'A1:A2', '']) assert.equal(evaluate(formula, at), null, formula)
-})
-
-test('setCells works out again the formulas that use a changed cell, and theirs, in order: shared ones moved to where they are; one it can’t, or in a loop, without a result (D229)', async () => {
+test('setCells works out again the formulas that use a changed cell, and theirs, on any sheet: shared ones moved to where they are; one it can’t, or in a loop, without a result (D229)', async () => {
   const c = (/** @type {string} */ ref, /** @type {string} */ inside) => `<c r="${ref}">${inside}</c>`
   const bytes = await zipOf({
-    'xl/workbook.xml': `<workbook xmlns:r="${RELS}"><sheets><sheet name="Calc" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/workbook.xml': `<workbook xmlns:r="${RELS}"><sheets><sheet name="Calc" sheetId="1" r:id="rId1"/><sheet name="Sum up" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
+    'xl/sharedStrings.xml': '<sst><si><t>yes</t></si></sst>',
     'xl/worksheets/sheet1.xml': '<worksheet><sheetData>'
-      + `<row r="1">${c('A1', '<v>1</v>')}${c('B1', '<f t="shared" ref="B1:B3" si="0">A1*10</f><v>10</v>')}${c('C1', '<f>SUM(B1:B3)</f><v>60</v>')}${c('D1', '<f>IF(A1&gt;0,1,0)</f><v>1</v>')}${c('F1', '<f>F2+1</f><v>0</v>')}</row>`
+      + `<row r="1">${c('A1', '<v>1</v>')}${c('B1', '<f t="shared" ref="B1:B3" si="0">A1*10</f><v>10</v>')}${c('C1', '<f>SUM(B1:B3)</f><v>60</v>')}${c('D1', '<f>IF(A1&gt;0,E1,"no")</f><v>yes</v>').replace('<c r="D1">', '<c r="D1" t="str">')}<c r="E1" t="s"><v>0</v></c>${c('F1', '<f>F2+1</f><v>0</v>')}${c('G1', '<f>TODAY()-A2</f><v>45000</v>')}</row>`
       + `<row r="2">${c('A2', '<v>2</v>')}${c('B2', '<f t="shared" si="0"/><v>20</v>')}${c('C2', '<f>C1+A1</f><v>61</v>')}${c('F2', '<f>F1+A1</f><v>0</v>')}</row>`
       + `<row r="3">${c('A3', '<v>3</v>')}${c('B3', '<f t="shared" si="0"/><v>30</v>')}</row></sheetData></worksheet>`,
+    'xl/worksheets/sheet2.xml': `<worksheet><sheetData><row r="1">${c('A1', "<f>'Calc'!C1*2</f><v>120</v>")}${c('B1', '<f>A1&gt;150</f>')}</row></sheetData></worksheet>`,
   })
-  const rows = async (/** @type {string} */ ref, /** @type {string} */ value) => (await extractPages('Calc.xlsx', await setCells(bytes, [{ sheet: 0, ref, value }], 'Calc.xlsx')))[0].split('\n').slice(1)
-  assert.deepEqual(await rows('A2', '5'), ['1\t=A1*10 → 10\t=SUM(B1:B3) → 90\t=IF(A1>0,1,0) → 1\t\t=F2+1 → 0', '5\t=A2*10 → 50\t=C1+A1 → 91\t\t\t=F1+A1 → 0', '3\t=A3*10 → 30'], 'what doesn’t use A2 stays as it was')
-  assert.deepEqual(await rows('A1', '4'), ['4\t=A1*10 → 40\t=SUM(B1:B3) → 90\t=IF(A1>0,1,0)\t\t=F2+1', '2\t=A2*10 → 20\t=C1+A1 → 94\t\t\t=F1+A1', '3\t=A3*10 → 30'])
+  const pages = async (/** @type {string} */ ref, /** @type {string} */ value) => (await extractPages('Calc.xlsx', await setCells(bytes, [{ sheet: 0, ref, value }], 'Calc.xlsx'))).map((page) => page.split('\n').slice(1))
+  assert.deepEqual(await pages('A2', '5'), [['1\t=A1*10 → 10\t=SUM(B1:B3) → 90\t=IF(A1>0,E1,"no") → yes\tyes\t=F2+1 → 0\t=TODAY()-A2', '5\t=A2*10 → 50\t=C1+A1 → 91\t\t\t=F1+A1 → 0', '3\t=A3*10 → 30'], ["='Calc'!C1*2 → 180\t=A1>150 → TRUE"]], 'what doesn’t use A2 stays as it was; a result none saved comes')
+  assert.deepEqual(await pages('A1', '4'), [['4\t=A1*10 → 40\t=SUM(B1:B3) → 90\t=IF(A1>0,E1,"no") → yes\tyes\t=F2+1\t=TODAY()-A2 → 45000', '2\t=A2*10 → 20\t=C1+A1 → 94\t\t\t=F1+A1', '3\t=A3*10 → 30'], ["='Calc'!C1*2 → 180\t=A1>150 → TRUE"]])
+  assert.deepEqual(await pages('A1', '-1'), [['-1\t=A1*10 → -10\t=SUM(B1:B3) → 40\t=IF(A1>0,E1,"no") → no\tyes\t=F2+1\t=TODAY()-A2 → 45000', '2\t=A2*10 → 20\t=C1+A1 → 39\t\t\t=F1+A1', '3\t=A3*10 → 30'], ["='Calc'!C1*2 → 80\t=A1>150 → FALSE"]])
+  const sheet = (await partsOf(await setCells(bytes, [{ sheet: 0, ref: 'A1', value: '-1' }], 'Calc.xlsx')))['xl/worksheets/sheet2.xml']
+  assert.ok(sheet.includes(`${c('A1', "<f>'Calc'!C1*2</f><v>80</v>")}<c r="B1" t="b"><f>A1&gt;150</f><v>0</v></c>`), 'typed as Excel types it')
+  assert.equal(await checks(bytes, 'Calc.xlsx'), 'These formulas use themselves through the cells they use, a loop Excel warns of: Calc!F1 (=F2+1). Fix them before saying the file works. Excel works out what uses TODAY, which Jean can\'t check.')
 })
 
 const budget = () => makeFile('Budget.xlsx', 'Item,Amount\nRent,1200\nFood,450\nTotal,=SUM(B2:B3)').then((made) => made.bytes)
@@ -336,8 +328,8 @@ test('replaceInSheet: a passage within one row, as Files reads it; one that ends
   await assert.rejects(replaceInSheet(bytes, '→ 1650', '→ 1700', 'Budget.xlsx', replaceOnce), /B4 in Budget comes to what its formula, =SUM\(B2:B3\), works out: change the formula, or the cells it uses/)
   const doubled = await replaceInSheet(bytes, 'SUM(B2:B3) → 1650', 'SUM(B2:B3)*2 → 1650', 'Budget.xlsx', replaceOnce)
   assert.equal(await text(doubled), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=SUM(B2:B3)*2 → 3300', 'what it came to before left aside')
-  const tested = await replaceInSheet(bytes, '=SUM(B2:B3) → 1650', '=IF(B2>1000,1,0)', 'Budget.xlsx', replaceOnce)
-  assert.equal(await text(tested), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=IF(B2>1000,1,0)', 'one Jean can’t work out shows as itself')
+  const tested = await replaceInSheet(bytes, '=SUM(B2:B3) → 1650', '=IF(B2>1000,TODAY(),0)', 'Budget.xlsx', replaceOnce)
+  assert.equal(await text(tested), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t=IF(B2>1000,TODAY(),0)', 'one Jean can’t work out shows as itself')
   assert.equal(await text(await replaceInSheet(bytes, 'Total\t=SUM(B2:B3) → 1650', 'Total\t1650', 'Budget.xlsx', replaceOnce)), 'Sheet: Budget\nItem\tAmount\nRent\t1200\nFood\t450\nTotal\t1650', 'a value in its place')
   assert.equal(await text(await replaceInSheet(bytes, 'Total\t=SUM(B2:B3) → 1650', 'Total\t=SUM(B2:B3)', 'Budget.xlsx', replaceOnce)), await text(bytes), 'the same formula, without what it came to, changes nothing')
   // Back as it was.

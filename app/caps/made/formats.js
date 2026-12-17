@@ -45,14 +45,14 @@ export function paperFor(locale) {
  * @param {string} name @param {string} content Markdown for .docx, CSV or Markdown tables for .xlsx, else the text itself
  * @param {{ paper?: 'a4' | 'letter', date?: Date, look?: Look | null, pictures?: Map<string, Picture>, made?: boolean }} [options] a Word file's: in the look here (D601, D663), the
  *   pictures it holds by the address its Markdown gives them or the code they draw, and whether a trained model made it, as what the user wrote themself isn't (D324)
- * @returns {Promise<{ name: string, mimeType: string, bytes: Uint8Array }>}
+ * @returns {Promise<{ name: string, mimeType: string, bytes: Uint8Array, checks?: string }>} a workbook's `checks`: what its formulas come to that the brain should fix
  */
 export async function makeFile(name, content, { paper = 'a4', date, look, pictures, made = true } = {}) {
   const clean = fileName(name)
   const ext = /\.([a-z0-9]{1,8})$/i.exec(clean)?.[1].toLowerCase() ?? ''
   if (!content.trim()) throw new Error('The file has no content.')
   if (ext === 'docx') return { name: clean, mimeType: DOCX, bytes: await docx(content, paper, date, look ?? {}, pictures, made, clean.slice(0, -5)) }
-  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, bytes: await xlsx(sheetsIn(content, clean.slice(0, -5)), date, look ?? {}, clean.slice(0, -5)) }
+  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, ...await xlsx(sheetsIn(content, clean.slice(0, -5)), date, look ?? {}, clean.slice(0, -5)) }
   if (!ext) throw new Error('Name the file with its kind, e.g. "Report.docx", "Budget.xlsx" or "Notes.txt".')
   if (BINARY.has(ext)) throw new Error(`A .${ext} file can't be made: it isn't text. Make a Word document (.docx, which Word saves as PDF too), a spreadsheet (.xlsx), a drawing (.svg) or a text file (.md, .csv, .html…).`)
   // A byte-order mark, so Excel reads a CSV as UTF-8.
@@ -382,7 +382,9 @@ const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const FUNCTIONS = new Set(('SUM AVERAGE MIN MAX COUNT COUNTA COUNTBLANK COUNTIF COUNTIFS SUMIF SUMIFS AVERAGEIF AVERAGEIFS SUMPRODUCT PRODUCT MEDIAN MODE '
   + 'STDEV VAR ROUND ROUNDUP ROUNDDOWN INT MOD ABS POWER SQRT IF IFS IFERROR AND OR NOT TODAY DATE YEAR MONTH DAY WEEKDAY EDATE EOMONTH '
   + 'DATEDIF NETWORKDAYS LEN LEFT RIGHT MID UPPER LOWER PROPER TRIM CONCAT CONCATENATE TEXT VALUE VLOOKUP HLOOKUP XLOOKUP INDEX MATCH '
-  + 'RANK LARGE SMALL PERCENTILE PMT FV PV RATE NPV').split(' '))
+  + 'RANK LARGE SMALL PERCENTILE PMT IPMT PPMT FV PV RATE NPV IRR XIRR').split(' '))
+// Functions newer than the file format, which Excel reads only under this prefix, else shows #NAME?.
+const NEWER = /(?<![\w.])(IFS|CONCAT|XLOOKUP)\(/gi
 
 /** @param {string} value */
 const computes = (value) => /^=[^|[\]{}\\]+$/.test(value)
@@ -403,36 +405,8 @@ function numeric(value) {
   return null
 }
 
-const TOTAL = /^=(SUM|AVERAGE|MIN|MAX|COUNT)\(\s*\$?([A-Z]{1,3})\$?(\d+)\s*:\s*\$?([A-Z]{1,3})\$?(\d+)\s*\)$/i
-
-/**
- * What a total over a range comes to, saved with its formula so that a preview which doesn't
- * compute (Quick Look, a mail's attachment) shows it too. Excel works every formula out again
- * when it opens the file. None when the range holds another formula: no number beats a wrong one.
- * A total looks like what it adds up (percentages, dates), a count like a number.
- * @param {string} formula @param {Map<string, [number, number]>} numbers value and style by "column,row", NaN for a formula
- * @returns {[number | null, number]} the result, and the style it shows in
- */
-function total(formula, numbers) {
-  const match = TOTAL.exec(formula)
-  if (!match) return [null, 0]
-  const [left, right] = [columnIndex(match[2]), columnIndex(match[4])].sort((a, b) => a - b)
-  const [top, bottom] = [Number(match[3]), Number(match[5])].sort((a, b) => a - b)
-  /** @type {[number, number][]} */
-  const cells = []
-  for (let row = top; row <= bottom; row++) for (let col = left; col <= right; col++) if (numbers.has(`${col},${row}`)) cells.push(/** @type {[number, number]} */ (numbers.get(`${col},${row}`)))
-  const kind = match[1].toUpperCase()
-  const values = cells.map(([value]) => value)
-  const style = kind === 'COUNT' ? 0 : cells[0]?.[1] ?? 0
-  if (values.some(Number.isNaN) || (kind === 'AVERAGE' && !values.length)) return [null, style]
-  const sum = values.reduce((a, b) => a + b, 0)
-  const result = kind === 'SUM' ? sum : kind === 'COUNT' ? values.length : kind === 'AVERAGE' ? sum / values.length
-    : values.length ? Math[kind === 'MIN' ? 'min' : 'max'](...values) : 0
-  return [Number(result.toPrecision(15)), style]
-}
-
-/** "A" → 0, "AA" → 26. @param {string} letters */
-const columnIndex = (letters) => [...letters.toUpperCase()].reduce((index, char) => index * 26 + char.charCodeAt(0) - 64, 0) - 1
+// A total over a range, which looks like what it adds up (a percentage, a date): as the range's first cell.
+const TOTAL = /^=(?:SUM|AVERAGE|MIN|MAX)\(\s*\$?([A-Z]{1,3})\$?(\d+)\s*:/i
 
 /** "A", "B", … "Z", "AA"… @param {number} index zero-based @returns {string} */
 const column = (index) => (index >= 26 ? column(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26))
@@ -473,36 +447,43 @@ const bars = ({ start, end, first, last, after, group, groups }, heads, height) 
   return `<conditionalFormatting sqref="${column(from)}2:${column(to)}${height}">${rule(0, `AND(${s}=${e},${s}<${until},${s}>=${at})`, 0)}${kinds}${rule(1, `AND(${runs})`, 8)}</conditionalFormatting>`
 }).join('') + heads.flatMap((head, c) => (c > first && c <= last && head.endsWith('-01-01') ? [`${column(c)}1:${column(c)}${height}`] : [])).join(' ').replace(/.+/, (years) => `<conditionalFormatting sqref="${years}"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting>`)
 
-/** @param {Sheet[]} sheets @param {Date} [date] @param {Look} [look] @param {string} [title] */
+/**
+ * A workbook, its formulas worked out across its sheets so that it saves their results, which previews show, and what the brain should fix.
+ * @param {Sheet[]} sheets @param {Date} [date] @param {Look} [look] @param {string} [title] @returns {Promise<{ bytes: Uint8Array, checks: string }>}
+ */
 async function xlsx(sheets, date, look = {}, title = '') {
+  const { calculate, columnOf, report, saved } = await import('../files/calc.js')
   /** @type {Map<string, number>} */
   const strings = new Map()
   /** @param {string} text */
   const shared = (text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
+  const plans = sheets.map(({ rows }) => timeline(rows)), kept = /** @type {[string, string, string][]} */ ([])
+  /** What a cell holds: a period's mark drawn by hand, which its fill now draws, left out. @param {number} s @param {number} c @param {string} value */
+  const held = (s, c, value) => (plans[s] && c >= Number(plans[s]?.first) && c <= Number(plans[s]?.last) && MARK.test(value) ? '' : value)
+  // Each cell as the formulas read it: a head row's words, a period's date, a number, a formula that only computes, or text.
+  const book = sheets.map(({ name, rows }, s) => ({ name, cells: new Map(rows.flatMap((row, r) => row.flatMap((given, c) => {
+    const value = held(s, c, given), ref = `${column(c)}${r + 1}`, head = r === 0 && rows.length > 1, number = head && !plans[s] ? null : numeric(value)
+    if (!head && /^=./s.test(value) && !computes(value)) kept.push([name, ref, value])
+    return /** @type {[string, import('../files/calc.js').Cell][]} */ (value ? [[ref, number ? { value: number[0] } : !head && computes(value) ? { formula: value.slice(1) } : { value }]] : [])
+  }))) }))
+  calculate(book)
   /**
-   * One cell: a number, a formula, or text (the header's in bold, style 1, as a phase's or a group's row alone in its first cell, style 7).
-   * @param {string} value @param {string} ref @param {boolean} header @param {Map<string, [number, number]>} numbers the sheet's, for totals @param {boolean} [group]
+   * One cell: a number, a formula with its result, or text (the header's in bold, style 1, as a phase's or a group's row alone in its first cell, style 7).
+   * @param {string} value @param {string} ref @param {boolean} header @param {number} s its sheet @param {boolean} [group]
    */
-  const cell = (value, ref, header, numbers, group) => {
+  const cell = (value, ref, header, s, group) => {
     if (!value) return ''
     const number = header ? null : numeric(value)
     if (number) return `<c r="${ref}"${number[1] ? ` s="${number[1]}"` : ''}><v>${number[0]}</v></c>`
     if (!header && computes(value)) {
-      const [result, style] = total(value, numbers)
-      return `<c r="${ref}"${style ? ` s="${style}"` : ''}><f>${xml(value.slice(1))}</f>${result === null ? '' : `<v>${result}</v>`}</c>`
+      const [type, result] = saved(book[s].cells.get(ref)?.result), total = TOTAL.exec(value), style = total ? numeric(sheets[s].rows[Number(total[2]) - 1]?.[columnOf(total[1])] ?? '')?.[1] : 0
+      return `<c r="${ref}"${style ? ` s="${style}"` : ''}${type}><f>${xml(value.slice(1).replace(NEWER, '_xlfn.$1('))}</f>${result}</c>`
     }
     return `<c r="${ref}" t="s"${header ? ' s="1"' : group ? ' s="7"' : ''}><v>${shared(value)}</v></c>`
   }
-  const worksheets = sheets.map(({ rows }) => {
+  const worksheets = sheets.map(({ rows }, s) => {
     const header = rows.length > 1
-    /** @type {Map<string, [number, number]>} */
-    const numbers = new Map()
-    rows.forEach((row, r) => row.forEach((value, c) => {
-      if (r === 0 && header) return
-      const number = numeric(value)
-      if (number || computes(value)) numbers.set(`${c},${r + 1}`, number ?? [NaN, 0])
-    }))
-    const plan = timeline(rows), period = (/** @type {number} */ c) => Boolean(plan && c >= plan.first && c <= plan.last)
+    const plan = plans[s], period = (/** @type {number} */ c) => Boolean(plan && c >= plan.first && c <= plan.last)
     const widths = rows.reduce((most, row) => row.map((value, i) => (period(i) ? 5 : Math.min(Math.max(most[i] ?? 0, width(value), 8), 60))), /** @type {number[]} */ ([]))
     const cols = widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')
     // The header stays in view as the rows scroll, and a Gantt chart's tasks as its periods do, when they leave it room;
@@ -511,23 +492,23 @@ async function xlsx(sheets, date, look = {}, title = '') {
     const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(across)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
     const direction = rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''
     const data = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => (r === 0 && period(c) ? `<c r="${column(c)}1" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>`
-      : cell(period(c) && MARK.test(value) ? '' : value, `${column(c)}${r + 1}`, r === 0 && header, numbers, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
+      : cell(held(s, c, value), `${column(c)}${r + 1}`, r === 0 && header, s, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
     return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}</worksheet>`
   })
   const n = sheets.length
-  return zip({
+  return { checks: report(book, kept), bytes: await zip({
     '[Content_Types].xml': contentTypes([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ...sheets.map((_, i) => /** @type {[string, string]} */ ([`xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])),
       ['xl/styles.xml', 'spreadsheetml.styles'], ['xl/sharedStrings.xml', 'spreadsheetml.sharedStrings'], ['docProps/custom.xml', 'custom-properties'], ['docProps/core.xml', 'core']]),
     '_rels/.rels': relationships([['rId1', 'officeDocument', 'xl/workbook.xml'], ['rId2', 'custom-properties', 'docProps/custom.xml'], ['rId3', 'core', 'docProps/core.xml']]),
     'docProps/custom.xml': CUSTOM, 'docProps/core.xml': core(title),
     'xl/_rels/workbook.xml.rels': relationships([...sheets.map((_, i) => /** @type {[string, string, string]} */ ([`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`])),
       [`rId${n + 1}`, 'styles', 'styles.xml'], [`rId${n + 2}`, 'sharedStrings', 'sharedStrings.xml']]),
-    // Formulas have no saved results: they are worked out when the file opens.
+    // Excel works the formulas out again as the file opens.
     'xl/workbook.xml': `${HEAD}<workbook xmlns="${SHEET}" xmlns:r="${OFFICE}"><sheets>${sheets.map(({ name }, i) => `<sheet name="${xml(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`,
     ...Object.fromEntries(worksheets.map((sheet, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet])),
     'xl/styles.xml': sheetStyles(look),
     'xl/sharedStrings.xml': `${HEAD}<sst xmlns="${SHEET}" count="${strings.size}" uniqueCount="${strings.size}">${[...strings.keys()].map((text) => `<si><t xml:space="preserve">${xml(text)}</t></si>`).join('')}</sst>`,
-  }, date)
+  }, date) }
 }
 
 /** @param {number} format a built-in number format: 9 is 0%, 10 is 0.00%, 14 the short date of the user's settings @param {number} [font] @param {number} [fill] @param {number} [border] */

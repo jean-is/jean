@@ -53,8 +53,9 @@ function editable(signal) {
 /**
  * Makes the file and keeps it in the project's files like a shared one, with what the brain
  * wrote as its text, so it can be changed later; or keeps a workbook changed cell by cell, with
- * what Files reads as its text (D229). The call records it; the answer shows it.
- * @param {string} name @param {string | { bytes: Uint8Array, mimeType: string, pages: string[] }} content
+ * what Files reads as its text (D229). The call records it; the answer shows it. A workbook's `checks` say what its formulas come to
+ * that the brain should fix: errors, loops, formulas kept as text.
+ * @param {string} name @param {string | { bytes: Uint8Array, mimeType: string, pages: string[], checks?: string }} content
  * @param {import('../../core/loop.js').ToolContext} ctx
  */
 async function keep(name, content, ctx) {
@@ -62,7 +63,7 @@ async function keep(name, content, ctx) {
   const { makeFile, paperFor } = await import('./formats.js'), word = /\.docx$/i.test(name), conversation = conversationOf(ctx.signal)
   // A Word file holds the task's pictures it names, the user's or those made, as a document does.
   const placed = typeof content === 'string' && word ? picturesPlaced(content, taskFiles(conversation?.records ?? [], conversation?.turn?.steps).filter(isPicture)) : content
-  const { name: kept, mimeType, bytes } = typeof placed === 'string' ? await makeFile(name, placed, { paper: paperFor(navigator.language), look: word ? await wordLook() : /\.xlsx$/i.test(name) ? await onPaper() : null,
+  const { name: kept, mimeType, bytes, checks = '' } = typeof placed === 'string' ? await makeFile(name, placed, { paper: paperFor(navigator.language), look: word ? await wordLook() : /\.xlsx$/i.test(name) ? await onPaper() : null,
     ...(word && { pictures: await picturesIn(placed) }) }) : { name, ...placed }
   const link = await addFile(app.fs, { projectDir: app.projectDir, name: kept, mimeType, bytes, pages: typeof content === 'string' ? [content] : content.pages, by: 'jean' })
   // Each version is a file of its own, by its content, and the earlier ones stay where they are (D164).
@@ -70,7 +71,7 @@ async function keep(name, content, ctx) {
   // A document written again could be kept and changed beside the conversation (D485).
   if (version > 1 && /\.(md|docx)$/i.test(kept)) offerOnce('documents', true)
   ctx.meta.file = /** @type {MadeFile} */ ({ uri: link.uri, name: kept, mimeType, size: bytes.length, version })
-  return { kept, version }
+  return { kept, version, checks: checks && ` ${checks}` }
 }
 
 /** @type {import('../../core/loop.js').Tool} */
@@ -98,8 +99,8 @@ const writeTool = {
   kind: 'edit',
   title: (args) => `Write ${args?.name ?? ''}`,
   run: async (args, ctx) => {
-    const { kept, version } = await keep(String(args?.name ?? ''), String(args?.content ?? ''), ctx)
-    return `Saved ${kept}. It shows under your answer, ready to save${version > 1 ? `, as version ${version}: the earlier ones stay under theirs` : ''}.`
+    const { kept, version, checks } = await keep(String(args?.name ?? ''), String(args?.content ?? ''), ctx)
+    return `Saved ${kept}. It shows under your answer, ready to save${version > 1 ? `, as version ${version}: the earlier ones stay under theirs` : ''}.${checks}`
   },
 }
 
@@ -135,8 +136,8 @@ const editTool = {
     // A workbook shared, or changed in its pane, has what Files reads as its text: it changes cell by cell, the rest kept as it is (D229).
     const changed = /\.xlsx$/i.test(found.name) && splitPages(text)[0]?.startsWith('Sheet: ') ? await changeCells(found, old, replacement, replaceOnce)
       : replaceOnce(splitPages(text).join('\n'), old, replacement, found.name)
-    const { kept, version } = await keep(found.name, changed, ctx)
-    return `Changed ${kept}. The new version${version > 1 ? `, version ${version},` : ''} shows under your answer, and ${made.shared ? 'the one the user shared stays as it was' : 'the earlier one stays under its own'}.`
+    const { kept, version, checks } = await keep(found.name, changed, ctx)
+    return `Changed ${kept}. The new version${version > 1 ? `, version ${version},` : ''} shows under your answer, and ${made.shared ? 'the one the user shared stays as it was' : 'the earlier one stays under its own'}.${checks}`
   },
 }
 
@@ -147,8 +148,8 @@ const editTool = {
 async function changeCells(file, old, replacement, replaceOnce) {
   const bytes = await app.fs.readBytes(`${app.projectDir}/${file.uri}`)
   if (!bytes) throw new Error(`${file.name} is no longer on this device. Use write to make it again.`)
-  const changed = await (await import('../files/cells.js')).replaceInSheet(bytes, old, replacement, file.name, replaceOnce)
-  return { bytes: changed, mimeType: file.mimeType, pages: (await (await import('../files/extract.js')).extractPages(file.name, changed)) ?? [] }
+  const cells = await import('../files/cells.js'), changed = await cells.replaceInSheet(bytes, old, replacement, file.name, replaceOnce)
+  return { bytes: changed, mimeType: file.mimeType, pages: (await (await import('../files/extract.js')).extractPages(file.name, changed)) ?? [], checks: await cells.checks(changed, file.name) }
 }
 
 register({

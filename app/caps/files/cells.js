@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // A workbook's cells changed in place (D229): a cell takes a formula ("=…"), TRUE or FALSE, a number (unless
 // its style shows numbers as text), a date where it shows one, or text, in the cell itself so the shared strings stay as they were, and
-// keeps its style, emptied too; the rest stays as it was once unzipped. Excel works the formulas out again as
-// it opens the file, and rebuilds their chain, dropped once a formula is written over. What changes only as a
-// whole is refused, or Excel would repair the file: a table's header, a formula others share, part of an array.
+// keeps its style, emptied too; the rest stays as it was once unzipped. The formulas it changes are worked out
+// across the sheets (./calc.js); Excel works them all out again as it opens the file, and rebuilds their chain,
+// dropped once a formula is written over. What changes only as a whole is refused, or Excel would repair the file:
+// a table's header, a formula others share, part of an array.
 import { readZip, writeZip } from '../../core/zip.js'
 import { attr, columnIndex, columnName as column, dateStyles, decodeEntities, moved, relationships, resolveTarget, sharedStrings, sheetRows } from './extract.js'
+import { Fail, calculate, report, saved } from './calc.js'
 
 /** A cell to change: its sheet by its place among the workbook's, from 0, and its value as typed. @typedef {{ sheet: number, ref: string, value: string }} CellChange */
 /** @typedef {{ at: number, source: string, attrs: string, body: string }} Placed */
@@ -109,136 +111,59 @@ function recalc(xml) {
 
 // ─── Formulas worked out again ───────────────────────────────────────────────
 
-const TOKENS = /\s*(?:(\d+(?:\.\d+)?(?:E[-+]?\d+)?)|(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?|(SUM|AVERAGE|MIN|MAX|COUNT)\(|([-+*/^(),]))/y
-// The cells a formula names on its own sheet: a cell, a range, whole columns.
-const NAMED = /(?<![\w.!$:'"])\$?([A-Z]{1,3})(?:\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?|:\$?([A-Z]{1,3}))(?![\w(!])/g
-/** "$B$3" → [1, 3]. @param {string} ref */
-const placeOf = (ref) => corners(ref.replace(/\$/g, ''))
 
 /**
- * What a formula comes to, for what Jean knows: + - * / ^, brackets, and SUM, AVERAGE, MIN, MAX and COUNT over cells and ranges; else null.
- * @param {string} formula @param {(col: number, row: number) => number | null | undefined} at a cell's number: undefined when empty, null for text, NaN unknown
+ * Each sheet's cells as the formulas read them, with where each is in its sheet's XML, their formulas worked out (./calc.js): a shared
+ * formula moved to each cell that uses it, an array's kept as the value it saved. @param {Book} book
+ * @param {Map<number, string>} [edited] sheets' XML as changed, by their place @param {Map<number, Set<string>>} [changed] the cells changed, as "B3"
  */
-export function evaluate(formula, at) {
-  const tokens = /** @type {RegExpExecArray[]} */ ([])
-  const scan = new RegExp(TOKENS)
-  for (const text = formula.trim(); scan.lastIndex < text.length;) {
-    const token = scan.exec(text)
-    if (!token) return null
-    tokens.push(token)
-  }
-  let i = 0
-  const range = (/** @type {string} */ from, /** @type {string} */ to) => {
-    const [[left, right], [top, bottom]] = [0, 1].map((n) => [placeOf(from)[n], placeOf(to)[n]].sort((a, b) => a - b))
-    const out = []
-    for (let row = top; row <= bottom; row++) for (let col = left; col <= right; col++) out.push(at(col, row))
-    return out
-  }
-  /** @returns {number} */
-  const atom = () => {
-    const token = tokens[i++]
-    if (token?.[1]) return Number(token[1])
-    if (token?.[2]) return token[3] ? NaN : ((value) => (value === undefined ? 0 : value ?? NaN))(range(token[2], token[2])[0])
-    if (token?.[4]) {
-      const values = []
-      if (tokens[i]?.[5] !== ')') do {
-        const [next, after] = [tokens[i], tokens[i + 1]?.[5]]
-        if (next?.[2] && (after === ',' || after === ')')) values.push(...range(next[2], (i++, next[3] ?? next[2])))
-        else values.push(sum())
-      } while (tokens[i]?.[5] === ',' && ++i)
-      const numbers = /** @type {number[]} */ (values.filter((value) => value !== undefined && value !== null))
-      if (tokens[i++]?.[5] !== ')' || numbers.some(Number.isNaN)) return NaN
-      const total = numbers.reduce((a, b) => a + b, 0)
-      return token[4] === 'SUM' ? total : token[4] === 'COUNT' ? numbers.length : token[4] === 'AVERAGE' ? total / numbers.length
-        : numbers.length ? numbers.reduce((a, b) => (token[4] === 'MIN' ? Math.min(a, b) : Math.max(a, b))) : 0
+function workedOut(book, edited = new Map(), changed = new Map()) {
+  const shared = sharedStrings(book.text('xl/sharedStrings.xml') ?? '')
+  /** A cell's value as it saved it: a number, text, TRUE or FALSE, an error. @param {string} type @param {string} body @param {string | undefined} value */
+  const valueOf = (type, body, value) => (type === 'inlineStr' ? decodeEntities([...body.matchAll(/<(?:\w+:)?t\b[^>]*>([^<]*)</g)].map((match) => match[1]).join(''))
+    : value === undefined ? undefined : type === 's' ? shared[Number(value)] : type === 'b' ? value === '1' : type === 'e' ? new Fail(value) : type === 'str' || type === 'd' ? decodeEntities(value) : Number(value))
+  const sheets = book.sheets.map(({ name, path }, sheet) => {
+    const xml = edited.get(sheet) ?? book.text(path) ?? '', p = prefixOf(xml), data = elements(`${p}sheetData`).exec(xml)
+    const [masters, members] = [/** @type {Map<string | null, [import('./calc.js').Cell, number, number]>} */ (new Map()), /** @type {[import('./calc.js').Cell, number, number, string | null][]} */ ([])]
+    const rows = placed([...(data?.[2] ?? '').matchAll(elements(`${p}row`))], Number, 0).map((row) => ({ ...row, cells: placed([...row.body.matchAll(elements(`${p}c`))], columnIndex, -1).map((placing) => {
+      const f = FORMULA.exec(placing.body), kind = f && attr(f[1], 't'), value = valueOf(attr(placing.attrs, 't') ?? '', placing.body, /<(?:\w+:)?v>([^<]*)</.exec(placing.body)?.[1])
+      const cell = /** @type {import('./calc.js').Cell} */ (f && (!kind || kind === 'normal' || kind === 'shared') ? { formula: decodeEntities(f[2] ?? ''), cached: value } : { value })
+      if (kind === 'shared') (f?.[2] ? masters.set(attr(f[1], 'si'), [cell, row.at, placing.at]) : members.push([cell, row.at, placing.at, attr(f?.[1] ?? '', 'si')]))
+      return { ...placing, ref: `${column(placing.at)}${row.at}`, cell }
+    }) }))
+    for (const [cell, row, col, si] of members) {
+      const [master, top, left] = masters.get(si) ?? []
+      cell.formula = master?.formula ? moved(master.formula, row - Number(top), col - Number(left)) : ''
     }
-    if (token?.[5] === '(') {
-      const value = sum()
-      return tokens[i++]?.[5] === ')' ? value : NaN
-    }
-    return token?.[5] === '-' ? -atom() : token?.[5] === '+' ? atom() : NaN
-  }
-  /** The operators of a level and those that bind tighter: + and -, then * and /, then ^. @param {number} [level] @returns {number} */
-  const sum = (level = 0) => {
-    let value = level < 2 ? sum(level + 1) : atom()
-    for (let op = tokens[i]?.[5]; ['+-', '*/', '^'][level].includes(op ?? '_'); op = tokens[i]?.[5]) {
-      const next = (i++, level < 2 ? sum(level + 1) : atom())
-      value = op === '+' ? value + next : op === '-' ? value - next : op === '*' ? value * next : op === '/' ? value / next : value ** next
-    }
-    return value
-  }
-  const result = sum()
-  return i === tokens.length && Number.isFinite(result) ? Number(result.toPrecision(15)) : null
+    return { name, path, xml, p, data, rows, cells: new Map(rows.flatMap((row) => row.cells.map((each) => /** @type {const} */ ([each.ref, each.cell])))) }
+  })
+  for (const [at, refs] of changed) for (const ref of refs) sheets[at].cells.set(ref, Object.assign(sheets[at].cells.get(ref) ?? {}, { changed: true }))
+  calculate(sheets, /<(?:\w+:)?definedName\b/.test(book.text('xl/workbook.xml') ?? ''))
+  return sheets
 }
 
-/** Whether a formula names one of these cells ("col,row"), looking from whichever side is smaller. @param {string} formula @param {Set<string>} keys */
-function uses(formula, keys) {
-  return [...formula.matchAll(NAMED)].some(([, first, top, other, end, last]) => {
-    const [left, right] = [columnIndex(first), columnIndex(other ?? last ?? first)].sort((a, b) => a - b)
-    const [low, high] = top ? [Number(top), Number(end ?? top)].sort((a, b) => a - b) : [1, 1048576]
-    if ((right - left + 1) * (high - low + 1) > keys.size) {
-      return [...keys].some((key) => {
-        const [col, row] = /** @type {[number, number]} */ (key.split(',').map(Number))
-        return col >= left && col <= right && row >= low && row <= high
-      })
+/**
+ * The sheets saved after a change (D229), their formulas worked out again: those that use a changed cell, and theirs, on any sheet, save
+ * their new result, and one Jean can't work out none, as no number beats a wrong one; the others keep theirs. @param {Book} book
+ * @param {Map<number, string>} edited sheets' XML as changed, by their place @param {Map<number, Set<string>>} changed the cells, as "B3"
+ */
+function resave(book, edited, changed) {
+  workedOut(book, edited, changed).forEach(({ path, xml, p, data, rows }, at) => {
+    const again = (/** @type {import('./calc.js').Cell} */ cell) => cell.formula !== undefined && (cell.dirty || (cell.cached === undefined && Boolean(saved(cell.result)[1])))
+    /** A cell with its new result, typed, in place of the one it saved. @param {Placed & { cell: import('./calc.js').Cell }} each */
+    const fresh = ({ attrs, body, cell }) => {
+      const [type, value] = saved(cell.result, p)
+      return { source: `<${p}c${attrs.replace(/\st="[^"]*"/, '')}${type}>${body.replace(/<(?:\w+:)?v\b[^>]*(?:\/>|>[^<]*<\/(?:\w+:)?v>)/, '')}${value}</${p}c>` }
     }
-    for (let row = low; row <= high; row++) for (let col = left; col <= right; col++) if (keys.has(`${col},${row}`)) return true
-    return false
+    if (!data || !rows.some((row) => row.cells.some(({ cell }) => again(cell)))) return edited.has(at) && book.put(path, xml)
+    const body = rows.map((row) => (row.cells.some(({ cell }) => again(cell)) ? rowOf(p, row.attrs, row.cells.map((each) => (again(each.cell) ? fresh(each) : each)), row.body) : row.source))
+    book.put(path, `${xml.slice(0, data.index)}<${p}sheetData${data[1]}>${body.join('')}</${p}sheetData>${xml.slice(data.index + data[0].length)}`)
   })
 }
 
-/**
- * A sheet's formulas that use the cells changed, or such formulas, worked out again after those they use (D229): a result Jean can
- * work out is saved, so a preview shows it, others none, as no number beats a wrong one. A shared formula is moved to each cell.
- * @param {string} xml @param {Set<string>} changed the cells, as "col,row"
- */
-function workOut(xml, changed) {
-  const p = prefixOf(xml)
-  const data = elements(`${p}sheetData`).exec(xml)
-  if (!data) return xml
-  /** @typedef {Placed & { row: number, formula: string | null, value?: number | null, touched: boolean, done: boolean }} Cell */
-  const cells = /** @type {Map<string, Cell>} */ (new Map())
-  const [masters, members] = [/** @type {Map<string | null, Cell>} */ (new Map()), /** @type {[Cell, string | null][]} */ ([])]
-  const rows = placed([...(data[2] ?? '').matchAll(elements(`${p}row`))], Number, 0).map((row) => ({ ...row, cells: placed([...row.body.matchAll(elements(`${p}c`))], columnIndex, -1).map((cell) => {
-    const f = FORMULA.exec(cell.body)
-    const [kind, value, type] = [f && attr(f[1], 't'), /<(?:\w+:)?v>([^<]*)</.exec(cell.body)?.[1], attr(cell.attrs, 't')]
-    /** @type {Cell} */
-    const entry = { ...cell, row: row.at, formula: f && (!kind || kind === 'normal' || kind === 'shared') ? decodeEntities(f[2] ?? '') : null,
-      value: !value ? undefined : !type || type === 'n' ? Number(value) : type === 'e' ? NaN : null, touched: false, done: false }
-    if (f && kind === 'shared') (f[2] ? masters.set(attr(f[1], 'si'), entry) : members.push([entry, attr(f[1], 'si')]))
-    cells.set(`${cell.at},${row.at}`, entry)
-    return entry
-  }) }))
-  for (const [cell, si] of members) {
-    const master = masters.get(si)
-    cell.formula = master?.formula ? moved(master.formula, cell.row - master.row, cell.at - master.at) : ''
-  }
-  const formulas = [...cells.values()].filter((cell) => cell.formula !== null)
-  const dirty = new Set(changed)
-  for (const key of changed) if (cells.get(key)?.formula) /** @type {Cell} */ (cells.get(key)).touched = true
-  for (let grown = true; grown;) {
-    grown = false
-    for (const cell of formulas) if (!cell.touched && uses(/** @type {string} */ (cell.formula), dirty)) (cell.touched = grown = true) && dirty.add(`${cell.at},${cell.row}`)
-  }
-  /** A cell's number, the formulas it uses worked out first; one in a loop isn't known. @param {number} col @param {number} row */
-  const at = (col, row) => {
-    const cell = cells.get(`${col},${row}`)
-    if (cell?.touched && !cell.done) {
-      cell.done = true
-      cell.value = NaN
-      cell.value = evaluate(/** @type {string} */ (cell.formula), at) ?? NaN
-    }
-    return cell?.value
-  }
-  try {
-    for (const cell of formulas) if (cell.touched) at(cell.at, cell.row)
-  } catch {
-    // A chain too long to follow: none rather than a wrong one.
-    for (const cell of formulas) if (cell.touched) cell.value = NaN
-  }
-  const saved = (/** @type {Cell} */ { attrs, body, value }) => `<${p}c${attrs.replace(/\st="[^"]*"/, '')}>${body.replace(/<(?:\w+:)?v\b[^>]*(?:\/>|>[^<]*<\/(?:\w+:)?v>)/, '')}${Number.isFinite(value) ? `<${p}v>${value}</${p}v>` : ''}</${p}c>`
-  const body = rows.map((row) => (row.cells.some((cell) => cell.touched) ? rowOf(p, row.attrs, row.cells.map((cell) => (cell.touched ? { source: saved(cell) } : cell)), row.body) : row.source))
-  return `${xml.slice(0, data.index)}<${p}sheetData${data[1]}>${body.join('')}</${p}sheetData>${xml.slice(data.index + data[0].length)}`
+/** What the brain is told of a workbook's formulas, all worked out anew: those that show an error or loop (D119). @param {Uint8Array} bytes @param {string} name */
+export async function checks(bytes, name) {
+  return report(workedOut(await open(bytes, name)))
 }
 
 /** @param {Book} book @param {CellChange[]} changes */
@@ -252,7 +177,7 @@ async function write(book, changes) {
     if (xml === null) throw new Error(`${book.name} has no sheet ${sheet + 1}.`)
     const [col, row] = /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(ref) ? corners(ref) : [-1, 0]
     if (col < 0 || col >= 16384 || row > 1048576) throw new Error(`"${ref}" isn't a cell, such as B3.`)
-    changed.set(sheet, (changed.get(sheet) ?? new Set()).add(`${col},${row}`))
+    changed.set(sheet, (changed.get(sheet) ?? new Set()).add(ref))
     const check = (/** @type {string} */ ref, /** @type {string} */ cell) => {
       const wall = wholes(book, path, xml).find(([[left, top, right = left, bottom = top]]) => col >= left && col <= right && row >= top && row <= bottom)
       if (wall) throw new Error(`${ref} in ${name} ${wall[1]}: change it in a spreadsheet app.`)
@@ -262,7 +187,7 @@ async function write(book, changes) {
     }
     sheets.set(sheet, writeCell(xml, col, row, value, check, book))
   }
-  for (const [sheet, xml] of sheets) book.put(book.sheets[sheet].path, workOut(xml, changed.get(sheet) ?? new Set()))
+  resave(book, sheets, changed)
   book.put('xl/workbook.xml', recalc(book.text('xl/workbook.xml') ?? ''))
   if (formulas && book.parts.delete('xl/calcChain.xml')) for (const path of ['xl/_rels/workbook.xml.rels', '[Content_Types].xml']) book.put(path, (book.text(path) ?? '').replace(/<(?:Relationship|Override)\b[^>]*calcChain\.xml"[^>]*>/g, ''))
   return writeZip([...book.parts].map(([name, bytes]) => ({ name, bytes })))

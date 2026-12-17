@@ -188,14 +188,28 @@ test('xlsx: numbers, percentages, dates and formulas that only compute; everythi
   assert.match(text, /^Sheet: Budget\nItem\tAmount\tShare\tDue\tTotal\nRent\t1200\t0.125\t2026-10-03\t=SUM\(B2:B3\) → 1200\n/)
 })
 
-test('xlsx: totals over a range come with their result, unless the range holds another formula', async () => {
-  const csv = 'Item,Amount\nA,0.1\nB,0.2\nC,=B2*2\nSum,=SUM(B2:B3)\nAverage,=AVERAGE(b2:b3)\nMost,=MAX($B$2:$B$3)\nCount,=COUNT(B2:B3)\nAll,=SUM(B2:B4)\nNone,=AVERAGE(C2:C3)'
+test('xlsx: every formula is saved with its result, those that use others too; a total of percentages shows as one, a count as a number (D119)', async () => {
+  const csv = 'Item,Amount\nA,0.1\nB,0.2\nC,=B2*2\nSum,=SUM(B2:B3)\nAverage,=AVERAGE(b2:b3)\nMost,=MAX($B$2:$B$3)\nCount,=COUNT(B2:B3)\nAll,=SUM(B2:B4)'
   const sheet = (await parts((await makeFile('t.xlsx', csv, { date: DATE })).bytes))['xl/worksheets/sheet1.xml']
   const saved = Object.fromEntries([...sheet.matchAll(/<c r="(B\d+)"><f>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)].map((m) => [m[1], m[2] ?? null]))
-  assert.deepEqual(saved, { B4: null, B5: '0.3', B6: '0.15', B7: '0.2', B8: '2', B9: null, B10: null })
-  // A total of percentages shows as a percentage; a count as a number.
+  assert.deepEqual(saved, { B4: '0.2', B5: '0.3', B6: '0.15', B7: '0.2', B8: '2', B9: '0.5' })
   const shares = (await parts((await makeFile('s.xlsx', 'Item,Share\nA,40%\nB,60%\nAll,=SUM(B2:B3)\nHow many,=COUNT(B2:B3)', { date: DATE })).bytes))['xl/worksheets/sheet1.xml']
   assert.match(shares, /<c r="B4" s="2"><f>SUM\(B2:B3\)<\/f><v>1<\/v><\/c><\/row><row r="5"><c r="A5" t="s"><v>\d+<\/v><\/c><c r="B5"><f>COUNT\(B2:B3\)<\/f><v>2<\/v>/)
+})
+
+test('xlsx: formulas across sheets typed as Excel types their results, a newer function under its prefix; what the brain should fix is told (D119)', async () => {
+  const content = '## Flows\n\n| Year | Cash |\n|---|---|\n| 0 | -1000 |\n| 1 | 600 |\n| 2 | 600 |\n\n## Summary\n\n| What | Value |\n|---|---|\n| Return | =IRR(Flows!B2:B4) |\n'
+    + '| Good | =Summary!B2>5% |\n| Says | =IFS(B2>10%,"high",TRUE,"low") |\n| Per year | =B2/0 |\n| Twice | =B5*2 |\n| Link | =WEBSERVICE("https://example.com") |\n| Today | =TODAY() |'
+  const file = await makeFile('Plan.xlsx', content, { date: DATE })
+  const sheet = (await parts(file.bytes))['xl/worksheets/sheet2.xml']
+  assert.match(sheet, /<c r="B2"><f>IRR\(Flows!B2:B4\)<\/f><v>0\.130662\d+<\/v><\/c>/)
+  assert.match(sheet, /<c r="B3" t="b"><f>Summary!B2&gt;5%<\/f><v>1<\/v><\/c>/)
+  assert.match(sheet, /<c r="B4" t="str"><f>_xlfn\.IFS\(B2&gt;10%,&quot;high&quot;,TRUE,&quot;low&quot;\)<\/f><v>high<\/v><\/c>/)
+  assert.match(sheet, /<c r="B5" t="e"><f>B2\/0<\/f><v>#DIV\/0!<\/v><\/c>.*<c r="B6" t="e"><f>B5\*2<\/f><v>#DIV\/0!<\/v><\/c>/)
+  assert.match(sheet, /<c r="B7" t="s"><v>\d+<\/v><\/c>.*<c r="B8"><f>TODAY\(\)<\/f><\/c>/)
+  assert.match(String(file.checks), /^These cells show an error in Excel: Summary!B5 shows #DIV\/0! \(=B2\/0\)\. 1 more cell shows an error that comes from another\. /)
+  assert.match(String(file.checks), /saved as text, not formulas[^.]*: Summary!B7: =WEBSERVICE\("https:\/\/example\.com"\)\. Fix them before saying the file works\. Excel works out what uses TODAY, which Jean can't check\.$/)
+  assert.equal((await makeFile('Fine.xlsx', 'Item,Cost\nRent,1200\nAll,=SUM(B2:B2)')).checks, '')
 })
 
 test('xlsx: several sheets read back in order; a sheet in Arabic runs right to left', async () => {
