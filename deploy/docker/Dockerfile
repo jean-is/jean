@@ -142,16 +142,23 @@ FROM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5db
 # builder's own platform, running nothing of that copy's, and Jean's image takes only their files outside etc/, where
 # apk keeps the configuration nginx's image rewrote, and apk's record of them, so that an image for another platform
 # still runs nothing under emulation. Alpine's packages come at their newest, never at a version named here, since its
-# builders for arm64 can be days behind those for amd64; and CI never takes this stage from its cache
-# (no-cache-filters in ci.yml), where a layer keeps the versions of the day it was made, so a later fix Alpine makes
-# to one of them reaches the next build. This stage and the COPY from it go once nginx's image at the digest pinned
-# has them, which Trivy says when it scans that image alone.
+# builders for arm64 can be days behind those for amd64. A cache would keep them at the versions of the day it was
+# made, and a stage built afresh (--no-cache-filter) still ends in later steps from the cache, with its old layer
+# under them: so the stage first takes the index of Alpine's packages for each platform the images are built for,
+# which Alpine writes again whenever it publishes one, and a builder keeps this stage, and what comes after, only as
+# long as both are unchanged. ALPINE is the image's Alpine, which the build checks. This stage and the COPY from it go
+# once nginx's image at the digest pinned has them, which Trivy says when it scans that image alone.
 FROM --platform=$BUILDPLATFORM nginxinc/nginx-unprivileged:stable-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 AS alpine-fixes
 USER root
+ARG ALPINE=v3.24
+ADD https://dl-cdn.alpinelinux.org/alpine/${ALPINE}/main/x86_64/APKINDEX.tar.gz /indexes/x86_64.tar.gz
+ADD https://dl-cdn.alpinelinux.org/alpine/${ALPINE}/main/aarch64/APKINDEX.tar.gz /indexes/aarch64.tar.gz
 COPY --from=nginx / /target
-RUN apk --root /target upgrade --no-cache --no-scripts musl musl-utils zlib libcrypto3 libssl3 busybox busybox-binsh ssl_client \
+RUN alpine="v$(grep -oE '^[0-9]+\.[0-9]+' /target/etc/alpine-release)" \
+ && { [ "$alpine" = "$ALPINE" ] || { echo "nginx's image is on Alpine $alpine: ALPINE names $ALPINE"; exit 1; }; } \
+ && apk --root /target upgrade --no-cache --no-scripts musl musl-utils zlib libcrypto3 libssl3 busybox busybox-binsh ssl_client \
  && apk --root /target --repositories-file /dev/null --no-cache --no-scripts \
-      -X "https://nginx.org/packages/alpine/v$(grep -oE '^[0-9]+\.[0-9]+' /target/etc/alpine-release)/main" add nginx=1.30.7-r1 \
+      -X "https://nginx.org/packages/alpine/$ALPINE/main" add nginx=1.30.7-r1 \
  && mkdir /fixes \
  && apk --root /target info -qL musl musl-utils zlib libcrypto3 libssl3 busybox busybox-binsh ssl_client nginx | grep -v -e '^$' -e '^etc/' \
   | tar -C /target -cf - -T - lib/apk/db/installed lib/apk/db/scripts.tar.gz lib/apk/db/triggers etc/apk/world \
