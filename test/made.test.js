@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readZip } from '../app/core/zip.js'
 import { extractPages } from '../app/caps/files/extract.js'
-import { csvRows, fileName, makeFile, replaceOnce, sheetsIn, timeline } from '../app/caps/made/formats.js'
+import { bare, csvRows, fileName, makeFile, replaceOnce, sheetsIn, timeline } from '../app/caps/made/formats.js'
 import { BRAND } from '../app/brand.js'
 
 const dec = new TextDecoder()
@@ -210,6 +210,39 @@ test('xlsx: formulas across sheets typed as Excel types their results, a newer f
   assert.match(String(file.checks), /^These cells show an error in Excel: Summary!B5 shows #DIV\/0! \(=B2\/0\)\. 1 more cell shows an error that comes from another\. /)
   assert.match(String(file.checks), /saved as text, not formulas[^.]*: Summary!B7: =WEBSERVICE\("https:\/\/example\.com"\)\. Fix them before saying the file works\. Excel works out what uses TODAY, which Jean can't check\.$/)
   assert.equal((await makeFile('Fine.xlsx', 'Item,Cost\nRent,1200\nAll,=SUM(B2:B2)')).checks, '')
+})
+
+test('xlsx: the brain reads each formula with what it came to, across sheets, where reading past it gives its text back; written again, the same workbook (D119)', async () => {
+  const content = '## Cash\n\n| Line | 2027 | 2028 |\n|---|---|---|\n| Sales | 1200 | 900 |\n| Costs | 1500 | 800 |\n| Cash | =B2-B3 | =C2-C3 |\n| Note | =IF(B4<0,"short","fine") | =B4/0 |\n\n'
+    + '## Return\n\n| What | Value |\n|---|---|\n| Cash in 2027 | =Cash!B4 |\n| Today | =TODAY() |\n| Names | =A2&", "&A3 |\n| Same words | =B2-B3 |'
+  const file = await makeFile('Plan.xlsx', content, { date: DATE })
+  // A cash line that runs short shows, and so does an error; what Jean can't work out, and text that holds a comma, show as written.
+  assert.equal(file.pages?.[0], '## Cash\n\n| Line | 2027 | 2028 |\n|---|---|---|\n| Sales | 1200 | 900 |\n| Costs | 1500 | 800 |\n| Cash | =B2-B3 → -300 | =C2-C3 → 100 |\n'
+    + '| Note | =IF(B4<0,"short","fine") → short | =B4/0 → #DIV/0! |\n\n## Return\n\n| What | Value |\n|---|---|\n| Cash in 2027 | =Cash!B4 → -300 |\n| Today | =TODAY() |\n| Names | =A2&", "&A3 |\n| Same words | =B2-B3 |')
+  assert.equal(bare(file.pages?.[0] ?? ''), content)
+  // The brain copying what it read into write: the arrows are no part of the formulas.
+  const again = await makeFile('Plan.xlsx', file.pages?.[0] ?? '', { date: DATE })
+  assert.deepEqual([again.pages, again.bytes], [file.pages, file.bytes])
+  const csv = 'Item,Cost\nRent,1200\nFood,450\nAll,=SUM(B2:B3)\nSays,"=IF(B4>1000,""high"",""low"")"\nShare,=B2/B4\nFor,=A2&" → "&A3'
+  assert.equal((await makeFile('Costs.xlsx', csv)).pages?.[0], 'Item,Cost\nRent,1200\nFood,450\nAll,=SUM(B2:B3) → 1650\nSays,"=IF(B4>1000,""high"",""low"") → high"\nShare,=B2/B4 → 0.727273\nFor,=A2&" → "&A3 → Rent → Food')
+  // Any other file says nothing more than what was written.
+  assert.equal((await makeFile('Notes.md', '| =A1 → 2 |')).pages, undefined)
+})
+
+test('bare: what a formula came to, after its first arrow outside quotes, up to its cell\'s end; an arrow of the brain\'s own stays', () => {
+  assert.equal(bare('| Cash | =B2-B3 → -300 | =C2 → 1 |\nTotal,=SUM(B2:B3) → 1650,"=IF(A1=""x"",1,0) → 1"\n=A1 → 2'), '| Cash | =B2-B3 | =C2 |\nTotal,=SUM(B2:B3),"=IF(A1=""x"",1,0)"\n=A1')
+  for (const own of ['| =A1&" → "&B1 |', 'x,"=A1&"" → ""&B1"', '| Paris → Lyon | a = b → c |', '| =A1 → "x" |']) assert.equal(bare(own), own)
+})
+
+test('edit on a workbook made: the passage as read, with what formulas came to, or as written, finds the brain\'s text; the new results follow (D119)', async () => {
+  const content = '| Line | 2027 |\n|---|---|\n| Sales | 1200 |\n| Costs | 1500 |\n| Cash | =B2-B3 |', read = (await makeFile('Cash.xlsx', content)).pages?.[0] ?? ''
+  for (const old of ['| Cash | =B2-B3 → -300 |', '| Cash | =B2-B3 |']) {
+    // As edit does it (caps/made/made.js): both sides read past the results, and the file makes them again.
+    const changed = replaceOnce(bare(read), bare(old), '| Cash | =B2-B3+400 |', 'Cash.xlsx')
+    assert.equal((await makeFile('Cash.xlsx', changed)).pages?.[0], content.replace('=B2-B3', '=B2-B3+400 → 100'))
+  }
+  // A passage that changes only a result changes nothing, which edit refuses.
+  assert.equal(bare('| Cash | =B2-B3 → 100 |'), bare('| Cash | =B2-B3 → -300 |'))
 })
 
 test('xlsx: several sheets read back in order; a sheet in Arabic runs right to left', async () => {

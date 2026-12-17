@@ -13,7 +13,7 @@ import { library } from '../../ui/complete.js'
 import { all } from '../../ui/creations.js'
 import { searchTool } from './search.js'
 import { addFile, readTool, fileText, splitPages, fileNamed } from '../../core/files.js'
-import { isPicture, latestOf, noteRecord } from '../../core/events.js'
+import { callsIn, isPicture, latestOf, noteRecord } from '../../core/events.js'
 import { readZip } from '../../core/zip.js'
 import { extractPages, paginate, results } from './extract.js'
 import { fitPicture } from './pictures.js'
@@ -21,10 +21,14 @@ import { t, useStrings } from '../../core/i18n.js'
 
 const MAX_BYTES = 100 * 1024 * 1024
 
-/** The conversation's files as they are now: a workbook the user changed in its pane, as its copy (D229). @param {AbortSignal} [signal] */
-const filesNow = (signal) => {
-  const records = conversationOf(signal)?.records ?? []
-  return currentFiles(signal).map((link) => ({ ...link, uri: latestOf(records, link.uri) }))
+/**
+ * The conversation's files as they are now: a workbook the user changed in its pane, as its copy (D229); with `made`, also the latest of
+ * each name that write and edit made, which the project's files, as Files last listed them, may not hold yet (D119).
+ * @param {AbortSignal} [signal] @param {boolean} [made]
+ */
+const filesNow = (signal, made = false) => {
+  const conversation = conversationOf(signal), records = conversation?.records ?? [], written = made ? callsIn(records, conversation?.turn?.steps).flatMap((call) => (call._meta?.file ? [{ type: /** @type {const} */ ('resource_link'), ...call._meta.file }] : [])) : []
+  return [...currentFiles(signal), ...written.filter((file, i) => !written.slice(i + 1).some((later) => later.name === file.name))].map((link) => ({ ...link, uri: latestOf(records, link.uri) }))
 }
 
 /** The project's library, as @ lists it, kept up to date for read and search_files (D24). @type {import('../../core/types.js').ResourceLink[]} */
@@ -38,7 +42,7 @@ const kept = () => all.peek().filter(({ link }) => /^(documents|collections)\//.
 const words = (uri) => kept().find(({ link }) => link.uri === uri)?.text
 /** Every file the brain may read: the project's, then the conversation's, which win on a name; then documents and collections. @param {AbortSignal} [signal] */
 const reachable = (signal) => {
-  const here = filesNow(signal)
+  const here = filesNow(signal, true)
   return [...shelf.filter((link) => !here.some((other) => other.uri === link.uri || other.name === link.name)), ...here, ...kept().map(({ link }) => link)]
 }
 

@@ -259,6 +259,13 @@ export function saved(result, p = '') {
 }
 
 /**
+ * What the brain reads of a cell's result, after its formula: a number to six digits, its whole part whole, TRUE or FALSE, an error's
+ * code; '' for none, and for text that holds what ends a cell in Markdown or CSV, which reading past it would cut. @param {Value} result
+ */
+export const shown = (result) => (result instanceof Fail ? (result.code.startsWith('#') ? result.code : '') : typeof result === 'boolean' ? (result ? 'TRUE' : 'FALSE') : typeof result === 'number'
+  ? String(Number(result.toPrecision(Math.min(21, Math.max(6, Math.floor(Math.log10(Math.abs(result))) + 1))))) : /[|,;\t"\r\n]/.test(result ?? '') ? '' : (result ?? '').trim())
+
+/**
  * What the brain is told of a workbook's formulas, so that it fixes them before saying the file works: the cells where an error starts,
  * the loops, formulas kept as text, functions Jean doesn't work out; '' when all is well. @param {Sheet[]} sheets
  * @param {[string, string, string][]} [kept] each formula saved as text: its sheet's name, its cell and what it says

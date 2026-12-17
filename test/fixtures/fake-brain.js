@@ -611,6 +611,8 @@ const EXPLORER = `Pick a region:
 </script>
 \`\`\``
 const PLAN = '# Bakery plan\n\n1. Bake 120 croissants\n2. Deliver them\n\n| Day | Croissants |\n|---|---:|\n| Saturday | 120 |'
+/** A budget whose cash runs short, which only what its formula comes to shows (D119). */
+const CASH = '## Budget\n\n| Line | 2027 |\n|---|---|\n| Sales | 1200 |\n| Costs | 1500 |\n| Cash | =B2-B3 |'
 /** A page with a style, and a script that tries every way out with what it holds: none may reach the leak address. It can fill the screen and save its prices, by a link or from its code (D158). */
 const PAGE = /* html */ `<!doctype html><title>Bakery</title><style>h1 { color: rgb(180, 70, 20) }</style><h1>Bakery</h1><p id="out">Waiting</p><p id="call"></p>
 <a id="away" href="http://127.0.0.1:4182/leak?link">Away</a> <button id="go">Go</button>
@@ -1041,6 +1043,14 @@ createServer(async (req, res) => {
   else if (/web page/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Bakery.html', content: PAGE } }
   else if (/svg logo/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Logo.svg', content: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#f6e7cf"/><circle cx="60" cy="60" r="38" fill="#c8691c"/></svg>' } }
   else if (/add a step/i.test(question) && last.role === 'user' && declared.has('edit')) call = { name: 'edit', args: { file: 'Bakery plan.docx', old: '2. Deliver them', new: '2. Deliver them\n3. Sell the rest' } }
+  // A spreadsheet checked (D119): written, read back with what its formulas come to, a result alone changed (refused), then the formula, quoting what was read.
+  else if (/bakery budget/i.test(question) && last.role === 'user' && declared.has('write')) call = { name: 'write', args: { name: 'Budget.xlsx', content: CASH } }
+  else if (/bakery budget/i.test(question) && toolName === 'write') call = { name: 'read', args: { file: 'Budget.xlsx' } }
+  else if (/bakery budget/i.test(question) && ((toolName === 'read' && !last.content.startsWith('Error')) || (toolName === 'edit' && /changes only what a formula comes to/.test(last.content)))) {
+    const cash = /^\| Cash \|.*$/m.exec(messages.findLast((m) => m.role === 'tool' && /^Budget\.xlsx, pages/.test(m.content))?.content ?? '')?.[0] ?? ''
+    call = { name: 'edit', args: { file: 'Budget.xlsx', old: cash, new: toolName === 'read' ? cash.replace(/→ \S+/, '→ 100') : '| Cash | =B2-B3+400 |' } }
+  }
+  else if (/bakery budget/i.test(question) && (toolName === 'edit' || toolName === 'read')) answer = `Read: ${messages.filter((m) => m.role === 'tool').map((m) => /^\| Cash \|.*$/m.exec(m.content)?.[0] ?? m.content.split('\n')[0]).join(' / ')}`
   else if (toolName === 'write' || toolName === 'edit') answer = /^(?:Saved|Changed) /.test(last.content) ? `Done: **${/^(?:Saved|Changed) (.+?)\. /.exec(last.content)?.[1]}** is under this answer.` : `That didn't work: ${last.content}`
   else if (following && last.role === 'user' && declared.has('skill')) call = { name: 'skill', args: { name: following[1] } }
   else if (toolName === 'skill') answer = 'Followed its steps.'

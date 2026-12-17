@@ -2,7 +2,8 @@
 // Things Jean made (0.2): an answer copied as rich text; in its More options, shared, downloaded as a
 // web page or a Word document, its table as CSV the way this locale's spreadsheets read it, and
 // printed alone. Files the brain writes (D119): a Word document from the first message on,
-// changed in place, holding a picture Jean made in the task by its name (D730), and a spreadsheet written from a script.
+// changed in place, holding a picture Jean made in the task by its name (D730), a spreadsheet written from a script, and one
+// read back with what its formulas come to, then changed from what was read.
 import { readZip, writeZip } from '../app/core/zip.js'
 import { test, expect, start, connectFakeBrain, ask, answered, turnOn, paint, SALES, nameOf } from './helpers.js'
 import { extractPages } from '../app/caps/files/extract.js'
@@ -205,6 +206,19 @@ test('a spreadsheet written by a script, with exact totals', async ({ page }) =>
   await expect(answer.locator('.activity-list li.is-nested')).toContainText(['Create Totals.xlsx'])
 })
 
+test('a spreadsheet made is read back with what each formula comes to, and changed from what was read, never by its result alone (D119)', async ({ page }) => {
+  await start(page)
+  await connectFakeBrain(page)
+  // read comes with Files, which a file shared brings.
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: 'sales.csv', mimeType: 'text/csv', buffer: Buffer.from(SALES) })
+  await expect(page.locator('.attachment[data-status="ready"]')).toHaveCount(1)
+  await ask(page, 'Make the bakery budget a spreadsheet and check it')
+  const answer = page.locator('.msg-jean').last()
+  // read reaches the file just made, with the cash line that runs short; edit refuses a result changed alone, then changes the formula as read.
+  await expect(answer.locator('.prose')).toContainText('Read: Saved Budget.xlsx. It shows under your answer, ready to save. / | Cash | =B2-B3 → -300 | / Error: That changes only what a formula comes to')
+  await expect(answer.locator('.prose')).toContainText('/ Changed Budget.xlsx. The new version, version 2')
+  expect((await saved(page, answer, 'Save Budget.xlsx')).text).toBe('Sheet: Budget\nLine\t2027\nSales\t1200\nCosts\t1500\nCash\t=B2-B3+400 → 100')
+})
 
 test('in the organisation\'s or the project\'s look, a Word document\'s headings and its table\'s head line take its colour and its voice\'s faces, and so does an answer printed (D601)', { tag: '@chromium' }, async ({ page }) => {
   await start(page)

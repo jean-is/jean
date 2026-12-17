@@ -45,14 +45,15 @@ export function paperFor(locale) {
  * @param {string} name @param {string} content Markdown for .docx, CSV or Markdown tables for .xlsx, else the text itself
  * @param {{ paper?: 'a4' | 'letter', date?: Date, look?: Look | null, pictures?: Map<string, Picture>, made?: boolean }} [options] a Word file's: in the look here (D601, D663), the
  *   pictures it holds by the address its Markdown gives them or the code they draw, and whether a trained model made it, as what the user wrote themself isn't (D324)
- * @returns {Promise<{ name: string, mimeType: string, bytes: Uint8Array, checks?: string }>} a workbook's `checks`: what its formulas come to that the brain should fix
+ * @returns {Promise<{ name: string, mimeType: string, bytes: Uint8Array, checks?: string, pages?: string[] }>} a workbook's `checks`: what its formulas come to that the brain
+ *   should fix; its `pages`: its text as the brain reads it, each formula with what it came to
  */
 export async function makeFile(name, content, { paper = 'a4', date, look, pictures, made = true } = {}) {
-  const clean = fileName(name)
-  const ext = /\.([a-z0-9]{1,8})$/i.exec(clean)?.[1].toLowerCase() ?? ''
+  const clean = fileName(name), ext = /\.([a-z0-9]{1,8})$/i.exec(clean)?.[1].toLowerCase() ?? ''
   if (!content.trim()) throw new Error('The file has no content.')
   if (ext === 'docx') return { name: clean, mimeType: DOCX, bytes: await docx(content, paper, date, look ?? {}, pictures, made, clean.slice(0, -5)) }
-  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, ...await xlsx(sheetsIn(content, clean.slice(0, -5)), date, look ?? {}, clean.slice(0, -5)) }
+  // What formulas came to, which the brain may copy from what it read, is no part of them.
+  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, ...await xlsx(bare(content), date, look ?? {}, clean.slice(0, -5)) }
   if (!ext) throw new Error('Name the file with its kind, e.g. "Report.docx", "Budget.xlsx" or "Notes.txt".')
   if (BINARY.has(ext)) throw new Error(`A .${ext} file can't be made: it isn't text. Make a Word document (.docx, which Word saves as PDF too), a spreadsheet (.xlsx), a drawing (.svg) or a text file (.md, .csv, .html…).`)
   // A byte-order mark, so Excel reads a CSV as UTF-8.
@@ -335,6 +336,26 @@ export function sheetsIn(content, title) {
   })
 }
 
+/**
+ * A workbook's text without what its formulas came to, as the brain reads them (`withResults()`): "| =SUM(B2:B9) → 120 |" →
+ * "| =SUM(B2:B9) |": a formula's first arrow outside its quotes and a result, never empty nor quoted (`shown()`), up to its cell's end. @param {string} text
+ */
+export const bare = (text) => text.replace(/((?:^|[|,;\t])[ \t]*"?=(?:[^"\n|]|"[^"\n]*")*?) → [^"|\n]+?(?=[ \t]*(?:[|,;\t"]|$))/gm, '$1')
+
+/**
+ * The brain's text with what each formula came to after it, "=SUM(B2:B9) → 120", each found as a whole cell after the one before,
+ * as written or quoted in CSV; the text as written if reading past them wouldn't give it back.
+ * @param {string} content @param {[string, string][]} results each formula's cell as read, and what it shows
+ */
+function withResults(content, results) {
+  let shown = '', at = 0
+  for (const [formula, result] of results) {
+    const cell = Object.assign(new RegExp(`(?<=(?:^|[|,;\\t])[ \\t]*"?)(?:${[formula, formula.replace(/"/g, '""')].map((form) => form.replace(/[.*+?^${}()[\]\\]/g, '\\$&')).join('|')})(?=[ \\t]*(?:[|,;\\t"]|$))`, 'gm'), { lastIndex: at })
+    if (result && cell.exec(content)) shown += `${content.slice(at, cell.lastIndex)} → ${result}`, at = cell.lastIndex
+  }
+  return bare(shown += content.slice(at)) === content ? shown : content
+}
+
 /** A cell's inline tokens as plain text. @param {any[]} tokens @returns {string} */
 const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token.tokens) : token.type === 'br' ? ' ' : String(token.text ?? ''))).join('').trim()
 
@@ -347,13 +368,11 @@ const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token
  * @param {string} text @param {string} [separator] the separator, when known @returns {string[][]}
  */
 export function csvRows(text, separator) {
-  const source = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')
-  const named = separator ? null : /^"?sep=(.)"?\n/i.exec(source)
+  const source = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'), named = separator ? null : /^"?sep=(.)"?\n/i.exec(source)
   if (!separator) return csvRows(source.slice(named?.[0].length ?? 0), named?.[1] ?? ['\t', ';', ','].map((s) => /** @type {const} */ ([s, alike(csvRows(source.slice(0, 65536), s).slice(0, 100))])).sort((a, b) => b[1] - a[1])[0][0])
   /** @type {string[][]} */
   const rows = [[]]
-  let cell = ''
-  let quoted = false
+  let cell = '', quoted = false
   for (let i = 0; i < source.length; i++) {
     const char = source[i]
     if (quoted) {
@@ -448,15 +467,13 @@ const bars = ({ start, end, first, last, after, group, groups }, heads, height) 
 }).join('') + heads.flatMap((head, c) => (c > first && c <= last && head.endsWith('-01-01') ? [`${column(c)}1:${column(c)}${height}`] : [])).join(' ').replace(/.+/, (years) => `<conditionalFormatting sqref="${years}"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting>`)
 
 /**
- * A workbook, its formulas worked out across its sheets so that it saves their results, which previews show, and what the brain should fix.
- * @param {Sheet[]} sheets @param {Date} [date] @param {Look} [look] @param {string} [title] @returns {Promise<{ bytes: Uint8Array, checks: string }>}
+ * A workbook, its formulas worked out across its sheets so that it saves their results, which previews show, what the brain should fix,
+ * and its text as the brain reads it, with those results. @param {string} content its CSV or Markdown tables @param {Date} [date] @param {Look} [look]
+ * @param {string} [title] its name, without its extension @returns {Promise<{ bytes: Uint8Array, checks: string, pages: string[] }>}
  */
-async function xlsx(sheets, date, look = {}, title = '') {
-  const { calculate, columnOf, report, saved } = await import('../files/calc.js')
-  /** @type {Map<string, number>} */
-  const strings = new Map()
-  /** @param {string} text */
-  const shared = (text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
+async function xlsx(content, date, look = {}, title = '') {
+  const { calculate, columnOf, report, saved, shown } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
+  const shared = (/** @type {string} */ text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
   const plans = sheets.map(({ rows }) => timeline(rows)), kept = /** @type {[string, string, string][]} */ ([])
   /** What a cell holds: a period's mark drawn by hand, which its fill now draws, left out. @param {number} s @param {number} c @param {string} value */
   const held = (s, c, value) => (plans[s] && c >= Number(plans[s]?.first) && c <= Number(plans[s]?.last) && MARK.test(value) ? '' : value)
@@ -495,8 +512,9 @@ async function xlsx(sheets, date, look = {}, title = '') {
       : cell(held(s, c, value), `${column(c)}${r + 1}`, r === 0 && header, s, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
     return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}</worksheet>`
   })
-  const n = sheets.length
-  return { checks: report(book, kept), bytes: await zip({
+  // Each formula's result as the brain reads it, in the order the cells come.
+  const n = sheets.length, results = book.flatMap(({ cells }) => [...cells.values()].flatMap(({ formula, result }) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, shown(result)])])))
+  return { checks: report(book, kept), pages: [withResults(content, results)], bytes: await zip({
     '[Content_Types].xml': contentTypes([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ...sheets.map((_, i) => /** @type {[string, string]} */ ([`xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])),
       ['xl/styles.xml', 'spreadsheetml.styles'], ['xl/sharedStrings.xml', 'spreadsheetml.sharedStrings'], ['docProps/custom.xml', 'custom-properties'], ['docProps/core.xml', 'core']]),
     '_rels/.rels': relationships([['rId1', 'officeDocument', 'xl/workbook.xml'], ['rId2', 'custom-properties', 'docProps/custom.xml'], ['rId3', 'core', 'docProps/core.xml']]),

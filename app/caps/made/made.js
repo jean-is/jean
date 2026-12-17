@@ -52,7 +52,8 @@ function editable(signal) {
 
 /**
  * Makes the file and keeps it in the project's files like a shared one, with what the brain
- * wrote as its text, so it can be changed later; or keeps a workbook changed cell by cell, with
+ * wrote as its text, so it can be changed later, a workbook's with what each formula came to, which read and search_files show
+ * and edit reads past; or keeps a workbook changed cell by cell, with
  * what Files reads as its text (D229). The call records it; the answer shows it. A workbook's `checks` say what its formulas come to
  * that the brain should fix: errors, loops, formulas kept as text.
  * @param {string} name @param {string | { bytes: Uint8Array, mimeType: string, pages: string[], checks?: string }} content
@@ -63,9 +64,9 @@ async function keep(name, content, ctx) {
   const { makeFile, paperFor } = await import('./formats.js'), word = /\.docx$/i.test(name), conversation = conversationOf(ctx.signal)
   // A Word file holds the task's pictures it names, the user's or those made, as a document does.
   const placed = typeof content === 'string' && word ? picturesPlaced(content, taskFiles(conversation?.records ?? [], conversation?.turn?.steps).filter(isPicture)) : content
-  const { name: kept, mimeType, bytes, checks = '' } = typeof placed === 'string' ? await makeFile(name, placed, { paper: paperFor(navigator.language), look: word ? await wordLook() : /\.xlsx$/i.test(name) ? await onPaper() : null,
+  const { name: kept, mimeType, bytes, checks = '', pages = [/** @type {string} */ (content)] } = typeof placed === 'string' ? await makeFile(name, placed, { paper: paperFor(navigator.language), look: word ? await wordLook() : /\.xlsx$/i.test(name) ? await onPaper() : null,
     ...(word && { pictures: await picturesIn(placed) }) }) : { name, ...placed }
-  const link = await addFile(app.fs, { projectDir: app.projectDir, name: kept, mimeType, bytes, pages: typeof content === 'string' ? [content] : content.pages, by: 'jean' })
+  const link = await addFile(app.fs, { projectDir: app.projectDir, name: kept, mimeType, bytes, pages, by: 'jean' })
   // Each version is a file of its own, by its content, and the earlier ones stay where they are (D164).
   const version = nextVersion(madeFiles(ctx.signal), kept, link.uri)
   // A document written again could be kept and changed beside the conversation (D485).
@@ -123,19 +124,19 @@ const editTool = {
   title: (args) => `Edit ${args?.file ?? ''}`,
   locations: (args) => [{ path: String(args?.file ?? '') }],
   run: async (args, ctx) => {
-    const files = editable(ctx.signal)
-    const wanted = String(args?.file ?? '').trim().toLowerCase()
+    const files = editable(ctx.signal), wanted = String(args?.file ?? '').trim().toLowerCase()
     const made = files.findLast((file) => file.name.toLowerCase() === wanted)
     if (!made) throw new Error(`No file named "${args?.file}" was made in this conversation, nor a workbook shared. Those you can change: ${[...new Set(files.map((file) => file.name))].join(', ') || 'none'}. Use write to make it.`)
-    const { replaceOnce, XLSX } = await import('./formats.js')
+    const { replaceOnce, bare, XLSX } = await import('./formats.js')
     // As it is now: a workbook holds the copy the user last changed it into in its pane (D229).
-    const found = { ...made, mimeType: made.mimeType || XLSX, uri: latestOf(conversationOf(ctx.signal)?.records ?? [], made.uri) }
-    const text = await fileText(app.fs, app.projectDir, found.uri)
+    const found = { ...made, mimeType: made.mimeType || XLSX, uri: latestOf(conversationOf(ctx.signal)?.records ?? [], made.uri) }, text = await fileText(app.fs, app.projectDir, found.uri)
     if (text === null) throw new Error(`${found.name} is no longer on this device.${made.shared ? '' : ' Use write to make it again.'}`)
-    const [old, replacement] = [String(args?.old ?? ''), String(args?.new ?? '')]
+    const workbook = /\.xlsx$/i.test(found.name), pages = splitPages(text)
+    // A workbook reads with what its formulas came to, which the passage may quote or not: no part of what changes.
+    const [old, replacement] = [String(args?.old ?? ''), String(args?.new ?? '')], plain = (/** @type {string} */ part) => (workbook ? bare(part) : part)
+    if (old !== replacement && plain(old) === plain(replacement)) throw new Error('That changes only what a formula comes to, which follows from the cells it uses: change those, or the formula.')
     // A workbook shared, or changed in its pane, has what Files reads as its text: it changes cell by cell, the rest kept as it is (D229).
-    const changed = /\.xlsx$/i.test(found.name) && splitPages(text)[0]?.startsWith('Sheet: ') ? await changeCells(found, old, replacement, replaceOnce)
-      : replaceOnce(splitPages(text).join('\n'), old, replacement, found.name)
+    const changed = workbook && pages[0]?.startsWith('Sheet: ') ? await changeCells(found, old, replacement, replaceOnce) : replaceOnce(plain(pages.join('\n')), plain(old), replacement, found.name)
     const { kept, version, checks } = await keep(found.name, changed, ctx)
     return `Changed ${kept}. The new version${version > 1 ? `, version ${version},` : ''} shows under your answer, and ${made.shared ? 'the one the user shared stays as it was' : 'the earlier one stays under its own'}.${checks}`
   },
@@ -183,10 +184,8 @@ class FileMade extends Element {
   #url = ''
 
   render() {
-    const name = this.getAttribute('name') ?? ''
-    const type = this.getAttribute('type') ?? ''
-    const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? ''
-    const uri = this.getAttribute('uri') ?? ''
+    const name = this.getAttribute('name') ?? '', type = this.getAttribute('type') ?? ''
+    const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? '', uri = this.getAttribute('uri') ?? ''
     // A design is a drawing too, named as Creations names it (D572); a game is as Creations has it (D648).
     const kind = /^designs\//.test(uri) ? 'design' : /^games\//.test(uri) ? 'game' : KINDS[ext]
     const game = kind === 'game' ? creations.value.find((one) => one.path === uri) : undefined, title = game?.name ?? (kind === 'game' ? name.replace(/\.game\.html$/i, '') : name)
@@ -226,8 +225,7 @@ class FileMade extends Element {
   }
 
   async #preview() {
-    const uri = this.getAttribute('uri')
-    const type = this.getAttribute('type') ?? ''
+    const uri = this.getAttribute('uri'), type = this.getAttribute('type') ?? ''
     const bytes = type.startsWith('image/') ? await this.#bytes() : null
     if (uri !== this.getAttribute('uri') || !this.isConnected) return
     URL.revokeObjectURL(this.#url)

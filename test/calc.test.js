@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Fail, calculate, report, saved } from '../app/caps/files/calc.js'
+import { Fail, calculate, report, saved, shown as readAs } from '../app/caps/files/calc.js'
 
 /** @typedef {import('../app/caps/files/calc.js').Sheet} Sheet */
 
@@ -139,6 +139,12 @@ test('calc: what a cell saves of its result, typed as Excel types it', () => {
   assert.deepEqual(saved(new Fail('#DIV/0!')), [' t="e"', '<v>#DIV/0!</v>'])
   assert.deepEqual(saved(new Fail('')), ['', ''])
   assert.deepEqual(saved(new Fail('loop')), ['', ''])
+})
+
+test('calc: what the brain reads of a result: six digits, the whole part whole; nothing for none, nor for text that would end its cell', () => {
+  assert.deepEqual([1234567.891, -0.123456789, 0.1 + 0.2, 0, 1e-7 / 3, 2e21].map(readAs), ['1234568', '-0.123457', '0.3', '0', '3.33333e-8', '2e+21'])
+  assert.deepEqual([true, false, new Fail('#N/A'), new Fail(''), new Fail('loop'), undefined].map(readAs), ['TRUE', 'FALSE', '#N/A', '', '', ''])
+  assert.deepEqual([' short ', 'a → b', '', 'Smith, Ann', 'a;b', 'a|b', 'say "hi"', 'two\nlines'].map(readAs), ['short', 'a → b', '', '', '', '', '', ''])
 })
 
 test('calc: what the brain is told: where an error starts, the loops, formulas kept as text and functions Jean doesn’t work out', () => {
