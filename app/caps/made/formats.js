@@ -53,7 +53,7 @@ export async function makeFile(name, content, { paper = 'a4', date, look, pictur
   if (!content.trim()) throw new Error('The file has no content.')
   if (ext === 'docx') return { name: clean, mimeType: DOCX, bytes: await docx(content, paper, date, look ?? {}, pictures, made, clean.slice(0, -5)) }
   // What formulas came to, which the brain may copy from what it read, is no part of them.
-  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, ...await xlsx(bare(content), date, look ?? {}, clean.slice(0, -5)) }
+  if (ext === 'xlsx') return { name: clean, mimeType: XLSX, ...await xlsx(bare(content), date, look ?? {}, clean.slice(0, -5), paper) }
   if (!ext) throw new Error('Name the file with its kind, e.g. "Report.docx", "Budget.xlsx" or "Notes.txt".')
   if (BINARY.has(ext)) throw new Error(`A .${ext} file can't be made: it isn't text. Make a Word document (.docx, which Word saves as PDF too), a spreadsheet (.xlsx), a drawing (.svg) or a text file (.md, .csv, .html…).`)
   // A byte-order mark, so Excel reads a CSV as UTF-8.
@@ -305,13 +305,22 @@ function stylesOf(own) {
 // ─── Excel ───────────────────────────────────────────────────────────────────
 
 const SHEET = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+const CHART = 'http://schemas.openxmlformats.org/drawingml/2006/chart'
+const DRAWN = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 
-/** @typedef {{ name: string, rows: string[][] }} Sheet */
+/**
+ * What a brain writes under a table, as JSON, that a table can't say (D785): charts of its rows or columns, cells coloured green, amber
+ * or red by a test, lists to choose from, its tab's colour, and its print fitted to a page's width. Cells are named by a row's label,
+ * a column's head or a range (B2:F2); a chart's series on another sheet after its name and "!".
+ * @typedef {{ charts?: { type?: string, title?: string, series?: string | string[] }[], rules?: Record<string, Record<string, string>>, choices?: Record<string, string[]>, tab?: string, fit?: boolean }} Hints
+ */
+/** @typedef {{ name: string, rows: string[][], hints?: Hints }} Sheet */
 
 /**
  * The sheets a spreadsheet's content describes: its Markdown tables, each named by the heading
- * above it, or else CSV (or tab-separated) text as one sheet, named after the file. A table's line under its head takes as many
- * cells as the head, which a brain miscounts in a wide table, and Markdown would then read as no table at all.
+ * above it and with the JSON block under it, or else CSV (or tab-separated) text as one sheet, named after the file. A table's line under its head takes as many
+ * cells as the head, which a brain miscounts in a wide table, and Markdown would then read as no table at all. A formula is kept as written,
+ * its stars no emphasis.
  * @param {string} content @param {string} title the file's name without its extension
  * @returns {Sheet[]}
  */
@@ -321,20 +330,24 @@ export function sheetsIn(content, title) {
   let heading = ''
   for (const token of lexed(content.replace(/^(\|.*\|)[ \t]*\r?\n\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/gm, (_, head) => `${head}\n|${'---|'.repeat(head.split('|').length - 2)}`))) {
     if (token.type === 'heading') heading = token.text
-    else if (token.type === 'table') sheets.push({ name: heading, rows: [token.header, ...token.rows].map((row) => row.map((/** @type {any} */ cell) => plain(cell.tokens))) })
+    else if (token.type === 'table') sheets.push({ name: heading, rows: [token.header, ...token.rows].map((row) => row.map((/** @type {any} */ cell) => (/^\s*=/.test(cell.text) ? cell.text.trim() : plain(cell.tokens)))) })
+    else if (token.type === 'code' && sheets.length && /^\s*\{/.test(token.text)) /** @type {Sheet} */ (sheets.at(-1)).hints = hintsIn(token.text, heading)
   }
   if (!sheets.length) sheets.push({ name: title, rows: csvRows(content) })
   // Excel's rules: 31 characters at most, none of []:*?/\, each name its own.
   /** @type {Set<string>} */
   const taken = new Set()
-  return sheets.map(({ name, rows }, i) => {
+  return sheets.map(({ name, rows, hints }, i) => {
     const base = name.replace(/[[\]:*?/\\]+/g, ' ').replace(/\s+/g, ' ').replace(/^'+|'+$/g, '').trim().slice(0, 31).trim() || `${title.slice(0, 26).trim() || 'Sheet'} ${i + 1}`
     let clean = base
     for (let n = 2; taken.has(clean.toLowerCase()); n++) clean = `${base.slice(0, 27).trim()} ${n}`
     taken.add(clean.toLowerCase())
-    return { name: clean, rows }
+    return { name: clean, rows, ...(hints && { hints }) }
   })
 }
+
+/** A table's hints, or why they can't be read. @param {string} text @param {string} name the table's heading @returns {Hints} */
+const hintsIn = (text, name) => { try { return JSON.parse(text) } catch (error) { throw new Error(`The block under the table "${name}" isn't JSON: ${/** @type {Error} */ (error).message}`) } }
 
 /**
  * A workbook's text without what its formulas came to, as the brain reads them (`withResults()`): "| =SUM(B2:B9) → 120 |" →
@@ -424,14 +437,31 @@ function numeric(value) {
   return null
 }
 
-// A total over a range, which looks like what it adds up (a percentage, a date): as the range's first cell.
-const TOTAL = /^=(?:SUM|AVERAGE|MIN|MAX)\(\s*\$?([A-Z]{1,3})\$?(\d+)\s*:/i
+// A total over a range: what it works out, then its first column and row and its last.
+const TOTAL = /^=(SUM|AVERAGE|MIN|MAX|COUNT)\(\s*\$?([A-Z]{1,3})\$?(\d+)\s*:\s*\$?([A-Z]{1,3})\$?(\d+)\s*\)$/i
 
 /** "A", "B", … "Z", "AA"… @param {number} index zero-based @returns {string} */
 const column = (index) => (index >= 26 ? column(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26))
 
 /** How wide a text shows: CJK characters take two columns. @param {string} text */
 const width = (text) => [...text].reduce((sum, char) => sum + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/.test(char) ? 2 : 1), 0)
+
+/** The months' names in some languages, short and long, which head periods as years and quarters do. */
+const MONTHS = new Set(['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'ar'].flatMap((lang) => Array.from({ length: 24 }, (_, i) => new Intl.DateTimeFormat(lang, { month: i < 12 ? 'short' : 'long' }).format(new Date(2001, i % 12, 15)).toLowerCase().replace(/\.$/, ''))))
+/** Whether a head names a period: a year (2027, FY2027, 2027E), a quarter, a month or a year counted (Q1, T3, M12, Y1, 3月, Jan '27, March). @param {string} [head] */
+const isPeriod = (head = '') => /(^|\D)(19|20)\d\d(\D|$)|^\p{L}{1,5}\.?[\s'-]{0,2}\d{1,2}$|^\d{1,2}\s?\p{L}{1,3}$/u.test(head.trim()) || MONTHS.has(head.trim().toLowerCase().replace(/\.$/, ''))
+/** How many decimals a number needs: those written, up to two; a figure computed, fewer the larger it is, enough below 1 to show it. @param {number} value */
+const places = (value, abs = Math.abs(value), written = (String(Number(value.toPrecision(12))).split('.')[1] ?? '').length) => (written <= 2 ? written : abs >= 100 ? 0 : abs >= 10 ? 1 : abs >= 1 ? 2 : Math.min(6, 1 - Math.floor(Math.log10(abs))))
+/** A number format: a share in %, a multiple with its x, a year bare, else with thousands apart. @param {string} kind % x y or n @param {number} decimals */
+const formatOf = (kind, decimals, zeros = decimals ? `.${'0'.repeat(decimals)}` : '') => (kind === '%' ? `0${zeros}%` : kind === 'x' ? `0${zeros}"x"` : kind === 'y' ? '0' : `#,##0${zeros}`)
+/** How many characters a number shows as in its format: a date's ten. @param {number} value @param {string | number | undefined} format */
+const shown = (value, format = '', decimals = /\.(0+)/.exec(String(format))?.[1].length ?? 0) => (typeof format === 'number' ? 10 : new Intl.NumberFormat('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: format.includes(',') }).format(format.includes('%') ? value * 100 : value).length + (/[%x]/.test(format) ? 1 : 0))
+/** The columns and rows cells span, from the first to the last. @param {[number, number][]} cells @returns {[number, number][]} */
+const bounds = (cells) => [0, 1].map((i) => [Math.min(...cells.map((cell) => cell[i])), Math.max(...cells.map((cell) => cell[i]))])
+/** Cells as Excel lists them: a range when they fill one. @param {[number, number][]} cells */
+const sqref = (cells, [[left, right], [top, bottom]] = bounds(cells)) => ((right - left + 1) * (bottom - top + 1) === cells.length ? `${column(left)}${top}${right > left || bottom > top ? `:${column(right)}${bottom}` : ''}` : cells.map(([c, r]) => `${column(c)}${r}`).join(' '))
+/** A range with its corners fixed, as a chart names it. @param {number} left @param {number} top @param {number} right @param {number} bottom */
+const fixed = (left, top, right, bottom) => `$${column(left)}$${top}:$${column(right)}$${bottom}`
 
 // What a Gantt chart's period cells held to draw a bar by hand, which its fill now draws.
 const MARK = /^[█▓▒░■□▪●◆◇✓✔xX\s]+$/
@@ -466,13 +496,27 @@ const bars = ({ start, end, first, last, after, group, groups }, heads, height) 
   return `<conditionalFormatting sqref="${column(from)}2:${column(to)}${height}">${rule(0, `AND(${s}=${e},${s}<${until},${s}>=${at})`, 0)}${kinds}${rule(1, `AND(${runs})`, 8)}</conditionalFormatting>`
 }).join('') + heads.flatMap((head, c) => (c > first && c <= last && head.endsWith('-01-01') ? [`${column(c)}1:${column(c)}${height}`] : [])).join(' ').replace(/.+/, (years) => `<conditionalFormatting sqref="${years}"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting>`)
 
+/** The blue of typed numbers and the green of formulas reading another sheet, as models colour them; other formulas take the ink. */
+const [INPUT, LINK] = ['#0000FF', '#008000']
+/** Colours apart for colour blindness, after the look's own: a Gantt chart's bars' and a chart's series'. */
+const APART = ['#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#8C8C8C']
+/** Excel's own number formats, by their code; its rules' tests, by their sign. */
+const BUILT_IN = /** @type {Record<string, number>} */ ({ 0: 1, '#,##0': 3, '#,##0.00': 4, '0%': 9, '0.00%': 10 })
+const OPERATORS = /** @type {Record<string, string>} */ ({ '>=': 'greaterThanOrEqual', '<=': 'lessThanOrEqual', '<>': 'notEqual', '>': 'greaterThan', '<': 'lessThan', '=': 'equal' })
+/** A chart's axis of categories, labels under its lowest value, and its axis of values over light lines, each number shown as its cells show it. */
+const AXES = '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="2"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="D9D9D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:crossAx val="1"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>'
+
 /**
- * A workbook, its formulas worked out across its sheets so that it saves their results, which previews show, what the brain should fix,
- * and its text as the brain reads it, with those results. @param {string} content its CSV or Markdown tables @param {Date} [date] @param {Look} [look]
- * @param {string} [title] its name, without its extension @returns {Promise<{ bytes: Uint8Array, checks: string, pages: string[] }>}
+ * A workbook that looks finished from its tables alone (D785): the numbers of each row of a sheet headed by periods, else of each column,
+ * in one format, as their words (a head, a row's label and units: %, x) and their values ask; columns as wide as what they show; the labels
+ * beside periods in view; a total's row in bold over a line; in a workbook with formulas, typed numbers in blue and formulas reading another
+ * sheet in green. A table's hints add charts, colours by threshold, lists to choose from, its tab's colour and its print's fit.
+ * Its formulas are worked out across its sheets (../files/calc.js), so that it saves their results, which previews show; it comes with what the
+ * brain should fix and its text as the brain reads it, each formula with what it came to. @param {string} content its CSV or Markdown tables
+ * @param {Date} [date] @param {Look} [look] @param {string} [title] @param {'a4' | 'letter'} [paper] @returns {Promise<{ bytes: Uint8Array, checks: string, pages: string[] }>}
  */
-async function xlsx(content, date, look = {}, title = '') {
-  const { calculate, columnOf, report, saved, shown } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
+async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
+  const { calculate, columnOf: columnIndex, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
   const shared = (/** @type {string} */ text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
   const plans = sheets.map(({ rows }) => timeline(rows)), kept = /** @type {[string, string, string][]} */ ([])
   /** What a cell holds: a period's mark drawn by hand, which its fill now draws, left out. @param {number} s @param {number} c @param {string} value */
@@ -484,67 +528,158 @@ async function xlsx(content, date, look = {}, title = '') {
     return /** @type {[string, import('../files/calc.js').Cell][]} */ (value ? [[ref, number ? { value: number[0] } : !head && computes(value) ? { formula: value.slice(1) } : { value }]] : [])
   }))) }))
   calculate(book)
+  const styles = sheetStyles(look), [, face] = faces(look), hues = [look.colour ?? '#4472C4', ...APART], charts = /** @type {string[]} */ ([]), modelled = sheets.some(({ rows }) => rows.slice(1).some((row) => row.some(computes)))
+  // Each sheet's numbers and formulas by "column,row" (from 0 and from 1), with their style; what each comes to, NaN where it is no number;
+  // and its totals' rows, from 1: a label that says so, or a sum of the rows above.
+  const known = sheets.map(({ rows }) => new Map(/** @type {[string, [number, number]][]} */ (rows.flatMap((row, r) => (r || rows.length === 1 ? row.flatMap((value, c) => (numeric(value) || computes(value) ? [[`${c},${r + 1}`, numeric(value) ?? [NaN, 0]]] : [])) : [])))))
+  const results = known.map((numbers, s) => new Map([...numbers].map(([key, [value]], _, __, [c, r] = key.split(',').map(Number), result = book[s].cells.get(`${column(c)}${r}`)?.result) => [key, Number.isNaN(value) ? (typeof result === 'number' ? Number(result.toPrecision(15)) : NaN) : value])))
+  const totals = sheets.map(({ rows }, s) => new Set(rows.flatMap((row, r) => (rows.length > 1 && r > 0 && (/^total/i.test(row.find((value, c) => value && !known[s].has(`${c},${r + 1}`)) ?? '')
+    || row.some((value) => ((match) => match?.[1].toUpperCase() === 'SUM' && match[2].toUpperCase() === match[4].toUpperCase() && Math.max(Number(match[3]), Number(match[5])) <= r)(TOTAL.exec(value)))) ? [r + 1] : []))))
   /**
-   * One cell: a number, a formula with its result, or text (the header's in bold, style 1, as a phase's or a group's row alone in its first cell, style 7).
-   * @param {string} value @param {string} ref @param {boolean} header @param {number} s its sheet @param {boolean} [group]
+   * The cells a hint names: a range (B2:F2), a row by its label (those after it) or a column by its head (those under it) but its total,
+   * on another sheet after its name and "!"; those holding numbers, or anything (`any`). @param {unknown} ref @param {number} s the sheet it is under @param {boolean} [any]
+   * @returns {{ sheet: number, cells: [number, number][], row: boolean }} row: whether they run along a row
    */
-  const cell = (value, ref, header, s, group) => {
-    if (!value) return ''
-    const number = header ? null : numeric(value)
-    if (number) return `<c r="${ref}"${number[1] ? ` s="${number[1]}"` : ''}><v>${number[0]}</v></c>`
-    if (!header && computes(value)) {
-      const [type, result] = saved(book[s].cells.get(ref)?.result), total = TOTAL.exec(value), style = total ? numeric(sheets[s].rows[Number(total[2]) - 1]?.[columnOf(total[1])] ?? '')?.[1] : 0
-      return `<c r="${ref}"${style ? ` s="${style}"` : ''}${type}><f>${xml(value.slice(1).replace(NEWER, '_xlfn.$1('))}</f>${result}</c>`
-    }
-    return `<c r="${ref}" t="s"${header ? ' s="1"' : group ? ' s="7"' : ''}><v>${shared(value)}</v></c>`
+  const cellsOf = (ref, s, any = false) => {
+    const text = String(ref), bang = text.lastIndexOf('!'), at = text.slice(bang + 1).trim(), named = at.toLowerCase(), sheet = bang < 0 ? s : sheets.findIndex(({ name }) => name.toLowerCase() === text.slice(0, bang).trim().replace(/^'|'$/g, '').toLowerCase())
+    if (sheet < 0) throw new Error(`"${text}" names no sheet of the workbook, which has ${sheets.map(({ name }) => name).join(', ')}.`)
+    const { rows } = sheets[sheet], box = /^\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?$/i.exec(at), r = box ? -1 : rows.findIndex((row, k) => k > 0 && row.some((value) => value.toLowerCase() === named)), cells = /** @type {[number, number][]} */ ([])
+    const label = rows[r]?.findIndex((value) => value.toLowerCase() === named) ?? -1, c = box || r > 0 ? -1 : (rows[0] ?? []).findIndex((value) => value.toLowerCase() === named)
+    const [[left, right], [top, bottom]] = box ? bounds([[columnIndex(box[1]), Number(box[2])], [columnIndex(box[3] ?? box[1]), Number(box[4] ?? box[2])]]) : r > 0 ? [[label + 1, rows[r].length - 1], [r + 1, r + 1]] : [[c, c], [2, c < 0 ? 0 : rows.length]]
+    // A row's or a column's own cells, its total left out.
+    for (let k = top; k <= bottom; k++) for (let j = left; j <= right; j++) if ((any ? rows[k - 1]?.[j] : known[sheet].has(`${j},${k}`)) && (box || (r > 0 ? !/^total/i.test(rows[0][j] ?? '') : !totals[sheet].has(k)))) cells.push([j, k])
+    if (!cells.length && any && r > 0) cells.push([label + 1, r + 1])
+    if (!cells.length) throw new Error(`"${text}" names no cells${any ? '' : ' with numbers'} on the sheet ${sheets[sheet].name}: name a row by its label, a column by its head, or a range such as B2:F2.`)
+    return { sheet, cells, row: top === bottom }
   }
-  const worksheets = sheets.map(({ rows }, s) => {
-    const header = rows.length > 1
-    const plan = plans[s], period = (/** @type {number} */ c) => Boolean(plan && c >= plan.first && c <= plan.last)
-    const widths = rows.reduce((most, row) => row.map((value, i) => (period(i) ? 5 : Math.min(Math.max(most[i] ?? 0, width(value), 8), 60))), /** @type {number[]} */ ([]))
-    const cols = widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')
-    // The header stays in view as the rows scroll, and a Gantt chart's tasks as its periods do, when they leave it room;
+  /**
+   * A chart's part (D785): bars side by side or stacked, lines or a doughnut, of rows or columns of numbers, each named by its label and over
+   * the heads or the labels beside it, in the look's colour then six more apart for colour blindness, what it shows saved with it for those
+   * that draw it without computing; titled as asked, else by its one series, a legend naming several. @param {NonNullable<Hints['charts']>[number]} chart @param {number} s
+   * @returns {string} what it shows, for those who can't see it
+   */
+  const chartOf = ({ type = 'bar', title, series }, s) => {
+    if (!['bar', 'stacked', 'line', 'doughnut'].includes(type)) throw new Error(`A chart is a bar, stacked, line or doughnut chart, not ${type}.`)
+    const hue = (/** @type {number} */ i) => `<a:solidFill><a:srgbClr val="${hues[i % hues.length].slice(1).toUpperCase()}"/></a:solidFill>`, names = /** @type {string[]} */ ([])
+    /** @param {string} tag @param {(string | number | undefined)[]} values @param {string} [head] */
+    const cache = (tag, values, head = '') => `<c:${tag}>${head}<c:ptCount val="${values.length}"/>${values.map((value, k) => (value === undefined || Number.isNaN(value) ? '' : `<c:pt idx="${k}"><c:v>${xml(String(value))}</c:v></c:pt>`)).join('')}</c:${tag}>`
+    const each = [series ?? []].flat().map((ref, i) => {
+      const { sheet, cells, row } = cellsOf(ref, s), { rows, name } = sheets[sheet], [[left, right], [top, bottom]] = bounds(cells), on = `'${name.replace(/'/g, "''")}'!`, points = Array.from({ length: row ? right - left + 1 : bottom - top + 1 }, (_, k) => (row ? [left + k, top] : [left, top + k]))
+      names.push((row ? rows[top - 1].find((value, k) => value && !known[sheet].has(`${k},${top}`)) : rows[0][left]) || String(ref))
+      return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xml(names[i])}</c:v></c:tx>${type === 'line' ? `<c:spPr><a:ln w="28575" cap="rnd">${hue(i)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>` : type === 'doughnut' ? `<c:spPr><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr>${points.map((_, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${hue(k)}</c:spPr></c:dPt>`).join('')}` : `<c:spPr>${hue(i)}</c:spPr><c:invertIfNegative val="0"/>`}`
+        + `<c:cat><c:strRef><c:f>${xml(on + (row ? fixed(left, 1, right, 1) : fixed(0, top, 0, bottom)))}</c:f>${cache('strCache', points.map(([c, r]) => (row ? rows[0][c] : rows[r - 1][0])))}</c:strRef></c:cat><c:val><c:numRef><c:f>${xml(on + fixed(left, top, right, bottom))}</c:f>${cache('numCache', points.map(([c, r]) => results[sheet].get(`${c},${r}`)), '<c:formatCode>General</c:formatCode>')}</c:numRef></c:val>${type === 'line' ? '<c:smooth val="0"/>' : ''}</c:ser>`
+    }).join(''), heading = title || (names.length > 1 ? '' : names[0])
+    const plot = type === 'doughnut' ? `<c:doughnutChart><c:varyColors val="1"/>${each}<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:showLeaderLines val="1"/></c:dLbls><c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
+      : type === 'line' ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${each}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${AXES}` : `<c:barChart><c:barDir val="col"/><c:grouping val="${type === 'bar' ? 'clustered' : 'stacked'}"/><c:varyColors val="0"/>${each}<c:gapWidth val="60"/>${type === 'bar' ? '' : '<c:overlap val="100"/>'}<c:axId val="1"/><c:axId val="2"/></c:barChart>${AXES}`
+    charts.push(`${HEAD}<c:chartSpace xmlns:c="${CHART}" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}"><c:roundedCorners val="0"/><c:chart>${heading ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr sz="1200" b="1"/><a:t>${xml(heading)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ''}<c:autoTitleDeleted val="${heading ? 0 : 1}"/><c:plotArea><c:layout/>${plot}</c:plotArea>${names.length > 1 || type === 'doughnut' ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`
+      + `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900">${look.ink ? `<a:solidFill><a:srgbClr val="${look.ink.slice(1).toUpperCase()}"/></a:solidFill>` : ''}<a:latin typeface="${xml(face)}"/></a:defRPr></a:pPr></a:p></c:txPr></c:chartSpace>`)
+    return title || names.join(', ')
+  }
+  const worksheets = sheets.map(({ rows, hints = {} }, s) => {
+    const header = rows.length > 1, numbers = known[s], values = results[s], heads = header ? rows[0] : [], plan = plans[s], gantt = (/** @type {number} */ c) => Boolean(plan && c >= plan.first && c <= plan.last)
+    // Periods in the head, three in a row at least: from the first, each row is a series, its numbers alike, and the labels stay in view.
+    // A number's kind: a date, a count, a percentage typed, a share or a multiple by its words (its head, its row's label and units), else an amount.
+    const first = plan ? -1 : heads.findIndex((_, c) => c > 0 && [0, 1, 2].every((k) => isPeriod(heads[c + k]))), groupOf = /** @type {Map<string, string>} */ (new Map()), groups = /** @type {Map<string, number[]>} */ (new Map())
+    numbers.forEach(([, style], key) => {
+      const [c, r] = key.split(',').map(Number), row = rows[r - 1], words = `${heads[c] ?? ''} ${row.filter((value, k) => !numbers.has(`${k},${r}`) && (k === 0 || value.length < 5)).join(' ')}`
+      const kind = style === 4 ? 'd' : /^=COUNT/i.test(row[c]) ? 'c' : style ? 'p' : words.includes('%') ? '%' : /(^|[\s(])[x×](?=$|[\s)])/i.test(words) ? 'x' : 'n', [, , left, top] = TOTAL.exec(row[c]) ?? []
+      // A total looks like what it adds up.
+      const group = (kind === 'n' && left && groupOf.get(`${columnIndex(left)},${top}`)) || `${first > 0 && c >= first ? `r${r}` : `c${c}`}${kind}`
+      groupOf.set(key, group)
+      groups.set(group, [...(groups.get(group) ?? []), /** @type {number} */ (values.get(key))])
+    })
+    // Decimals as the numbers need them, alike unless their sizes are far apart (a list of settings); a share by its words that holds more
+    // than 150 is an amount; formulas Jean can't work out as the sheet's amounts, a count without any.
+    const fallback = Math.max(0, ...[...groups].flatMap(([group, list]) => (group.endsWith('n') ? list.filter(Number.isFinite).map((value) => places(value)) : [])))
+    const formats = new Map([...groups].map(([group, list]) => {
+      const sure = list.filter(Number.isFinite), sizes = sure.map(Math.abs).filter(Boolean), kind = group.endsWith('%') && sure.some((value) => Math.abs(value) > 1.5) ? 'n' : group.slice(-1).replace('p', '%'), share = kind === '%' ? 100 : 1
+      const year = kind === 'n' && sure.length === list.length && sure.every((value) => Number.isInteger(value) && value >= 1900 && value <= 2100)
+      return [group, { kind: year ? 'y' : kind, share, alike: Math.max(...sizes) <= 1000 * Math.min(...sizes), decimals: sure.length ? Math.max(...sure.map((value) => places(value * share))) : { x: 2, '%': 1, c: 0 }[kind] ?? fallback }]
+    }))
+    const formatAt = (/** @type {string} */ key, value = /** @type {number} */ (values.get(key)), format = formats.get(/** @type {string} */ (groupOf.get(key)))) => (format?.kind === 'd' ? 14 : formatOf(format?.kind ?? 'n', format?.alike || !Number.isFinite(value) ? format?.decimals ?? 0 : places(value * (format?.share ?? 1))))
+    // As wide as what a cell shows, not its formula; one Jean can't work out as the widest number shown, and a bit.
+    const widest = Math.max(8, ...[...values].map(([key, value]) => (Number.isFinite(value) ? shown(value, formatAt(key)) + 2 : 0)))
+    const chars = (/** @type {string} */ key, text = '', value = values.get(key)) => (!numbers.has(key) ? width(text) : value !== undefined && Number.isFinite(value) ? shown(value, formatAt(key)) : widest)
+    const widths = rows.reduce((most, row, r) => Array.from({ length: Math.max(most.length, row.length) }, (_, c) => (gantt(c) ? 5 : Math.min(Math.max(most[c] ?? 0, chars(`${c},${r + 1}`, row[c]), 8), 60))), /** @type {number[]} */ ([]))
+    // The header stays in view as the rows scroll, and a Gantt chart's tasks or periods' labels as the columns do, when they leave it room;
     // a sheet in Arabic or Hebrew runs right to left.
-    const across = plan && widths.slice(0, plan.first).reduce((a, b) => a + b + 2, 0) <= 120 ? plan.first : 0
+    const left = plan ? plan.first : Math.max(first, 0), across = left && widths.slice(0, left).reduce((a, b) => a + b + 2, 0) <= 120 ? left : 0
     const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(across)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
-    const direction = rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''
-    const data = rows.map((row, r) => `<row r="${r + 1}">${row.map((value, c) => (r === 0 && period(c) ? `<c r="${column(c)}1" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>`
-      : cell(held(s, c, value), `${column(c)}${r + 1}`, r === 0 && header, s, r > 0 && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1))).join('')}</row>`).join('')
-    return `${HEAD}<worksheet xmlns="${SHEET}"><sheetViews><sheetView workbookViewId="0"${direction}>${frozen}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}</worksheet>`
+    const choices = Object.entries(hints.choices ?? {}).map(([ref, options]) => /** @type {const} */ ([cellsOf(ref, s, true).cells, [options].flat().map((option) => String(option).replace(/[,"]/g, ' ').trim()).join(',')]))
+    if (choices.some(([, list]) => list.length > 253)) throw new Error('A list to choose from holds 255 characters at most: shorten its choices.')
+    const inputs = new Set(choices.flatMap(([cells]) => cells.map(([c, r]) => `${c},${r}`))), tests = Object.entries(hints.rules ?? {}).flatMap(([ref, each]) => Object.entries(each ?? {}).map(([tint, test]) => /** @type {const} */ ([ref, tint, test])))
+    const rules = tests.map(([ref, tint, test], i) => {
+      const [, operator, limit] = /^\s*(>=|<=|<>|>|<|=)\s*(-?\d+(?:\.\d+)?%?)\s*$/.exec(String(test)) ?? [], dxf = ['green', 'amber', 'red'].indexOf(tint)
+      if (!operator || dxf < 0) throw new Error(`A rule colours cells green, amber or red by a test such as ">=1.3", not ${tint} by ${test}.`)
+      return `<conditionalFormatting sqref="${sqref(cellsOf(ref, s).cells)}"><cfRule type="cellIs" dxfId="${dxf + 9}" priority="${i + 20}" operator="${OPERATORS[operator]}"><formula>${numeric(limit)?.[0]}</formula></cfRule></conditionalFormatting>`
+    }).join('')
+    const data = rows.map((row, r) => {
+      const sum = totals[s].has(r + 1), group = r > 0 && !sum && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1
+      return `<row r="${r + 1}">${Array.from({ length: sum ? Math.max(row.length, heads.length) : row.length }, (_, c) => {
+      const key = `${c},${r + 1}`, ref = `${column(c)}${r + 1}`, at = numbers.get(key), value = gantt(c) && MARK.test(row[c] ?? '') ? '' : row[c] ?? ''
+      if (r === 0 && header) return gantt(c) ? `<c r="${ref}" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>` : value && `<c r="${ref}" t="s" s="1"><v>${shared(value)}</v></c>`
+      const formula = Boolean(at && Number.isNaN(at[0])), styled = styles.style({ format: at ? formatAt(key) : 0, b: group, total: sum, of: inputs.has(key) || (modelled && at && !formula) ? INPUT : modelled && formula && value.includes('!') ? LINK : undefined }), styledAs = styled ? ` s="${styled}"` : ''
+      // A formula with its result, typed as Excel types it, its newer functions under their prefix.
+      const [type, result] = formula ? saved(book[s].cells.get(ref)?.result) : ['', '']
+      return !value ? (sum ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(value.slice(1).replace(NEWER, '_xlfn.$1('))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
+    }).join('')}</row>`
+    }).join('')
+    // Charts two by two under the table, past the labels kept in view, 5 inches by 3, the second where the columns have run past the first.
+    const titles = [hints.charts ?? []].flat().map((chart) => chartOf(chart, s)), after = charts.length - titles.length, tab = /^#[0-9a-f]{6}$/i.test(String(hints.tab)) ? `<tabColor ${argb(String(hints.tab))}/>` : '', fit = Boolean(hints.fit)
+    const px = Array.from({ length: 64 }, (_, c) => (widths[c] === undefined ? 64 : widths[c] * 7 + 19)), beside = px.findIndex((_, c) => c > across && px.slice(across, c).reduce((a, b) => a + b, 0) >= 500)
+    const drawing = titles.length ? `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}">${titles.map((label, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${i % 2 ? beside : across}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${rows.length + 1 + Math.floor(i / 2) * 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="4572000" cy="2743200"/>`
+      + `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}" descr="${xml(label)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${CHART}"><c:chart xmlns:c="${CHART}" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`).join('')}</xdr:wsDr>` : ''
+    // Its parts in the order Excel reads them; a year in a head is no number written as text.
+    return { drawing, charts: titles.map((_, i) => after + i + 1), sheet: `${HEAD}<worksheet xmlns="${SHEET}" xmlns:r="${OFFICE}">${tab || fit ? `<sheetPr>${tab}${fit ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>` : ''}<sheetViews><sheetView workbookViewId="0"${rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''}>${frozen}</sheetView></sheetViews>`
+      + `${widths.length ? `<cols>${widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}${rules}${choices.length ? `<dataValidations count="${choices.length}">${choices.map(([cells, list]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${sqref([...cells])}"><formula1>${xml(`"${list}"`)}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}`
+      + `${fit ? `<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="${paper === 'letter' ? 1 : 9}" orientation="${widths.reduce((a, b) => a + b + 2, 0) > 100 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` : ''}${header ? `<ignoredErrors><ignoredError sqref="A1:${column(heads.length - 1)}1" numberStoredAsText="1"/></ignoredErrors>` : ''}${drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>` }
   })
   // Each formula's result as the brain reads it, in the order the cells come.
-  const n = sheets.length, results = book.flatMap(({ cells }) => [...cells.values()].flatMap(({ formula, result }) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, shown(result)])])))
-  return { checks: report(book, kept), pages: [withResults(content, results)], bytes: await zip({
+  const read = book.flatMap(({ cells }) => [...cells.values()].flatMap(({ formula, result }) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, said(result)])])))
+  const n = sheets.length, drawn = worksheets.flatMap(({ charts: own }, i) => (own.length ? [/** @type {const} */ ([i + 1, own])] : []))
+  return { checks: report(book, kept), pages: [withResults(content, read)], bytes: await zip({
     '[Content_Types].xml': contentTypes([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ...sheets.map((_, i) => /** @type {[string, string]} */ ([`xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])),
-      ['xl/styles.xml', 'spreadsheetml.styles'], ['xl/sharedStrings.xml', 'spreadsheetml.sharedStrings'], ['docProps/custom.xml', 'custom-properties'], ['docProps/core.xml', 'core']]),
+      ['xl/styles.xml', 'spreadsheetml.styles'], ['xl/sharedStrings.xml', 'spreadsheetml.sharedStrings'], ['docProps/custom.xml', 'custom-properties'], ['docProps/core.xml', 'core'],
+      ...drawn.map(([i]) => /** @type {[string, string]} */ ([`xl/drawings/drawing${i}.xml`, 'drawing'])), ...charts.map((_, i) => /** @type {[string, string]} */ ([`xl/charts/chart${i + 1}.xml`, 'drawingml.chart']))]),
     '_rels/.rels': relationships([['rId1', 'officeDocument', 'xl/workbook.xml'], ['rId2', 'custom-properties', 'docProps/custom.xml'], ['rId3', 'core', 'docProps/core.xml']]),
     'docProps/custom.xml': CUSTOM, 'docProps/core.xml': core(title),
     'xl/_rels/workbook.xml.rels': relationships([...sheets.map((_, i) => /** @type {[string, string, string]} */ ([`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`])),
       [`rId${n + 1}`, 'styles', 'styles.xml'], [`rId${n + 2}`, 'sharedStrings', 'sharedStrings.xml']]),
     // Excel works the formulas out again as the file opens.
     'xl/workbook.xml': `${HEAD}<workbook xmlns="${SHEET}" xmlns:r="${OFFICE}"><sheets>${sheets.map(({ name }, i) => `<sheet name="${xml(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`,
-    ...Object.fromEntries(worksheets.map((sheet, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet])),
-    'xl/styles.xml': sheetStyles(look),
+    ...Object.fromEntries(worksheets.map(({ sheet }, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet])),
+    // A sheet's charts: its drawing, which places them, and their parts.
+    ...Object.fromEntries(drawn.flatMap(([i, own]) => [[`xl/worksheets/_rels/sheet${i}.xml.rels`, relationships([['rId1', 'drawing', `../drawings/drawing${i}.xml`]])], [`xl/drawings/drawing${i}.xml`, worksheets[i - 1].drawing],
+      [`xl/drawings/_rels/drawing${i}.xml.rels`, relationships(own.map((chart, k) => /** @type {[string, string, string]} */ ([`rId${k + 1}`, 'chart', `../charts/chart${chart}.xml`])))]])),
+    ...Object.fromEntries(charts.map((chart, i) => [`xl/charts/chart${i + 1}.xml`, chart])),
+    'xl/styles.xml': styles.part(),
     'xl/sharedStrings.xml': `${HEAD}<sst xmlns="${SHEET}" count="${strings.size}" uniqueCount="${strings.size}">${[...strings.keys()].map((text) => `<si><t xml:space="preserve">${xml(text)}</t></si>`).join('')}</sst>`,
   }, date) }
 }
 
-/** @param {number} format a built-in number format: 9 is 0%, 10 is 0.00%, 14 the short date of the user's settings @param {number} [font] @param {number} [fill] @param {number} [border] */
+/** @param {number} format a number format: 9 is 0%, 10 is 0.00%, 14 the short date of the user's settings, 164 on those written out @param {number} [font] @param {number} [fill] @param {number} [border] */
 const xf = (format, font = 0, fill = 0, border = 0) => `<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0"${format ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''}/>`
 /** @param {string} colour #rrggbb */
 const argb = (colour) => `rgb="FF${colour.slice(1).toUpperCase()}"`
 /**
- * The styles: words in the look's ink and face; a head row in its colour and headings' face, on its pale fill, over a line in its colour (D664),
- * a Gantt chart's periods there as months (17) or days (16); a group's row in bold; a milestone in its ink, a bar in the look's colour,
- * or its group's among six more apart for colour blindness, each over a white line, and a year's line in grey. @param {Look} look
+ * The styles, each made the first time cells ask for it: words in the look's ink and face; a head row in its colour and headings' face on
+ * its pale fill over a line in its colour (D664), else on grey over grey; a total in bold under a thin line on the same fill; a number in its
+ * format, a Gantt chart's periods as months (17) or days (16). Then rules' fills: a Gantt chart's milestone in its ink, a bar in the look's
+ * colour or its group's among six more apart for colour blindness, each over a white line, a year's line in grey; and green, amber and red.
+ * @param {Look} look
  */
 function sheetStyles(look) {
-  const { colour, ink, soft } = look, [head, body] = faces(look), line = colour ? `<border><left/><right/><top/><bottom style="medium"><color ${argb(colour)}/></bottom><diagonal/></border>` : '', tint = colour ?? ink
-  const edge = (/** @type {string} */ side, /** @type {string} */ style, /** @type {string} */ colour) => `<${side} style="${style}"><color ${argb(colour)}/></${side}>`
-  const words = `<sz val="11"/>${ink ? `<color ${argb(ink)}/>` : ''}<name val="${xml(body)}"/>`, solid = (/** @type {string} */ fill) => `<dxf><fill><patternFill patternType="solid"><fgColor ${argb(fill)}/><bgColor ${argb(fill)}/></patternFill></fill><border>${edge('top', 'medium', '#FFFFFF')}${edge('bottom', 'medium', '#FFFFFF')}</border></dxf>`
-  return `${HEAD}<styleSheet xmlns="${SHEET}"><fonts count="3"><font>${words}</font><font><b/><sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(head)}"/></font><font><b/>${words}</font></fonts>`
-    + `<fills count="${soft ? 3 : 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${soft ? `<fill><patternFill patternType="solid"><fgColor ${argb(soft)}/><bgColor indexed="64"/></patternFill></fill>` : ''}</fills><borders count="${line ? 2 : 1}"><border><left/><right/><top/><bottom/><diagonal/></border>${line}</borders>`
-    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0)}${xf(0, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(9)}${xf(10)}${xf(14)}`
-    + `${xf(17, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(16, 1, soft ? 2 : 0, line ? 1 : 0)}${xf(0, 2)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
-    + `<dxfs count="9">${[ink ?? '#1F2937', colour ?? '#4472C4', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#8C8C8C'].map(solid).join('')}<dxf><border>${edge('left', 'thin', '#8C8C8C')}</border></dxf></dxfs></styleSheet>`
+  const { colour, ink, soft } = look, [head, body] = faces(look), line = colour ?? '#808080', fill = `<fill><patternFill patternType="solid"><fgColor ${argb(soft ?? '#F2F2F2')}/><bgColor indexed="64"/></patternFill></fill>`
+  const [fonts, fills, borders, formats, xfs] = [[], ['none', 'gray125'].map((pattern) => `<fill><patternFill patternType="${pattern}"/></fill>`), ['<border><left/><right/><top/><bottom/><diagonal/></border>'], [], []].map((list) => /** @type {string[]} */ (list))
+  const pick = (/** @type {string[]} */ list, /** @type {string} */ item) => (list.indexOf(item) + 1 || list.push(item)) - 1, edge = (/** @type {string} */ side, /** @type {string} */ style, /** @type {string} */ colour) => `<${side} style="${style}"><color ${argb(colour)}/></${side}>`
+  /** A style's place among them. @param {{ format?: number | string, b?: boolean, of?: string, head?: boolean, total?: boolean }} [style] of: the words' colour */
+  const style = ({ format = 0, b = false, of = ink, head: top = false, total = false } = {}, tint = top ? colour ?? ink : of) => pick(xfs, xf(typeof format === 'number' ? format : BUILT_IN[format] ?? 164 + pick(formats, format),
+    pick(fonts, `<font>${b || top || total ? '<b/>' : ''}<sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(top ? head : body)}"/></font>`), top || total ? pick(fills, fill) : 0, top || total ? pick(borders, `<border><left/><right/>${total ? edge('top', 'thin', line) : '<top/>'}${top ? edge('bottom', 'medium', line) : '<bottom/>'}<diagonal/></border>`) : 0))
+  // Those cells name by their place: plain, a head, two percentages, a date, a Gantt chart's months and days, a group's row.
+  for (const each of [{}, { head: true }, { format: 9 }, { format: 10 }, { format: 14 }, { format: 17, head: true }, { format: 16, head: true }, { b: true }]) style(each)
+  /** @param {string} colour @param {string} [border] @param {string} [font] */
+  const solid = (colour, border = `<border>${edge('top', 'medium', '#FFFFFF')}${edge('bottom', 'medium', '#FFFFFF')}</border>`, font = '') => `<dxf>${font}<fill><patternFill patternType="solid"><fgColor ${argb(colour)}/><bgColor ${argb(colour)}/></patternFill></fill>${border}</dxf>`
+  return { style, part: () => `${HEAD}<styleSheet xmlns="${SHEET}">${formats.length ? `<numFmts count="${formats.length}">${formats.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xml(code)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="12">${[ink ?? '#1F2937', colour ?? '#4472C4', ...APART].map((each) => solid(each)).join('')}`
+    + `<dxf><border>${edge('left', 'thin', '#8C8C8C')}</border></dxf>${[['#006100', '#C6EFCE'], ['#9C5700', '#FFEB9C'], ['#9C0006', '#FFC7CE']].map(([of, each]) => solid(each, '', `<font><color ${argb(of)}/></font>`)).join('')}</dxfs></styleSheet>` }
 }

@@ -829,7 +829,7 @@ test('exportTable: a CSV Excel reads as UTF-8, and a workbook with numbers as nu
   const parts = Object.fromEntries(await Promise.all(readZip(book.bytes).map(async (entry) => [entry.name, dec.decode(await entry.read())])))
   assert.match(parts['xl/workbook.xml'], /<sheet name="Job applications"/)
   const sheet = parts['xl/worksheets/sheet1.xml']
-  assert.match(sheet, /<c r="E2"><v>52000<\/v><\/c>/)
+  assert.match(sheet, /<c r="E2" s="\d+"><v>52000<\/v><\/c>/)
   assert.match(sheet, /<c r="D2" s="4"><v>\d+<\/v><\/c>/)
   assert.match(parts['xl/sharedStrings.xml'], /Paris, Startup/)
   const ar = createTable({ name: 'طلبات العمل', columns: [{ name: 'الشركة', type: 'text' }, { name: 'الحالة', type: 'status', options: ['تم التقديم', 'مقابلة'] }] }, { id: TABLE_ID, author: 'jean', at: T(0) })

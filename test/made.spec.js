@@ -220,6 +220,40 @@ test('a spreadsheet made is read back with what each formula comes to, and chang
   expect((await saved(page, answer, 'Save Budget.xlsx')).text).toBe('Sheet: Budget\nLine\t2027\nSales\t1200\nCosts\t1500\nCash\t=B2-B3+400 → 100')
 })
 
+/**
+ * A business plan as a brain writes it (D785): a scenario to choose, years with their units, a DSCR coloured by threshold, and charts;
+ * in Arabic and Japanese, with their buttons' words. Its name, its sheet, Save and Open, its Markdown.
+ * @type {Record<string, [string, string, [string, string], string]>}
+ */
+const PLANS = {
+  en: ['Business plan', 'P&L', ['Save {name}', 'Open {name}'], `# Assumptions\n\n| Parameter | Value |\n|---|---|\n| Scenario | Base |\n| Growth per year | 8% |\n\n\`\`\`json\n{ "choices": { "Scenario": ["Base", "Optimistic"] } }\n\`\`\`\n\n`
+    + '# P&L\n\n| k€ | Unit | 2027 | 2028 | 2029 |\n|---|---|---|---|---|\n| Revenue | k€ | 1405 | =C2*(1+Assumptions!$B$3) | =D2*(1+Assumptions!$B$3) |\n| Costs | k€ | 1100 | 1150 | 1190 |\n'
+    + '| EBITDA | k€ | =C2-C3 | =D2-D3 | =E2-E3 |\n| DSCR | x | 1.42 | 1.25 | 1.1 |\n\n```json\n{ "rules": { "DSCR": { "green": ">=1.3", "red": "<1.2" } }, "charts": [{ "type": "bar", "series": ["Revenue", "EBITDA"] }, { "type": "line", "series": "DSCR" }], "tab": "#2E5AAC" }\n```\n'],
+  ar: ['خطة العمل', 'الأرباح', ['حفظ {name}', 'افتح {name}'], '# الأرباح\n\n| ألف € | 2027 | 2028 | 2029 |\n|---|---|---|---|\n| الإيرادات | 1405 | 1517 | 1639 |\n| التكاليف | 1100 | 1150 | 1190 |\n| الهامش % | 0.22 | 0.24 | 0.27 |\n\n```json\n{ "charts": [{ "type": "bar", "series": ["الإيرادات", "التكاليف"] }] }\n```\n'],
+  ja: ['事業計画', '損益', ['{name} を保存', '{name} を開く'], '# 損益\n\n| 千円 | 1月 | 2月 | 3月 |\n|---|---|---|---|\n| 売上 | 1405 | 1517 | 1639 |\n| 費用 | 1100 | 1150 | 1190 |\n| 合計 | =SUM(B2:B3) | =SUM(C2:C3) | =SUM(D2:D3) |\n\n```json\n{ "charts": [{ "type": "stacked", "series": ["売上", "費用"] }] }\n```\n'],
+}
+
+for (const [lang, [name, sheet, [save, open], content]] of Object.entries(PLANS)) {
+  test(`a business plan written as a workbook opens in its pane with its charts (D785)${lang === 'en' ? '' : `, in ${lang}`}`, { tag: '@chromium' }, async ({ page }) => {
+    await start(page, lang)
+    await connectFakeBrain(page)
+    await ask(page, `Call write with ${JSON.stringify({ name: `${name}.xlsx`, content })}`)
+    await answered(page)
+    const answer = page.locator('.msg-jean').last()
+    // Each table's hints are in the file: its charts, as parts of their own.
+    const plan = await saved(page, answer, save.replace('{name}', `${name}.xlsx`))
+    const parts = readZip(new Uint8Array(plan.bytes)).map((entry) => entry.name)
+    expect(parts.filter((part) => part.startsWith('xl/charts/'))).toHaveLength(lang === 'en' ? 2 : 1)
+    expect(plan.text).toContain(`Sheet: ${sheet}`)
+    // Drawn whole in its pane, the sheet named and nothing failed.
+    await answer.getByRole('button', { name: open.replace('{name}', `${name}.xlsx`) }).click()
+    const drawn = page.frameLocator('app-preview iframe').locator('main')
+    await expect(drawn).toContainText(sheet, { timeout: 15_000 })
+    await expect(drawn.locator('p')).toHaveCount(0)
+  })
+}
+
+
 test('in the organisation\'s or the project\'s look, a Word document\'s headings and its table\'s head line take its colour and its voice\'s faces, and so does an answer printed (D601)', { tag: '@chromium' }, async ({ page }) => {
   await start(page)
   await connectFakeBrain(page)

@@ -14,6 +14,20 @@ async function parts(bytes) {
   return Object.fromEntries(await Promise.all(readZip(bytes).map(async (entry) => [entry.name, dec.decode(await entry.read())])))
 }
 
+/**
+ * How a workbook's cell looks: its number format, bold or not, its words' colour and face, its fill and its lines.
+ * @param {Record<string, string>} files @param {string} ref @param {number} [sheet]
+ */
+function looks(files, ref, sheet = 1) {
+  const styles = files['xl/styles.xml'], all = (/** @type {string} */ tag) => styles.match(new RegExp(`<${tag}[ >].*?</${tag}>`, 'g')) ?? []
+  const s = Number(new RegExp(`<c r="${ref}"(?: t="s")? s="(\\d+)"`).exec(files[`xl/worksheets/sheet${sheet}.xml`])?.[1] ?? 0)
+  const xf = styles.split('<cellXfs')[1].match(/<xf [^>]*\/>/g)?.[s] ?? '', id = (/** @type {string} */ name) => Number(new RegExp(`${name}="(\\d+)"`).exec(xf)?.[1])
+  const codes = { 0: 'General', 1: '0', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 14: 'date', ...Object.fromEntries([...styles.matchAll(/<numFmt numFmtId="(\d+)" formatCode="([^"]*)"\/>/g)].map(([, n, code]) => [n, code.replace(/&quot;/g, '"')])) }
+  const [font, fill, border] = [all('font')[id('fontId')], all('fill')[id('fillId')], all('border')[id('borderId')]]
+  return { format: /** @type {Record<number, string>} */ (codes)[id('numFmtId')], bold: font.includes('<b/>'), colour: /<color rgb="FF(\w+)"/.exec(font)?.[1], face: /<name val="([^"]*)"/.exec(font)?.[1].replace(/&amp;/g, '&'),
+    fill: /<fgColor rgb="FF(\w+)"/.exec(fill)?.[1], line: [...border.matchAll(/<(top|bottom) style="(\w+)"><color rgb="FF(\w+)"/g)].map((match) => match.slice(1).join(' ')).join(', ') || undefined }
+}
+
 // ─── Names and kinds ─────────────────────────────────────────────────────────
 
 test('fileName: no folders, no characters Windows refuses, at most 120 characters with the extension kept', () => {
@@ -170,12 +184,12 @@ test('xlsx: numbers, percentages, dates and formulas that only compute; everythi
   assert.equal(file.mimeType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   const files = await parts(file.bytes)
   const sheet = files['xl/worksheets/sheet1.xml']
-  assert.match(sheet, /<c r="B2"><v>1200<\/v><\/c>/)
-  assert.match(sheet, /<c r="C2" s="3"><v>0.125<\/v><\/c>/)
-  assert.match(sheet, /<c r="C3" s="2"><v>0.05<\/v><\/c>/)
-  assert.match(sheet, /<c r="D2" s="4"><v>46298<\/v><\/c>/)
+  assert.match(sheet, /<c r="B2" s="\d+"><v>1200<\/v><\/c><c r="C2" s="\d+"><v>0.125<\/v><\/c><c r="D2" s="\d+"><v>46298<\/v><\/c>/)
+  assert.match(sheet, /<c r="C3" s="\d+"><v>0.05<\/v><\/c>/)
+  // Each in its format: an amount with thousands apart, percentages alike to the decimal one of them needs, a date as the user's settings show it.
+  assert.deepEqual(['B2', 'C2', 'C3', 'D2'].map((ref) => looks(files, ref).format), ['#,##0', '0.0%', '0.0%', 'date'])
   // A total is saved with its result (B3 is text, which Excel leaves out too).
-  assert.match(sheet, /<c r="E2"><f>SUM\(B2:B3\)<\/f><v>1200<\/v><\/c>/)
+  assert.match(sheet, /<c r="E2" s="\d+"><f>SUM\(B2:B3\)<\/f><v>1200<\/v><\/c>/)
   // Leading zeros, impossible dates and formulas that reach out stay as they were written.
   for (const ref of ['B3', 'D3', 'E3']) assert.match(sheet, new RegExp(`<c r="${ref}" t="s"><v>\\d+</v></c>`))
   assert.match(files['xl/sharedStrings.xml'], /<t xml:space="preserve">=WEBSERVICE\(&quot;https:\/\/example.com\/\?&quot;&amp;A2\)<\/t>/)
@@ -191,10 +205,13 @@ test('xlsx: numbers, percentages, dates and formulas that only compute; everythi
 test('xlsx: every formula is saved with its result, those that use others too; a total of percentages shows as one, a count as a number (D119)', async () => {
   const csv = 'Item,Amount\nA,0.1\nB,0.2\nC,=B2*2\nSum,=SUM(B2:B3)\nAverage,=AVERAGE(b2:b3)\nMost,=MAX($B$2:$B$3)\nCount,=COUNT(B2:B3)\nAll,=SUM(B2:B4)'
   const sheet = (await parts((await makeFile('t.xlsx', csv, { date: DATE })).bytes))['xl/worksheets/sheet1.xml']
-  const saved = Object.fromEntries([...sheet.matchAll(/<c r="(B\d+)"><f>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)].map((m) => [m[1], m[2] ?? null]))
+  const saved = Object.fromEntries([...sheet.matchAll(/<c r="(B\d+)" s="\d+"><f>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)].map((m) => [m[1], m[2] ?? null]))
   assert.deepEqual(saved, { B4: '0.2', B5: '0.3', B6: '0.15', B7: '0.2', B8: '2', B9: '0.5' })
-  const shares = (await parts((await makeFile('s.xlsx', 'Item,Share\nA,40%\nB,60%\nAll,=SUM(B2:B3)\nHow many,=COUNT(B2:B3)', { date: DATE })).bytes))['xl/worksheets/sheet1.xml']
-  assert.match(shares, /<c r="B4" s="2"><f>SUM\(B2:B3\)<\/f><v>1<\/v><\/c><\/row><row r="5"><c r="A5" t="s"><v>\d+<\/v><\/c><c r="B5"><f>COUNT\(B2:B3\)<\/f><v>2<\/v>/)
+  // A total looks like what it adds up, a count like a whole number; a sum of the rows above is a total, in bold over a line.
+  const shares = await parts((await makeFile('s.xlsx', 'Item,Share\nA,40%\nB,60%\nAll,=SUM(B2:B3)\nHow many,=COUNT(B2:B3)', { date: DATE })).bytes)
+  assert.match(shares['xl/worksheets/sheet1.xml'], /<c r="B4" s="\d+"><f>SUM\(B2:B3\)<\/f><v>1<\/v><\/c><\/row><row r="5"><c r="A5" t="s"><v>\d+<\/v><\/c><c r="B5" s="\d+"><f>COUNT\(B2:B3\)<\/f><v>2<\/v>/)
+  assert.deepEqual(looks(shares, 'B4'), { format: '0%', bold: true, colour: undefined, face: 'Calibri', fill: 'F2F2F2', line: 'top thin 808080' })
+  assert.deepEqual([looks(shares, 'B2').format, looks(shares, 'B5').format, looks(shares, 'B5').bold], ['0%', '#,##0', false])
 })
 
 test('xlsx: formulas across sheets typed as Excel types their results, a newer function under its prefix; what the brain should fix is told (D119)', async () => {
@@ -202,11 +219,11 @@ test('xlsx: formulas across sheets typed as Excel types their results, a newer f
     + '| Good | =Summary!B2>5% |\n| Says | =IFS(B2>10%,"high",TRUE,"low") |\n| Per year | =B2/0 |\n| Twice | =B5*2 |\n| Link | =WEBSERVICE("https://example.com") |\n| Today | =TODAY() |'
   const file = await makeFile('Plan.xlsx', content, { date: DATE })
   const sheet = (await parts(file.bytes))['xl/worksheets/sheet2.xml']
-  assert.match(sheet, /<c r="B2"><f>IRR\(Flows!B2:B4\)<\/f><v>0\.130662\d+<\/v><\/c>/)
-  assert.match(sheet, /<c r="B3" t="b"><f>Summary!B2&gt;5%<\/f><v>1<\/v><\/c>/)
-  assert.match(sheet, /<c r="B4" t="str"><f>_xlfn\.IFS\(B2&gt;10%,&quot;high&quot;,TRUE,&quot;low&quot;\)<\/f><v>high<\/v><\/c>/)
-  assert.match(sheet, /<c r="B5" t="e"><f>B2\/0<\/f><v>#DIV\/0!<\/v><\/c>.*<c r="B6" t="e"><f>B5\*2<\/f><v>#DIV\/0!<\/v><\/c>/)
-  assert.match(sheet, /<c r="B7" t="s"><v>\d+<\/v><\/c>.*<c r="B8"><f>TODAY\(\)<\/f><\/c>/)
+  assert.match(sheet, /<c r="B2" s="\d+"><f>IRR\(Flows!B2:B4\)<\/f><v>0\.130662\d+<\/v><\/c>/)
+  assert.match(sheet, /<c r="B3" s="\d+" t="b"><f>Summary!B2&gt;5%<\/f><v>1<\/v><\/c>/)
+  assert.match(sheet, /<c r="B4" s="\d+" t="str"><f>_xlfn\.IFS\(B2&gt;10%,&quot;high&quot;,TRUE,&quot;low&quot;\)<\/f><v>high<\/v><\/c>/)
+  assert.match(sheet, /<c r="B5" s="\d+" t="e"><f>B2\/0<\/f><v>#DIV\/0!<\/v><\/c>.*<c r="B6" s="\d+" t="e"><f>B5\*2<\/f><v>#DIV\/0!<\/v><\/c>/)
+  assert.match(sheet, /<c r="B7" t="s"><v>\d+<\/v><\/c>.*<c r="B8" s="\d+"><f>TODAY\(\)<\/f><\/c>/)
   assert.match(String(file.checks), /^These cells show an error in Excel: Summary!B5 shows #DIV\/0! \(=B2\/0\)\. 1 more cell shows an error that comes from another\. /)
   assert.match(String(file.checks), /saved as text, not formulas[^.]*: Summary!B7: =WEBSERVICE\("https:\/\/example\.com"\)\. Fix them before saying the file works\. Excel works out what uses TODAY, which Jean can't check\.$/)
   assert.equal((await makeFile('Fine.xlsx', 'Item,Cost\nRent,1200\nAll,=SUM(B2:B2)')).checks, '')
@@ -300,7 +317,7 @@ test('xlsx: a Gantt chart\'s bars take their group\'s colour, a phase\'s or a lo
     + '<cfRule type="expression" dxfId="1" priority="2"><formula>AND($A2=&quot;Le &quot;&quot;Foncier&quot;&quot;&quot;,$C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule>'
     + '<cfRule type="expression" dxfId="2" priority="3"><formula>AND($A2=&quot;Permis&quot;,$C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule>'
     + '<cfRule type="expression" dxfId="1" priority="9"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'), sheet)
-  assert.ok(sheet.includes('<conditionalFormatting sqref="G1:G5"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting></worksheet>'))
+  assert.ok(sheet.includes('<conditionalFormatting sqref="G1:G5"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting><ignoredErrors>'))
 })
 
 // ─── Changing a file ─────────────────────────────────────────────────────────
@@ -404,19 +421,181 @@ test('docx: what the user wrote themself doesn\'t say a trained model made it; b
   assert.ok('docProps/custom.xml' in await parts((await makeFile('a.docx', '# Jean\'s', { date: DATE })).bytes))
 })
 
-test('xlsx: in the look, a head row in its colour and headings\' face on its pale fill over a line, words in its ink and face; without one, as ever (D664)', async () => {
-  const styles = async (/** @type {any} */ look) => (await parts((await makeFile('a.xlsx', 'Item,Cost\nRent,1200\n', { date: DATE, look })).bytes))['xl/styles.xml']
-  const own = await styles({ colour: '#0f5d58', ink: '#222222', soft: '#eef5f4', fonts: { heading: ['Bar & Co'], body: ['Inter', 'sans-serif'] } })
-  assert.match(own, /<fonts count="3"><font><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF0F5D58"\/><name val="Bar &amp; Co"\/><\/font><font><b\/><sz val="11"\/><color rgb="FF222222"\/><name val="Inter"\/><\/font><\/fonts>/)
-  // A Gantt chart's milestones in its ink, its bars in its colour, then six more apart for colour blindness, each over a white line; a year's line in grey.
-  assert.match(own, /<dxfs count="9"><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF222222"\/><bgColor rgb="FF222222"\/><\/patternFill><\/fill><border><top style="medium"><color rgb="FFFFFFFF"\/><\/top><bottom style="medium"><color rgb="FFFFFFFF"\/><\/bottom><\/border><\/dxf><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF0F5D58"\/>/)
-  assert.match(own, /<fills count="3">.*<fgColor rgb="FFEEF5F4"\/>/)
-  assert.match(own, /<borders count="2">.*<bottom style="medium"><color rgb="FF0F5D58"\/><\/bottom>/)
-  assert.match(own, /<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"\/>/)
-  const elegant = await styles({ voice: 'elegant' })
-  assert.match(elegant, /<font><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Georgia"\/><\/font>/)
-  const plain = await styles(undefined)
-  assert.match(plain, /<fonts count="3"><font><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Calibri"\/><\/font><font><b\/><sz val="11"\/><name val="Calibri"\/><\/font><\/fonts><fills count="2">/)
-  assert.match(plain, /<borders count="1">/)
-  assert.match(plain, /<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"\/>/)
+test('xlsx: in the look, a head row in its colour and headings\' face on its pale fill over a line, a total on it under a thin one, words in its ink and face; without one, on grey (D664, D785)', async () => {
+  const workbook = async (/** @type {any} */ look) => parts((await makeFile('a.xlsx', 'Item,Cost\nRent,1200\nTotal,=SUM(B2:B2)\n', { date: DATE, look })).bytes)
+  const own = await workbook({ colour: '#0f5d58', ink: '#222222', soft: '#eef5f4', fonts: { heading: ['Bar & Co'], body: ['Inter', 'sans-serif'] } })
+  assert.deepEqual(looks(own, 'A1'), { format: 'General', bold: true, colour: '0F5D58', face: 'Bar & Co', fill: 'EEF5F4', line: 'bottom medium 0F5D58' })
+  assert.deepEqual(looks(own, 'A2'), { format: 'General', bold: false, colour: '222222', face: 'Inter', fill: undefined, line: undefined })
+  assert.deepEqual(looks(own, 'B3'), { format: '#,##0', bold: true, colour: '222222', face: 'Inter', fill: 'EEF5F4', line: 'top thin 0F5D58' })
+  // A Gantt chart's milestones in its ink, its bars in its colour, then six more apart for colour blindness, each over a white line; a year's line
+  // in grey; then a rule's green, amber and red.
+  const dxfs = own['xl/styles.xml'].split('<dxfs')[1]
+  assert.match(dxfs, /^ count="12"><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF222222"\/><bgColor rgb="FF222222"\/><\/patternFill><\/fill><border><top style="medium"><color rgb="FFFFFFFF"\/><\/top><bottom style="medium"><color rgb="FFFFFFFF"\/><\/bottom><\/border><\/dxf><dxf><fill><patternFill patternType="solid"><fgColor rgb="FF0F5D58"\/>/)
+  assert.deepEqual([...dxfs.matchAll(/<dxf>(?:<font><color rgb="FF(\w+)"\/><\/font>)?<fill><patternFill patternType="solid"><fgColor rgb="FF(\w+)"/g)].slice(-3).map((match) => match.slice(1)), [['006100', 'C6EFCE'], ['9C5700', 'FFEB9C'], ['9C0006', 'FFC7CE']])
+  assert.equal(looks(await workbook({ voice: 'elegant' }), 'A1').face, 'Georgia')
+  assert.equal(looks(await workbook({ voice: 'elegant' }), 'A2').face, 'Calibri')
+  const plain = await workbook(undefined)
+  assert.deepEqual(looks(plain, 'A1'), { format: 'General', bold: true, colour: undefined, face: 'Calibri', fill: 'F2F2F2', line: 'bottom medium 808080' })
+  assert.deepEqual(looks(plain, 'A3'), { format: 'General', bold: true, colour: undefined, face: 'Calibri', fill: 'F2F2F2', line: 'top thin 808080' })
+})
+
+/** A business plan as a brain writes it (D785): settings, a P&L by year with its units and hints, and a sheet of costs that adds up. */
+const PLAN = `# Assumptions
+
+| Parameter | Value | Unit |
+|---|---|---|
+| Scenario | Base | |
+| Growth per year | 8% | |
+| Food cost | 0.31 | % |
+| Loan | 450000 | € |
+
+\`\`\`json
+{ "choices": { "Scenario": ["Base", "Optimistic, really", "Pessimistic"] }, "tab": "#1F6F5C" }
+\`\`\`
+
+# P&L
+
+| k€ | Unit | 2027 | 2028 | 2029 |
+|---|---|---|---|---|
+| Revenue | k€ | 1405.25 | =C2*(1+Assumptions!$B$3) | =D2*(1+Assumptions!$B$3) |
+| Food cost | k€ | =C2*Assumptions!$B$4 | =D2*Assumptions!$B$4 | =E2*Assumptions!$B$4 |
+| EBITDA | k€ | =C2-C3 | =D2-D3 | =E2-E3 |
+| EBITDA margin | % | =C4/C2 | =D4/D2 | =E4/E2 |
+| DSCR | x | 4.891 | 5.6 | 6.47 |
+| Covers | | 120 | 125 | 130 |
+| Opened | | 2027 | 2027 | 2027 |
+
+\`\`\`json
+{
+  "rules": { "DSCR": { "green": ">=1.3", "amber": ">=1.2", "red": "<1.2" } },
+  "charts": [
+    { "type": "bar", "series": ["Revenue", "EBITDA"] },
+    { "type": "line", "series": "EBITDA margin" },
+    { "type": "stacked", "title": "Costs", "series": ["C3:E3"] },
+    { "type": "doughnut", "title": "Costs in 2027", "series": "Year 1 costs!Amount" }
+  ],
+  "tab": "#2E5AAC",
+  "fit": true
+}
+\`\`\`
+
+# Year 1 costs
+
+| Item | Amount |
+|---|---|
+| Food | 435.6 |
+| Staff | 520 |
+| Total | =SUM(B2:B3) |
+`
+
+test('sheetsIn: a JSON block under a table holds its hints (D785)', () => {
+  const [assumptions, pl, costs] = sheetsIn(PLAN, 'Plan')
+  assert.deepEqual(assumptions.hints, { choices: { Scenario: ['Base', 'Optimistic, really', 'Pessimistic'] }, tab: '#1F6F5C' })
+  assert.equal(pl.hints?.charts?.length, 4)
+  assert.equal(costs.hints, undefined)
+  assert.throws(() => sheetsIn('# Plan\n\n| A |\n|---|\n| 1 |\n\n```json\n{ "tab": #fff }\n```', 'x'), /^Error: The block under the table "Plan" isn't JSON: /)
+  // A formula as written: its stars multiply, never emphasise.
+  assert.deepEqual(sheetsIn('| Revenue | Price |\n|---|---|\n| =B2*C2*Assumptions!$B$2 | **12** |', 'x')[0].rows[1], ['=B2*C2*Assumptions!$B$2', '12'])
+})
+
+test('xlsx: a sheet headed by periods has each row in one format, as its numbers and units ask, its labels in view; widths as what cells show (D785)', async () => {
+  const files = await parts((await makeFile('Plan.xlsx', PLAN, { date: DATE })).bytes)
+  const formats = (/** @type {string[]} */ refs, sheet = 2) => refs.map((ref) => looks(files, ref, sheet).format)
+  // Amounts with thousands apart and the decimals their figures have, a row of formulas worked out with fewer the larger they are; shares in %,
+  // multiples with their x; whole numbers bare of decimals and years bare of a thousands' comma.
+  assert.deepEqual(formats(['C2', 'D2', 'C3', 'C4']), ['#,##0.00', '#,##0.00', '#,##0', '#,##0'])
+  assert.deepEqual(formats(['C5', 'E5', 'C6', 'E6', 'C7', 'C8']), ['0%', '0%', '0.00"x"', '0.00"x"', '#,##0', '0'])
+  // A column of settings far apart in size, each as it needs: a percentage typed, a share by its unit, an amount.
+  assert.deepEqual(formats(['B3', 'B4', 'B5'], 1), ['0%', '0%', '#,##0'])
+  // The labels and units stay in view beside the years, and a year in a head is no number written as text.
+  const sheet = files['xl/worksheets/sheet2.xml']
+  assert.match(sheet, /<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"\/>/)
+  assert.match(sheet, /<ignoredErrors><ignoredError sqref="A1:E1" numberStoredAsText="1"\/><\/ignoredErrors>/)
+  assert.doesNotMatch(files['xl/worksheets/sheet1.xml'], /xSplit/)
+  // A formula is as wide as what it comes to shows, never its own text.
+  assert.match(sheet, /<col min="4" max="4" width="10" customWidth="1"\/>/)
+  // Periods by their names in other languages: months, quarters, a year's months in Japanese; in Arabic, right to left. None without.
+  const pane = async (/** @type {string} */ head) => /<pane[^>]*\/>/.exec((await parts((await makeFile('t.xlsx', `${head}\nRent,1,2,3`, { date: DATE })).bytes))['xl/worksheets/sheet1.xml'])?.[0]
+  for (const head of ['Item,janv.,févr.,mars', 'Item,Q1,Q2,Q3', 'Item,T1,T2,T3', '項目,1月,2月,3月', 'Item,FY2027,FY2028,FY2029', 'البند,2027,2028,2029']) assert.match(await pane(head) ?? '', /xSplit="1"/, head)
+  for (const head of ['Item,Cost,Paid,Due', 'Item,Q1,Cost,Q3']) assert.doesNotMatch(await pane(head) ?? '', /xSplit/, head)
+})
+
+test('xlsx: a total, by its label or as a sum of the rows above, in bold over a line across the table; in a workbook with formulas, numbers typed in blue, formulas reading another sheet in green (D785)', async () => {
+  const files = await parts((await makeFile('Plan.xlsx', PLAN, { date: DATE })).bytes)
+  assert.match(files['xl/worksheets/sheet3.xml'], /<row r="4"><c r="A4" t="s" s="\d+"><v>\d+<\/v><\/c><c r="B4" s="\d+"><f>SUM\(B2:B3\)<\/f><v>955.6<\/v><\/c><\/row>/)
+  assert.deepEqual([looks(files, 'A4', 3).line, looks(files, 'B4', 3).bold, looks(files, 'B4', 3).format], ['top thin 808080', true, '#,##0.0'])
+  const totals = await parts((await makeFile('t.xlsx', 'Item,Q1,Q2,Note\nRent,1200,1300,\nFood,450,500,\nTOTAL,=SUM(B2:B3),=SUM(C2:C3)\nSpare,10,\nAll,=SUM(B2:B5)', { date: DATE })).bytes)
+  // Its empty cells too, under the whole head.
+  assert.match(totals['xl/worksheets/sheet1.xml'], /<c r="D4" s="\d+"\/><\/row>/)
+  assert.deepEqual(['A4', 'D4', 'A6', 'C6', 'A5'].map((ref) => looks(totals, ref).line), ['top thin 808080', 'top thin 808080', 'top thin 808080', 'top thin 808080', undefined])
+  // Typed in blue, a link to another sheet in green, a formula in the ink; a choice to make, typed, in blue too.
+  assert.deepEqual([['C2', 2], ['D2', 2], ['C3', 2], ['C4', 2], ['B5', 1], ['B2', 1]].map(([ref, sheet]) => looks(files, String(ref), Number(sheet)).colour), ['0000FF', '008000', '008000', undefined, '0000FF', '0000FF'])
+  assert.equal(looks(totals, 'B2').colour, '0000FF')
+  // A workbook without a formula is all in its ink.
+  assert.equal(looks(await parts((await makeFile('b.xlsx', 'Item,Cost\nRent,1200', { date: DATE })).bytes), 'B2').colour, undefined)
+})
+
+test('xlsx: a table\'s hints: a list to choose from, cells coloured by a threshold, its tab\'s colour and its print fitted to a page\'s width (D785)', async () => {
+  const files = await parts((await makeFile('Plan.xlsx', PLAN, { date: DATE, paper: 'letter' })).bytes)
+  const [assumptions, pl] = [files['xl/worksheets/sheet1.xml'], files['xl/worksheets/sheet2.xml']]
+  // Its commas, which would split a choice, left out.
+  assert.match(assumptions, /<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2"><formula1>&quot;Base,Optimistic  really,Pessimistic&quot;<\/formula1><\/dataValidation><\/dataValidations>/)
+  assert.match(assumptions, /^<\?xml[^>]*>\s*<worksheet [^>]*><sheetPr><tabColor rgb="FF1F6F5C"\/><\/sheetPr>/)
+  // Green, amber and red, in that order of priority; the row named by its label, its cells after it.
+  assert.ok(pl.includes('<conditionalFormatting sqref="C6:E6"><cfRule type="cellIs" dxfId="9" priority="20" operator="greaterThanOrEqual"><formula>1.3</formula></cfRule></conditionalFormatting>'
+    + '<conditionalFormatting sqref="C6:E6"><cfRule type="cellIs" dxfId="10" priority="21" operator="greaterThanOrEqual"><formula>1.2</formula></cfRule></conditionalFormatting>'
+    + '<conditionalFormatting sqref="C6:E6"><cfRule type="cellIs" dxfId="11" priority="22" operator="lessThan"><formula>1.2</formula></cfRule></conditionalFormatting>'), pl)
+  assert.match(pl, /<sheetPr><tabColor rgb="FF2E5AAC"\/><pageSetUpPr fitToPage="1"\/><\/sheetPr>/)
+  assert.match(pl, /<pageMargins [^>]*\/><pageSetup paperSize="1" orientation="portrait" fitToWidth="1" fitToHeight="0"\/>/)
+  // In Excel's order: rules, lists, the page, errors to ignore, the drawing.
+  assert.match(pl, /<\/sheetData><conditionalFormatting.*<\/conditionalFormatting><pageMargins.*<\/ignoredErrors><drawing r:id="rId1"\/><\/worksheet>$/)
+  assert.match(assumptions, /<\/sheetData><dataValidations.*<\/dataValidations><ignoredErrors.*<\/ignoredErrors><\/worksheet>$/)
+})
+
+test('xlsx: charts of rows or columns, on their sheet or another, in parts of their own, two by two under the table past the labels in view (D785)', async () => {
+  const file = await makeFile('Plan.xlsx', PLAN, { date: DATE })
+  const files = await parts(file.bytes)
+  assert.deepEqual(Object.keys(files).filter((name) => /drawing|chart|_rels\/sheet/.test(name)).sort(), ['xl/charts/chart1.xml', 'xl/charts/chart2.xml', 'xl/charts/chart3.xml', 'xl/charts/chart4.xml',
+    'xl/drawings/_rels/drawing2.xml.rels', 'xl/drawings/drawing2.xml', 'xl/worksheets/_rels/sheet2.xml.rels'])
+  assert.match(files['[Content_Types].xml'], /<Override PartName="\/xl\/drawings\/drawing2.xml" ContentType="application\/vnd.openxmlformats-officedocument.drawing\+xml"\/>/)
+  assert.match(files['[Content_Types].xml'], /<Override PartName="\/xl\/charts\/chart4.xml" ContentType="application\/vnd.openxmlformats-officedocument.drawingml.chart\+xml"\/>/)
+  assert.match(files['xl/worksheets/_rels/sheet2.xml.rels'], /Id="rId1" Type="[^"]*\/drawing" Target="..\/drawings\/drawing2.xml"/)
+  assert.match(files['xl/drawings/_rels/drawing2.xml.rels'], /Id="rId4" Type="[^"]*\/chart" Target="..\/charts\/chart4.xml"/)
+  // Bars side by side of two rows, each named by its label, over the years; what they show saved with them. Untitled, the legend names them.
+  const [bars, line, stacked, doughnut] = [1, 2, 3, 4].map((n) => files[`xl/charts/chart${n}.xml`])
+  assert.match(bars, /<c:barChart><c:barDir val="col"\/><c:grouping val="clustered"\/>/)
+  assert.match(bars, /<c:ser><c:idx val="0"\/><c:order val="0"\/><c:tx><c:v>Revenue<\/c:v><\/c:tx><c:spPr><a:solidFill><a:srgbClr val="4472C4"\/><\/a:solidFill><\/c:spPr><c:invertIfNegative val="0"\/><c:cat><c:strRef><c:f>'P&amp;L'!\$C\$1:\$E\$1<\/c:f><c:strCache><c:ptCount val="3"\/><c:pt idx="0"><c:v>2027<\/c:v><\/c:pt>/)
+  assert.match(bars, /<c:val><c:numRef><c:f>'P&amp;L'!\$C\$2:\$E\$2<\/c:f><c:numCache><c:formatCode>General<\/c:formatCode><c:ptCount val="3"\/><c:pt idx="0"><c:v>1405.25<\/c:v><\/c:pt><c:pt idx="1"><c:v>1517.67<\/c:v><\/c:pt><c:pt idx="2"><c:v>1639.0836<\/c:v><\/c:pt><\/c:numCache>/)
+  assert.match(bars, /<c:tx><c:v>EBITDA<\/c:v><\/c:tx><c:spPr><a:solidFill><a:srgbClr val="E69F00"\/>/)
+  assert.match(bars, /<c:chart><c:autoTitleDeleted val="1"\/>.*<c:legend><c:legendPos val="b"\/>/)
+  // One series names its chart; a title given names it.
+  assert.match(line, /<a:t>EBITDA margin<\/a:t>.*<c:lineChart>/)
+  assert.doesNotMatch(line, /<c:legend>/)
+  assert.match(stacked, /<a:t>Costs<\/a:t>.*<c:grouping val="stacked"\/>.*<c:tx><c:v>Food cost<\/c:v><\/c:tx>.*<c:overlap val="100"\/>/)
+  // A column on another sheet, its total left out, each slice in its colour, as shares.
+  assert.match(doughnut, /<c:f>'Year 1 costs'!\$A\$2:\$A\$3<\/c:f><c:strCache><c:ptCount val="2"\/><c:pt idx="0"><c:v>Food<\/c:v><\/c:pt><c:pt idx="1"><c:v>Staff<\/c:v><\/c:pt><\/c:strCache>/)
+  assert.match(doughnut, /<c:dPt><c:idx val="1"\/><c:bubble3D val="0"\/><c:spPr><a:solidFill><a:srgbClr val="E69F00"\/>.*<c:showPercent val="1"\/>/)
+  // Two by two under the table, from the first column past the labels kept in view; each says what it shows.
+  const anchors = [...files['xl/drawings/drawing2.xml'].matchAll(/<xdr:col>(\d+)<\/xdr:col><xdr:colOff>0<\/xdr:colOff><xdr:row>(\d+)<\/xdr:row>/g)].map((match) => match.slice(1).map(Number))
+  assert.deepEqual(anchors.map(([, row]) => row), [9, 9, 25, 25])
+  assert.deepEqual([anchors[0][0], anchors[2][0]], [2, 2])
+  assert.ok(anchors[1][0] > 2 && anchors[1][0] === anchors[3][0])
+  assert.deepEqual([...files['xl/drawings/drawing2.xml'].matchAll(/descr="([^"]*)"/g)].map((match) => match[1]), ['Revenue, EBITDA', 'EBITDA margin', 'Costs', 'Costs in 2027'])
+  // Read back, the cells are as written.
+  assert.match((await extractPages(file.name, file.bytes) ?? []).join('\n'), /Sheet: Year 1 costs\nItem\tAmount\nFood\t435.6\nStaff\t520\nTotal\t=SUM\(B2:B3\) → 955.6/)
+})
+
+test('xlsx: a hint that can\'t be followed says why, for the brain to write it again (D785)', async () => {
+  const plan = (/** @type {object} */ hints) => makeFile('p.xlsx', `# P&L\n\n| Item | 2027 | 2028 |\n|---|---|---|\n| Revenue | 100 | 120 |\n| Note | ok | ok |\n\n\`\`\`json\n${JSON.stringify(hints)}\n\`\`\``, { date: DATE })
+  await assert.rejects(plan({ charts: [{ series: 'Costs!Revenue' }] }), /^Error: "Costs!Revenue" names no sheet of the workbook, which has P&L\.$/)
+  await assert.rejects(plan({ charts: [{ series: 'Profit' }] }), /^Error: "Profit" names no cells with numbers on the sheet P&L: name a row by its label, a column by its head, or a range such as B2:F2\.$/)
+  await assert.rejects(plan({ rules: { Note: { green: '>1' } } }), /names no cells with numbers/)
+  await assert.rejects(plan({ charts: [{ type: 'pie', series: 'Revenue' }] }), /^Error: A chart is a bar, stacked, line or doughnut chart, not pie\.$/)
+  await assert.rejects(plan({ rules: { Revenue: { blue: '>1' } } }), /^Error: A rule colours cells green, amber or red by a test such as ">=1.3", not blue by >1\.$/)
+  await assert.rejects(plan({ rules: { Revenue: { green: 'high' } } }), /not green by high/)
+  await assert.rejects(plan({ choices: { Note: Array.from({ length: 30 }, (_, i) => `Choice number ${i}`) } }), /^Error: A list to choose from holds 255 characters at most: shorten its choices\.$/)
+  // A list goes on cells of words, a range or a row's; a tab's colour that isn't one is left out.
+  const files = await parts((await plan({ choices: { Note: ['ok', 'late'], B2: ['1'] }, tab: 'blue' })).bytes)
+  assert.match(files['xl/worksheets/sheet1.xml'], /<dataValidations count="2"><dataValidation [^>]* sqref="B3:C3">.*sqref="B2">/)
+  assert.doesNotMatch(files['xl/worksheets/sheet1.xml'], /tabColor/)
 })
