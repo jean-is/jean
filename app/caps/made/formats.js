@@ -330,7 +330,7 @@ export function sheetsIn(content, title) {
   let heading = ''
   for (const token of lexed(content.replace(/^(\|.*\|)[ \t]*\r?\n\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/gm, (_, head) => `${head}\n|${'---|'.repeat(head.split('|').length - 2)}`))) {
     if (token.type === 'heading') heading = token.text
-    else if (token.type === 'table') sheets.push({ name: heading, rows: [token.header, ...token.rows].map((row) => row.map((/** @type {any} */ cell) => (/^\s*=/.test(cell.text) ? cell.text.trim() : plain(cell.tokens)))) })
+    else if (token.type === 'table') sheets.push({ name: heading, rows: [token.header, ...token.rows].map((row) => row.map((/** @type {any} */ cell) => (/^\s*=/.test(cell.text) ? cell.text.trim().replace(/\\([!-/:-@[-`{-~])/g, '$1') : plain(cell.tokens)))) })
     else if (token.type === 'code' && sheets.length && /^\s*\{/.test(token.text)) /** @type {Sheet} */ (sheets.at(-1)).hints = hintsIn(token.text, heading)
   }
   if (!sheets.length) sheets.push({ name: title, rows: csvRows(content) })
@@ -409,18 +409,26 @@ const alike = (rows) => Math.max(0, ...rows.map((row) => (row.length > 1 ? rows.
 const NUMBER = /^-?(?:0|[1-9]\d{0,14})(?:\.\d+)?$/
 const PERCENT = /^(-?(?:0|[1-9]\d{0,14})(\.\d+)?)\s?%$/
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-// Formulas that only compute: these functions, cell references, numbers and text. Nothing that
-// reaches out when the file opens (WEBSERVICE, HYPERLINK, a link to another program or workbook).
-const FUNCTIONS = new Set(('SUM AVERAGE MIN MAX COUNT COUNTA COUNTBLANK COUNTIF COUNTIFS SUMIF SUMIFS AVERAGEIF AVERAGEIFS SUMPRODUCT PRODUCT MEDIAN MODE '
-  + 'STDEV VAR ROUND ROUNDUP ROUNDDOWN INT MOD ABS POWER SQRT IF IFS IFERROR AND OR NOT TODAY DATE YEAR MONTH DAY WEEKDAY EDATE EOMONTH '
-  + 'DATEDIF NETWORKDAYS LEN LEFT RIGHT MID UPPER LOWER PROPER TRIM CONCAT CONCATENATE TEXT VALUE VLOOKUP HLOOKUP XLOOKUP INDEX MATCH '
-  + 'RANK LARGE SMALL PERCENTILE PMT IPMT PPMT FV PV RATE NPV IRR XIRR').split(' '))
-// Functions newer than the file format, which Excel reads only under this prefix, else shows #NAME?.
-const NEWER = /(?<![\w.])(IFS|CONCAT|XLOOKUP)\(/gi
+// Formulas that only compute: Excel's own functions over cell references, numbers and text. Nothing that reaches out when the file
+// opens (WEBSERVICE, HYPERLINK, IMAGE, INDIRECT, a link to another program or workbook), nor tells where it is (CELL, INFO). Those Excel
+// added after 2007 are kept under its `_xlfn.` prefix, or it shows #NAME?; the brain writes them without.
+const NEWER = new Set(('IFS IFNA SWITCH XOR MAXIFS MINIFS CONCAT TEXTJOIN XLOOKUP XMATCH DAYS ISOWEEKNUM RRI PDURATION AGGREGATE CEILING.MATH FLOOR.MATH STDEV.S STDEV.P '
+  + 'VAR.S VAR.P PERCENTILE.INC PERCENTILE.EXC QUARTILE.INC QUARTILE.EXC RANK.EQ RANK.AVG MODE.SNGL NETWORKDAYS.INTL WORKDAY.INTL').split(' '))
+const FUNCTIONS = new Set([...NEWER, ...('SUM AVERAGE AVERAGEA MIN MINA MAX MAXA COUNT COUNTA COUNTBLANK COUNTIF COUNTIFS SUMIF SUMIFS AVERAGEIF AVERAGEIFS SUMPRODUCT SUMSQ '
+  + 'PRODUCT MEDIAN MODE STDEV STDEVP VAR VARP QUARTILE PERCENTILE PERCENTRANK RANK LARGE SMALL CORREL SLOPE INTERCEPT RSQ FORECAST TREND GROWTH ROUND ROUNDUP '
+  + 'ROUNDDOWN MROUND TRUNC INT MOD QUOTIENT ABS SIGN POWER SQRT EXP LN LOG LOG10 PI CEILING FLOOR GCD LCM FACT RAND RANDBETWEEN IF IFERROR AND OR NOT TRUE FALSE '
+  + 'CHOOSE ISBLANK ISNUMBER ISTEXT ISERROR ISERR ISNA NA ISEVEN ISODD TODAY NOW DATE TIME YEAR MONTH DAY HOUR MINUTE SECOND WEEKDAY WEEKNUM EDATE EOMONTH DATEDIF '
+  + 'DAYS360 YEARFRAC NETWORKDAYS WORKDAY DATEVALUE LEN LEFT RIGHT MID UPPER LOWER PROPER TRIM CLEAN CONCATENATE TEXT VALUE FIND SEARCH SUBSTITUTE REPLACE REPT '
+  + 'EXACT CHAR CODE FIXED T N VLOOKUP HLOOKUP LOOKUP INDEX MATCH OFFSET ROW ROWS COLUMN COLUMNS PMT IPMT PPMT CUMIPMT CUMPRINC FV PV RATE NPER NPV XNPV IRR '
+  + 'XIRR MIRR EFFECT NOMINAL SLN DB DDB SYD').split(' ')])
+// What starts a formula after its `=`: a name, a reference, a number, a bracket, words in quotes or a sign; not "=== Notes ===".
+const FORMULA = /^=\s*[\w$('".+-]/
 
 /** @param {string} value */
-const computes = (value) => /^=[^|[\]{}\\]+$/.test(value)
-  && [...value.replace(/"[^"]*"/g, '""').matchAll(/([A-Za-z_][\w.]*)\s*\(/g)].every((match) => FUNCTIONS.has(match[1].toUpperCase()))
+const computes = (value) => FORMULA.test(value) && /^=[^|[\]{}\\]+$/.test(value)
+  && [...value.replace(/"[^"]*"/g, '""').matchAll(/([A-Za-z_][\w.]*)\s*\(/g)].every((match) => FUNCTIONS.has(match[1].toUpperCase().replace(/^_XLFN\./, '')))
+/** A formula as Excel keeps it: its newer functions under `_xlfn.`, words in quotes as they are. @param {string} formula */
+const stored = (formula) => formula.split(/("[^"]*")/).map((part, i) => (i % 2 ? part : part.replace(/(?<![\w.])[A-Za-z][\w.]*(?=\s*\()/g, (name) => (NEWER.has(name.toUpperCase()) ? `_xlfn.${name}` : name)))).join('')
 
 /**
  * A value Excel keeps as a number, and its style: 2 and 3 a percentage, 4 a date.
@@ -524,7 +532,7 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
   // Each cell as the formulas read it: a head row's words, a period's date, a number, a formula that only computes, or text.
   const book = sheets.map(({ name, rows }, s) => ({ name, cells: new Map(rows.flatMap((row, r) => row.flatMap((given, c) => {
     const value = held(s, c, given), ref = `${column(c)}${r + 1}`, head = r === 0 && rows.length > 1, number = head && !plans[s] ? null : numeric(value)
-    if (!head && /^=./s.test(value) && !computes(value)) kept.push([name, ref, value])
+    if (!head && FORMULA.test(value) && !computes(value)) kept.push([name, ref, value])
     return /** @type {[string, import('../files/calc.js').Cell][]} */ (value ? [[ref, number ? { value: number[0] } : !head && computes(value) ? { formula: value.slice(1) } : { value }]] : [])
   }))) }))
   calculate(book)
@@ -621,7 +629,7 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
       const formula = Boolean(at && Number.isNaN(at[0])), styled = styles.style({ format: at ? formatAt(key) : 0, b: group, total: sum, of: inputs.has(key) || (modelled && at && !formula) ? INPUT : modelled && formula && value.includes('!') ? LINK : undefined }), styledAs = styled ? ` s="${styled}"` : ''
       // A formula with its result, typed as Excel types it, its newer functions under their prefix.
       const [type, result] = formula ? saved(book[s].cells.get(ref)?.result) : ['', '']
-      return !value ? (sum ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(value.slice(1).replace(NEWER, '_xlfn.$1('))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
+      return !value ? (sum ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(stored(value.slice(1)))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
     }).join('')}</row>`
     }).join('')
     // Charts two by two under the table, past the labels kept in view, 5 inches by 3, the second where the columns have run past the first.
