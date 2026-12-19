@@ -464,8 +464,10 @@ const YEARS = new Set(['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'ar', 'ru', 'pl
 const yearly = (/** @type {string} */ words, /** @type {number | undefined} */ value) => Number.isInteger(value) && Number(value) >= 1900 && Number(value) <= 2100 && words.toLowerCase().split(/[^\p{L}]+/u).some((word) => YEARS.has(word))
 /** Whether a head names a period: a year (2027, FY2027, 2027E), a quarter, a month or a year counted (Q1, T3, M12, Y1, 3月, Jan '27, March). @param {string} [head] */
 const isPeriod = (head = '') => /(^|\D)(19|20)\d\d(\D|$)|^\p{L}{1,5}\.?[\s'-]{0,2}\d{1,2}$|^\d{1,2}\s?\p{L}{1,3}$/u.test(head.trim()) || MONTHS.has(head.trim().toLowerCase().replace(/\.$/, ''))
+/** What shows as 0 at the six decimals a number takes at most: a formula's dust (5.7e-14, a debt paid off), which counts as 0. */
+const DUST = 5e-7
 /** How many decimals a number needs: those written, up to two; a figure computed, fewer the larger it is, enough below 1 to show it. @param {number} value */
-const places = (value, abs = Math.abs(value), written = (String(Number(value.toPrecision(12))).split('.')[1] ?? '').length) => (written <= 2 ? written : abs >= 100 ? 0 : abs >= 10 ? 1 : abs >= 1 ? 2 : Math.min(6, 1 - Math.floor(Math.log10(abs))))
+const places = (value, abs = Math.abs(value), written = (String(Number(value.toPrecision(12))).split('.')[1] ?? '').length) => (written <= 2 ? written : abs >= 100 ? 0 : abs >= 10 ? 1 : abs >= 1 ? 2 : abs < DUST ? 0 : Math.min(6, 1 - Math.floor(Math.log10(abs))))
 /** A number format: a share in %, a multiple with its x, a year bare, else with thousands apart, negatives in red if asked. @param {string} kind % x y or n @param {number} decimals @param {boolean} [red] */
 const formatOf = (kind, decimals, red = false, zeros = decimals ? `.${'0'.repeat(decimals)}` : '') => (kind === '%' ? `0${zeros}%` : kind === 'x' ? `0${zeros}"x"` : kind === 'y' ? '0' : `#,##0${zeros}${red ? `;[Red]-#,##0${zeros}` : ''}`)
 /** How many characters a number shows as in its format: a date's ten. @param {number} value @param {string | number | undefined} format */
@@ -623,9 +625,12 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     // Jean's pane labels each, tilted.
     const need = (labels.length * (Math.max(0, ...labels.map(width)) * 7 + 8)) / 420, tilted = type === 'line' ? '' : '<c:txPr><a:bodyPr rot="-2700000" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>'
     const axes = need > 1 ? AXES.replace('<c:tickLblPos val="low"/>', `$&${tilted}`).replace('<c:noMultiLvlLbl', `<c:tickLblSkip val="${[2, 3, 4, 6, 12].find((k) => k >= need) ?? Math.ceil(need)}"/>$&`) : AXES
+    // A line chart's plot area placed, its labels within, under its title's lines (about 40 characters each) and over its legend: Jean's pane
+    // leaves room for its values' labels only then, and Excel lays them out inside it.
+    const top = 7 + 8 * Math.ceil(width(heading) / 40), area = type === 'line' ? `<c:layout><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.02"/><c:y val="${top / 100}"/><c:w val="0.96"/><c:h val="${((names.length > 1 ? 86 : 97) - top) / 100}"/></c:manualLayout></c:layout>` : '<c:layout/>'
     const plot = type === 'doughnut' ? `<c:doughnutChart><c:varyColors val="1"/>${each}<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:showLeaderLines val="1"/></c:dLbls><c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
       : type === 'line' ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${each}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${axes}` : `<c:barChart><c:barDir val="col"/><c:grouping val="${type === 'bar' ? 'clustered' : 'stacked'}"/><c:varyColors val="0"/>${each}<c:gapWidth val="60"/>${type === 'bar' ? '' : '<c:overlap val="100"/>'}<c:axId val="1"/><c:axId val="2"/></c:barChart>${axes}`
-    charts.push(`${HEAD}<c:chartSpace xmlns:c="${CHART}" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}"><c:roundedCorners val="0"/><c:chart>${heading ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr sz="1200" b="1"/><a:t>${xml(heading)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ''}<c:autoTitleDeleted val="${heading ? 0 : 1}"/><c:plotArea><c:layout/>${plot}</c:plotArea>${names.length > 1 || type === 'doughnut' ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`
+    charts.push(`${HEAD}<c:chartSpace xmlns:c="${CHART}" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}"><c:roundedCorners val="0"/><c:chart>${heading ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr sz="1200" b="1"/><a:t>${xml(heading)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ''}<c:autoTitleDeleted val="${heading ? 0 : 1}"/><c:plotArea>${area}${plot}</c:plotArea>${names.length > 1 || type === 'doughnut' ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`
       + `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900">${look.ink ? `<a:solidFill><a:srgbClr val="${look.ink.slice(1).toUpperCase()}"/></a:solidFill>` : ''}<a:latin typeface="${xml(face)}"/></a:defRPr></a:pPr></a:p></c:txPr></c:chartSpace>`)
     return title || names.join(', ')
   }
@@ -647,9 +652,9 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     // that dips, show what is under it in red; outflows written below zero, all of them, stay in the ink.
     const fallback = Math.max(0, ...[...groups].flatMap(([group, list]) => (group.endsWith('n') ? list.filter(Number.isFinite).map((value) => places(value)) : [])))
     const formats = new Map([...groups].map(([group, list]) => {
-      const sure = list.filter(Number.isFinite), sizes = sure.map(Math.abs).filter(Boolean), kind = group.endsWith('%') && sure.some((value) => Math.abs(value) > 1.5) ? 'n' : group.slice(-1).replace('p', '%'), share = kind === '%' ? 100 : 1
+      const sure = list.filter(Number.isFinite), sizes = sure.map(Math.abs).filter((size) => size >= DUST), kind = group.endsWith('%') && sure.some((value) => Math.abs(value) > 1.5) ? 'n' : group.slice(-1).replace('p', '%'), share = kind === '%' ? 100 : 1
       const year = kind === 'n' && sure.length === list.length && sure.every((value) => Number.isInteger(value) && value >= 1900 && value <= 2100)
-      return [group, { kind: year ? 'y' : kind, share, red: sure.some((value) => value < 0) && sure.some((value) => value > 0), alike: Math.max(...sizes) <= 1000 * Math.min(...sizes), decimals: sure.length ? Math.max(...sure.map((value) => places(value * share))) : { x: 2, '%': 1, c: 0 }[kind] ?? fallback }]
+      return [group, { kind: year ? 'y' : kind, share, red: sure.some((value) => value <= -DUST) && sure.some((value) => value >= DUST), alike: Math.max(...sizes) <= 1000 * Math.min(...sizes), decimals: sure.length ? Math.max(...sure.map((value) => places(value * share))) : { x: 2, '%': 1, c: 0 }[kind] ?? fallback }]
     }))
     const formatAt = (/** @type {string} */ key, value = /** @type {number} */ (values.get(key)), format = formats.get(/** @type {string} */ (groupOf.get(key)))) => (format?.kind === 'd' ? 14 : formatOf(format?.kind ?? 'n', format?.alike || !Number.isFinite(value) ? format?.decimals ?? 0 : places(value * (format?.share ?? 1)), format?.red))
     // As wide as what a cell shows, not its formula; one Jean can't work out as the widest number shown, and a bit.
@@ -679,8 +684,8 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
       if (r === 0 && header) return gantt(c) ? `<c r="${ref}" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>` : value && `<c r="${ref}" t="s" s="${width(value) > widths[c] ? styles.style({ head: true, wrap: true }) : 1}"><v>${shared(value)}</v></c>`
       const formula = Boolean(at && Number.isNaN(at[0])), wrap = !at && width(value) > widths[c] && Boolean(row[c + 1] || gantt(c + 1))
       const styled = styles.style({ format: at ? formatAt(key) : 0, band, total: sum, wrap, of: inputs.has(key) || (modelled && at && !formula) ? INPUT : modelled && formula && value.includes('!') ? LINK : undefined }), styledAs = styled ? ` s="${styled}"` : ''
-      // A formula with its result, typed as Excel types it, its newer functions under their prefix.
-      const [type, result] = formula ? saved(book[s].cells.get(ref)?.result) : ['', '']
+      // A formula with its result, typed as Excel types it, its dust as 0 as Excel works out a difference that comes to it; its newer functions under their prefix.
+      const worked = book[s].cells.get(ref)?.result, [type, result] = formula ? saved(typeof worked === 'number' && Math.abs(worked) < DUST ? 0 : worked) : ['', '']
       return !value ? (sum || band ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(stored(value.slice(1)))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
     }).join('')}</row>`
     }).join('')

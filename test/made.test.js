@@ -665,6 +665,26 @@ test('xlsx: what formulas come to shows as it is: a Gantt chart\'s dates, a year
   assert.match((await parts((await makeFile('R.xlsx', twenty, { date: DATE })).bytes))['xl/charts/chart1.xml'], /<c:tickLblPos val="low"\/><c:txPr><a:bodyPr rot="-2700000" vert="horz"\/>.*<c:tickLblSkip val="2"\/>/)
 })
 
+test('xlsx: a line chart\'s plot area is placed, under its title and over its legend, so that Jean\'s pane leaves its values\' labels room; bars keep Excel\'s own (D785)', async () => {
+  const chart = async (/** @type {object} */ hints) => (await parts((await makeFile('T.xlsx', '# Trésorerie\n\n| Poste (k€) | 2027 | 2028 | 2029 |\n|---|---|---|---|\n| Trésorerie | 1845.8 | -1500.4 | 2500 |\n'
+    + `| Minimum | 500 | 500 | 500 |\n\n\`\`\`json\n${JSON.stringify(hints)}\n\`\`\``, { date: DATE })).bytes))['xl/charts/chart1.xml']
+  const placed = (/** @type {string} */ xml) => /<c:plotArea><c:layout><c:manualLayout><c:xMode val="edge"\/><c:yMode val="edge"\/><c:x val="([\d.]+)"\/><c:y val="([\d.]+)"\/><c:w val="([\d.]+)"\/><c:h val="([\d.]+)"\/><\/c:manualLayout><\/c:layout><c:lineChart>/.exec(xml)?.slice(1).map(Number)
+  // Its title on a line above it; untitled, two series named in a legend under it; a title on two lines and a legend.
+  assert.deepEqual(placed(await chart({ charts: [{ type: 'line', series: 'Trésorerie' }] })), [0.02, 0.15, 0.96, 0.82])
+  assert.deepEqual(placed(await chart({ charts: [{ type: 'line', series: ['Trésorerie', 'Minimum'] }] })), [0.02, 0.07, 0.96, 0.79])
+  assert.deepEqual(placed(await chart({ charts: [{ type: 'line', title: 'Trésorerie en fin de mois et minimum à garder sur la durée du projet (k€)', series: ['Trésorerie', 'Minimum'] }] })), [0.02, 0.23, 0.96, 0.63])
+  assert.match(await chart({ charts: [{ series: 'Trésorerie' }] }), /<c:plotArea><c:layout\/><c:barChart>/)
+})
+
+test('xlsx: a formula\'s dust (±5.7e-14, a debt paid off) counts as 0, so its column keeps its decimals, and is saved as 0, no "-0.0"; a small number of its own keeps its own (D785)', async () => {
+  const debt = '# Dette\n\n| Année | Dette début (k€) | Remboursement (k€) |\n|---|---|---|\n| 2045 | 981.7 | 480.4 |\n| 2046 | =B2-C2 | 501.3 |\n| 2047 | =B3-C3 | 0 |\n| 2048 | =C3-B3 | 0 |\n| 2049 | =B4*0 | 0 |\n\n'
+    + '# Écarts\n\n| Poste | Écart (k€) | Taux |\n|---|---|---|\n| Études | 2500 | 0.5% |\n| Arrondi | 0.004 | 4.2% |'
+  const files = await parts((await makeFile('D.xlsx', debt, { date: DATE })).bytes)
+  assert.deepEqual(['B2', 'B3', 'B4', 'B5', 'B6'].map((ref) => looks(files, ref).format), ['#,##0.0', '#,##0.0', '#,##0.0', '#,##0.0', '#,##0.0'])
+  assert.match(files['xl/worksheets/sheet1.xml'], /<f>B3-C3<\/f><v>0<\/v>.*<f>C3-B3<\/f><v>0<\/v>/)
+  assert.deepEqual(['B2', 'B3', 'C2', 'C3'].map((ref) => looks(files, ref, 2).format), ['#,##0', '#,##0.0000', '0.0%', '0.0%'])
+})
+
 test('xlsx: a formula that comes to a day shows as one: a date\'s function\'s, a day\'s give or take days, the last of days; a count of days stays a number (D785)', async () => {
   const months = '# Budget par mois\n\n| Poste | 2027-01-01 | 2027-02-01 | 2027-03-01 |\n|---|---|---|---|\n| Premier jour du mois | =EDATE(B$1,0) | =EDATE(B2,1) | =EDATE(C2,1) |\n'
     + '| Dernier jour | =EOMONTH(B2,0) | =C2+27 | =DATE(2027,3,31) |\n| Jours | =B3-B2+1 | =C3-C2+1 | =D3-D2+1 |\n| Études (k€) | 25 | 12 | 0 |\n\n'
