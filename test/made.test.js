@@ -354,6 +354,9 @@ test('xlsx: a Gantt chart whose labels take more than 120 characters keeps those
   assert.ok(sheet.includes('<row r="6"><c r="A6" t="inlineStr"><is><r><rPr><color rgb="FF4472C4"/></rPr><t>■</t></r><r><t xml:space="preserve"> Finance    </t></r>'
     + '<r><rPr><color rgb="FFE69F00"/></rPr><t>■</t></r><r><t xml:space="preserve"> Travaux    </t></r></is></c></row></sheetData>'), sheet)
   assert.match(file.checks, /^The periods of the Gantt chart on Planning end on 2027-03-31, before these tasks do: Chantier \(2027-06-30\)\. Add periods up to the last end\./)
+  // An end a formula works out is told as the day it comes to.
+  const worked = await makeFile('Planning.xlsx', plan.replace('| 2027-06-30 |', '| =EDATE(C4,2) |'), { date: DATE })
+  assert.match(worked.checks, /before these tasks do: Chantier \(2027-04-01\)\./)
 })
 
 test('xlsx: longer words wrap where the next cell holds something, else run over it; a row of words leaving the numbers empty heads a section; a series that crosses zero shows its negatives in red (D785)', async () => {

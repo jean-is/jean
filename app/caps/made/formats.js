@@ -701,9 +701,11 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
       + `${widths.length ? `<cols>${widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${data}${legend}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}${rules}${choices.length ? `<dataValidations count="${choices.length}">${choices.map(([cells, list]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${sqref([...cells])}"><formula1>${xml(`"${list}"`)}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}`
       + `${fit ? `<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="${paper === 'letter' ? 1 : 9}" orientation="${widths.reduce((a, b) => a + b + 2, 0) > 100 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` : ''}${header ? `<ignoredErrors><ignoredError sqref="A1:${column(heads.length - 1)}1" numberStoredAsText="1"/></ignoredErrors>` : ''}${drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>` }
   })
-  // Tasks that end after a Gantt chart's last period, whose bars it cuts short.
-  const late = sheets.flatMap(({ name, rows }, s, _, plan = plans[s], cut = plan ? rows.slice(1).filter((row) => Number(numeric(row[plan.end] ?? '')?.[0]) >= plan.after) : []) => (plan && cut.length
-    ? [`The periods of the Gantt chart on ${name} end on ${new Date((plan.after - 25570) * 864e5).toISOString().slice(0, 10)}, before these tasks do: ${cut.slice(0, 10).map((row) => `${row.find(Boolean)} (${row[plan.end]})`).join('; ')}. Add periods up to the last end.`] : []))
+  // Tasks that end after a Gantt chart's last period, whose bars it cuts short: their end typed, or what its formula came to.
+  const iso = (/** @type {number} */ day) => new Date((day - 25569) * 864e5).toISOString().slice(0, 10)
+  const late = sheets.flatMap(({ name, rows }, s, _, plan = plans[s], ends = rows.map((row, r) => Number(numeric(row[plan?.end ?? 0] ?? '')?.[0] ?? book[s].cells.get(`${column(plan?.end ?? 0)}${r + 1}`)?.result)),
+    cut = plan ? rows.flatMap((row, r) => (r && ends[r] >= plan.after ? [`${row.find(Boolean)} (${iso(ends[r])})`] : [])) : []) => (plan && cut.length
+    ? [`The periods of the Gantt chart on ${name} end on ${iso(plan.after - 1)}, before these tasks do: ${cut.slice(0, 10).join('; ')}. Add periods up to the last end.`] : []))
   // Each formula's result as the brain reads it, in the order the cells come.
   const read = book.flatMap(({ cells }, s) => [...cells].flatMap(([ref, { formula, result }]) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, readAt(s, columnIndex(/^[A-Z]+/.exec(ref)?.[0] ?? ''), Number(/\d+$/.exec(ref)?.[0]), result)])])))
   const n = sheets.length, drawn = worksheets.flatMap(({ charts: own }, i) => (own.length ? [/** @type {const} */ ([i + 1, own])] : []))
