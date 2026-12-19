@@ -47,8 +47,10 @@ const finite = (value) => (Number.isFinite(value) ? value : thrown(NUM))
 const grid = (got) => (Array.isArray(got) ? got : [[got]])
 /** A value, a range of one cell read as its value; an error thrown. @param {Got} got @returns {number | string | boolean | undefined} */
 const scalar = (got) => ((value) => (value instanceof Fail ? thrown(value) : value))(Array.isArray(got) ? (got.length === 1 && got[0].length === 1 ? got[0][0] : thrown(UNKNOWN)) : got)
-/** A number as Excel reads one: TRUE is 1, empty 0, text that reads as a number that number. @param {Got} got */
-const number = (got) => ((value, read = typeof value === 'string' && value.trim() ? Number(value.trim().replace(/%$/, '')) / (value.trim().endsWith('%') ? 100 : 1) : NaN) =>
+/** Text that writes a day (2027-01-31, a head's), as Excel reads it in a sum or a date's function: its count of days; else undefined. @param {string} text */
+const asDay = (text, time = /^\d{4}-\d\d-\d\d$/.test(text) ? Date.parse(text) : NaN) => (time >= Date.UTC(1900, 2, 1) && new Date(time).toISOString().startsWith(text) ? (time - EPOCH) / 864e5 : undefined)
+/** A number as Excel reads one: TRUE is 1, empty 0, text that reads as a number that number, a day's its count of days. @param {Got} got */
+const number = (got) => ((value, read = typeof value === 'string' && value.trim() ? asDay(value.trim()) ?? Number(value.trim().replace(/%$/, '')) / (value.trim().endsWith('%') ? 100 : 1) : NaN) =>
   (typeof value !== 'string' ? Number(value ?? 0) : Number.isFinite(read) ? read : thrown(VALUE)))(scalar(got))
 /** Text as Excel writes a value, a number to 15 digits. @param {Got} got */
 const text = (got) => ((value) => (typeof value === 'number' ? String(Number(value.toPrecision(15))) : typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : value ?? ''))(scalar(got))
@@ -288,7 +290,7 @@ export function amid(sheets) {
 }
 
 /** A formula's own operators, what its parentheses and quotes hold left out: an equality's `=` shows in it. @param {string} formula */
-const outer = (formula) => { for (formula = formula.replace(/"(?:[^"]|"")*"/g, '""'); /\([^()]*\)/.test(formula);) formula = formula.replace(/\([^()]*\)/g, ''); return formula }
+export const outer = (formula) => { for (formula = formula.replace(/"(?:[^"]|"")*"/g, '""'); /\([^()]*\)/.test(formula);) formula = formula.replace(/\([^()]*\)/g, ''); return formula }
 
 /**
  * What the brain is told of a workbook's formulas, so that it fixes them before saying the file works: the cells where an error starts,

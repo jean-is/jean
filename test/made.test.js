@@ -665,6 +665,20 @@ test('xlsx: what formulas come to shows as it is: a Gantt chart\'s dates, a year
   assert.match((await parts((await makeFile('R.xlsx', twenty, { date: DATE })).bytes))['xl/charts/chart1.xml'], /<c:tickLblPos val="low"\/><c:txPr><a:bodyPr rot="-2700000" vert="horz"\/>.*<c:tickLblSkip val="2"\/>/)
 })
 
+test('xlsx: a formula that comes to a day shows as one: a date\'s function\'s, a day\'s give or take days, the last of days; a count of days stays a number (D785)', async () => {
+  const months = '# Budget par mois\n\n| Poste | 2027-01-01 | 2027-02-01 | 2027-03-01 |\n|---|---|---|---|\n| Premier jour du mois | =EDATE(B$1,0) | =EDATE(B2,1) | =EDATE(C2,1) |\n'
+    + '| Dernier jour | =EOMONTH(B2,0) | =C2+27 | =DATE(2027,3,31) |\n| Jours | =B3-B2+1 | =C3-C2+1 | =D3-D2+1 |\n| Études (k€) | 25 | 12 | 0 |\n\n'
+    + '# KPI\n\n| Indicateur | Valeur |\n|---|---|\n| Fin du chantier | =MAX(\'Budget par mois\'!B3:D3) |\n| Lendemain | =B2+1 |\n| Budget (k€) | =SUM(\'Budget par mois\'!B5:D5) |\n| Plus gros mois (k€) | =MAX(\'Budget par mois\'!B5:D5) |'
+  const file = await makeFile('B.xlsx', months, { date: DATE }), files = await parts(file.bytes)
+  assert.deepEqual(['B2', 'C2', 'D2', 'B3', 'C3', 'D3', 'B4'].map((ref) => looks(files, ref).format), ['date', 'date', 'date', 'date', 'date', 'date', '#,##0'])
+  assert.deepEqual(['B2', 'B3', 'B4', 'B5'].map((ref) => looks(files, ref, 2).format), ['date', 'date', '#,##0', '#,##0'])
+  // Its date read by the brain as it shows, and by a chart's axis.
+  assert.match(file.pages[0], /=EDATE\(B\$1,0\) → 2027-01-01 \| =EDATE\(B2,1\) → 2027-02-01/)
+  assert.match(file.pages[0], /=MAX\('Budget par mois'!B3:D3\) → 2027-03-31/)
+  assert.match((await extractPages(file.name, file.bytes) ?? []).join('\n'), /Premier jour du mois\t=EDATE\(B\$1,0\) → 2027-01-01/)
+  assert.equal(file.checks, '')
+})
+
 test('xlsx: a hint that can\'t be followed says why, for the brain to write it again (D785)', async () => {
   const plan = (/** @type {object} */ hints) => makeFile('p.xlsx', `# P&L\n\n| Item | 2027 | 2028 |\n|---|---|---|\n| Revenue | 100 | 120 |\n| Note | ok | ok |\n\n\`\`\`json\n${JSON.stringify(hints)}\n\`\`\``, { date: DATE })
   await assert.rejects(plan({ charts: [{ series: 'Costs!Revenue' }] }), /^Error: "Costs!Revenue" names no sheet of the workbook, which has P&L\.$/)

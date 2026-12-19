@@ -532,7 +532,7 @@ const AXES = '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/>
  * @param {Date} [date] @param {Look} [look] @param {string} [title] @param {'a4' | 'letter'} [paper] @returns {Promise<{ bytes: Uint8Array, checks: string, pages: string[] }>}
  */
 async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
-  const { amid, calculate, columnOf: columnIndex, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
+  const { amid, calculate, columnOf: columnIndex, outer, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
   const shared = (/** @type {string} */ text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
   let plans = sheets.map(({ rows }) => timeline(rows))
   const kept = /** @type {[string, string, string][]} */ ([])
@@ -547,11 +547,33 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
   calculate(book)
   // A Gantt chart's dates may be formulas, now worked out, shown as dates.
   plans = sheets.map(({ rows }, s) => timeline(rows, (r, c) => book[s].cells.get(`${column(c)}${r + 1}`)?.result))
-  const dates = plans.map((plan) => [plan?.start, plan?.end])
+  const dates = plans.map((plan) => [plan?.start, plan?.end]), seen = /** @type {Map<string, boolean>} */ (new Map())
+  /** The cells a formula names that hold something: sheet, column from 0, row from 1. @param {import('../files/calc.js').Place} place */
+  const within = ({ sheet, top, left, bottom, right }) => {
+    const t = book.indexOf(sheet), found = /** @type {[number, number, number][]} */ ([])
+    for (let r = top; r <= Math.min(bottom, sheets[t].rows.length); r++) for (let c = left; c <= right; c++) if (sheets[t].rows[r - 1]?.[c]) found.push([t, c, r])
+    return found
+  }
+  /**
+   * A day: typed, or a formula that comes to one, shown as one: a date's function's (=EDATE(B2,1)), a day's give or take days (=D2+1),
+   * the first or last of days (=MAX(D2:D8)). @param {number} s @param {number} c @param {number} r from 1 @returns {boolean}
+   */
+  const dated = (s, c, r) => {
+    const text = sheets[s].rows[r - 1]?.[c] ?? '', key = `${s},${c},${r}`, cell = book[s].cells.get(`${column(c)}${r}`)
+    if (numeric(text)?.[1] === 4) return true
+    if (seen.has(key) || typeof cell?.result !== 'number' || !computes(text)) return Boolean(seen.get(key))
+    seen.set(key, false)
+    const top = outer(text.slice(1)).trim(), refs = cell.refs ?? [], one = /^('(?:[^']|'')+'!|[\p{L}\p{N}_.]+!)?\$?[A-Z]{1,3}\$?\d+(\s*[+-]\s*\d+(\.\d+)?)?$/iu.test(top) && refs.length === 1
+    const day = /^(EDATE|EOMONTH|DATE|DATEVALUE|WORKDAY(\.INTL)?)$/i.test(top) || ((one || /^(MIN|MAX)$/i.test(top)) && refs.length > 0 && refs.flatMap((place) => within(place)).every(([t, k, j]) => dated(t, k, j)))
+    seen.set(key, day)
+    return day
+  }
+  /** What a formula came to as the brain reads it, a day as its date. @param {number} s @param {number} c @param {number} r from 1 @param {import('../files/calc.js').Value} result */
+  const readAt = (s, c, r, result) => (typeof result === 'number' && dated(s, c, r) ? new Date(Date.UTC(1899, 11, 30) + result * 864e5).toISOString().slice(0, 10) : said(result))
   const styles = sheetStyles(look), [, face] = faces(look), hues = [look.colour ?? '#4472C4', ...APART], charts = /** @type {string[]} */ ([]), modelled = sheets.some(({ rows }) => rows.slice(1).some((row) => row.some(computes)))
   // Each sheet's numbers and formulas by "column,row" (from 0 and from 1), with their style; what each comes to, NaN where it is no number;
   // and its totals' rows, from 1: a label that says so, or a sum of the rows above.
-  const known = sheets.map(({ rows }, s) => new Map(/** @type {[string, [number, number]][]} */ (rows.flatMap((row, r) => (r || rows.length === 1 ? row.flatMap((value, c) => (numeric(value) || computes(value) ? [[`${c},${r + 1}`, numeric(value) ?? [NaN, dates[s].includes(c) ? 4 : 0]]] : [])) : [])))))
+  const known = sheets.map(({ rows }, s) => new Map(/** @type {[string, [number, number]][]} */ (rows.flatMap((row, r) => (r || rows.length === 1 ? row.flatMap((value, c) => (numeric(value) || computes(value) ? [[`${c},${r + 1}`, numeric(value) ?? [NaN, dates[s].includes(c) || dated(s, c, r + 1) ? 4 : 0]]] : [])) : [])))))
   const results = known.map((numbers, s) => new Map([...numbers].map(([key, [value]], _, __, [c, r] = key.split(',').map(Number), result = book[s].cells.get(`${column(c)}${r}`)?.result) => [key, Number.isNaN(value) ? (typeof result === 'number' ? Number(result.toPrecision(15)) : NaN) : value])))
   const totals = sheets.map(({ rows }, s) => new Set(rows.flatMap((row, r) => (rows.length > 1 && r > 0 && (/^total/i.test(row.find((value, c) => value && !known[s].has(`${c},${r + 1}`)) ?? '')
     || row.some((value) => ((match) => match?.[1].toUpperCase() === 'SUM' && match[2].toUpperCase() === match[4].toUpperCase() && Math.max(Number(match[3]), Number(match[5])) <= r)(TOTAL.exec(value)))) ? [r + 1] : []))))
@@ -591,7 +613,7 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     const labels = /** @type {string[]} */ ([]), each = [series ?? []].flat().flatMap((ref) => split(ref)).map((ref, i) => {
       const { sheet, cells, row } = cellsOf(ref, s), { rows, name } = sheets[sheet], [[left, right], [top, bottom]] = bounds(cells), on = `'${name.replace(/'/g, "''")}'!`, points = Array.from({ length: row ? right - left + 1 : bottom - top + 1 }, (_, k) => (row ? [left + k, top] : [left, top + k]))
       // Each point's label as its cell shows it, a formula's by what it came to (=A2+1, a year).
-      const label = (/** @type {number} */ c, /** @type {number} */ r, text = rows[r - 1]?.[c] ?? '') => (computes(text) ? said(book[sheet].cells.get(`${column(c)}${r}`)?.result) : text)
+      const label = (/** @type {number} */ c, /** @type {number} */ r, text = rows[r - 1]?.[c] ?? '') => (computes(text) ? readAt(sheet, c, r, book[sheet].cells.get(`${column(c)}${r}`)?.result) : text)
       if (!i) labels.push(...points.map(([c, r]) => (row ? label(c, 1) : label(0, r))))
       names.push((row ? rows[top - 1].find((value, k) => value && !known[sheet].has(`${k},${top}`)) : rows[0][left]) || String(ref))
       return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xml(names[i])}</c:v></c:tx>${type === 'line' ? `<c:spPr><a:ln w="28575" cap="rnd">${hue(i)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>` : type === 'doughnut' ? `<c:spPr><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr>${points.map((_, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${hue(k)}</c:spPr></c:dPt>`).join('')}` : `<c:spPr>${hue(i)}</c:spPr><c:invertIfNegative val="0"/>`}`
@@ -678,7 +700,7 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
   const late = sheets.flatMap(({ name, rows }, s, _, plan = plans[s], cut = plan ? rows.slice(1).filter((row) => Number(numeric(row[plan.end] ?? '')?.[0]) >= plan.after) : []) => (plan && cut.length
     ? [`The periods of the Gantt chart on ${name} end on ${new Date((plan.after - 25570) * 864e5).toISOString().slice(0, 10)}, before these tasks do: ${cut.slice(0, 10).map((row) => `${row.find(Boolean)} (${row[plan.end]})`).join('; ')}. Add periods up to the last end.`] : []))
   // Each formula's result as the brain reads it, in the order the cells come.
-  const read = book.flatMap(({ cells }) => [...cells.values()].flatMap(({ formula, result }) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, said(result)])])))
+  const read = book.flatMap(({ cells }, s) => [...cells].flatMap(([ref, { formula, result }]) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, readAt(s, columnIndex(/^[A-Z]+/.exec(ref)?.[0] ?? ''), Number(/\d+$/.exec(ref)?.[0]), result)])])))
   const n = sheets.length, drawn = worksheets.flatMap(({ charts: own }, i) => (own.length ? [/** @type {const} */ ([i + 1, own])] : []))
   return { checks: report(book, kept, [amid(book), ...late]), pages: [withResults(content, read)], bytes: await zip({
     '[Content_Types].xml': contentTypes([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ...sheets.map((_, i) => /** @type {[string, string]} */ ([`xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])),

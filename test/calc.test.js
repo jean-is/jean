@@ -103,6 +103,8 @@ test('calc: INDEX and MATCH, exactly or in sorted order; VLOOKUP; dates and text
     ['MATCH("A",A1:A3,0)', 2], ['MATCH("?",A1:A3,0)', 1], ['MATCH(25,B1:B3,1)', 2], ['MATCH(25,B1:B3)', 2], ['MATCH(5,B1:B3,1)', '#N/A'], ['MATCH(25,D1:D3,-1)', 1], ['MATCH("z",A1:A3,0)', '#N/A'],
     ['INDEX(C1:C3,MATCH("c",A1:A3,0))', 3], ['VLOOKUP("c",A1:C3,3,FALSE)', 3], ['VLOOKUP(25,B1:C3,2)', 2], ['VLOOKUP("x",A1:C3,2,0)', '#N/A'],
     ['DATE(2027,1,31)', 46418], ['EDATE(46418,1)', 46446], ['EOMONTH(46418,1)', 46446], ['YEAR(46446)', 2027], ['MONTH(46446)', 2], ['DAY(46446)', 28],
+    // A date written as text, a head's, is that day in a sum or a date's function, as Excel reads it; one that is no day stays text.
+    ['EDATE("2027-01-31",1)', 46446], ['"2027-01-31"+1', 46419], ['YEAR("2027-01-31")', 2027], ['"2027-02-30"+1', '#VALUE!'], ['"2027-01-31"&""', '2027-01-31'],
     ['LEN("héllo")', 5], ['UPPER(A1)&LOWER("X")', 'Bx'], ['LEFT("Budget",3)&RIGHT("Budget")&MID("Budget",2,2)', 'Budtud'], ['CONCAT(A1,B1,"!")', 'b10!'], ['TRIM("  a   b ")', 'a b'],
   ])) assert.equal(one(formula, cells), expected, formula)
 })
