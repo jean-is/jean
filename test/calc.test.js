@@ -161,6 +161,11 @@ test('calc: what the brain is told: where an error starts, the loops, formulas k
   const fine = book({ S: { A1: 1, B1: '=A1+1' } })
   calculate(fine)
   assert.equal(report(fine), '')
+  // A check that came to FALSE is told apart, to say in the answer, as a gap may be the user's: an equality, two figures that should
+  // agree; never a threshold, a flag either way, nor a FALSE inside another function.
+  const checked = book({ Checks: { A1: 5, B1: 4, C1: '=ROUND(A1-B1,2)=0', C2: '=SUM(A1:B1)=9', C3: '=A1<0', C4: '=A1>=B1', C5: '=A1<>A1', C6: '=IF(A1=B1,TRUE,FALSE)', C7: '=A1=A1', C8: '=AND(A1=B1,TRUE)' } })
+  calculate(checked)
+  assert.equal(report(checked), 'These checks came to FALSE: Checks!C1 (=ROUND(A1-B1,2)=0). Say so in the answer, and fix those that a mistake in the workbook made FALSE.')
   // A long list is cut, saying how many more.
   const many = book({ S: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`A${i + 1}`, '=1/0'])) })
   calculate(many)

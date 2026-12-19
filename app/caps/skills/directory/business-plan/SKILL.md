@@ -142,8 +142,8 @@ Make the workbook with `write`, so that whoever reads it can follow every figure
    - Another scenario's figures are the model's: choose it with `edit`, `read` what the formulas came to, and choose Base again. Never type or guess one.
 8. **A Gantt chart** goes on a sheet of its own.
    - Left of the periods, five columns in this order: task (a few words), phase, start, end, status. The details (owner, cost, what it waits for) go on another sheet.
-   - Start and end typed as dates (2027-03-01), never formulas: the bars are drawn from them.
+   - Start and end as dates, typed (2027-03-01) or, where one follows from another, a formula (=EDATE(C2,3), =D2+1): the bars are drawn from them.
    - Seven phases at most, the tasks grouped under them.
    - A column per month headed by its first day (2027-01-01), left empty, from the month of the earliest start to that of the latest end.
-9. **Name the file** in the user's language ("Business plan 2027-2031.xlsx"). Fix what `write` reports, then `read` the file, each formula with what it came to, and fix any check that came to FALSE before answering.
+9. **Name the file** in the user's language ("Business plan 2027-2031.xlsx"). Fix what `write` reports; a check it says came to FALSE, fix when a mistake made it so, else say why in the answer. Then `read` the file, each formula with what it came to, before answering.
 10. **The answer:** in a few sentences, what the plan shows (revenue, the result, the lowest cash and when, the lowest DSCR, the return), with the figures the workbook worked out, the assumptions they rest on, and the checks that fail. Give no investment advice: the plan is the user's to present and defend.

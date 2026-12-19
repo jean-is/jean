@@ -287,15 +287,21 @@ export function amid(sheets) {
   return found.length ? `These hold a number typed where the formulas on either side work theirs out, which Excel flags: ${listed(found)} Make each a formula like theirs, or leave it empty in a row of words alone.` : ''
 }
 
+/** A formula's own operators, what its parentheses and quotes hold left out: an equality's `=` shows in it. @param {string} formula */
+const outer = (formula) => { for (formula = formula.replace(/"(?:[^"]|"")*"/g, '""'); /\([^()]*\)/.test(formula);) formula = formula.replace(/\([^()]*\)/g, ''); return formula }
+
 /**
  * What the brain is told of a workbook's formulas, so that it fixes them before saying the file works: the cells where an error starts,
- * the loops, formulas kept as text, what else was found (`notes`), functions Jean doesn't work out; '' when all is well. @param {Sheet[]} sheets
+ * the loops, formulas kept as text, what else was found (`notes`), functions Jean doesn't work out; '' when all is well. Apart, the checks
+ * that came to FALSE, to say in the answer, as a gap may be the user's: an equality, two figures that should agree (=ROUND(B4-C4,2)=0);
+ * never a threshold (=B4<0), a flag either way, nor an equality inside another function. @param {Sheet[]} sheets
  * @param {[string, string, string][]} [kept] each formula saved as text: its sheet's name, its cell and what it says @param {string[]} [notes]
  */
 export function report(sheets, kept = [], notes = []) {
   const cells = sheets.flatMap((sheet) => [...sheet.cells].flatMap(([ref, cell]) => (cell.formula === undefined ? [] : [{ where: at(sheet.name, ref), cell, code: cell.result instanceof Fail ? cell.result.code : null }])))
   const errors = cells.filter(({ code }) => code?.startsWith('#')), first = errors.filter(({ cell }) => !cell.inherited), loops = cells.filter(({ cell }) => cell.loop)
   const missing = [...new Set(cells.flatMap(({ cell, code }) => (code === '' ? cell.missing ?? [] : [])))], more = errors.length - first.length
+  const failed = cells.filter(({ cell }) => cell.result === false && /(^|[^<>])=/.test(outer(String(cell.formula))))
   const fix = [
     first.length ? `These cells show an error in Excel: ${listed(first.map(({ where, cell, code }) => `${where} shows ${code} (=${cell.formula})`))}` : '',
     more ? `${more} more ${more === 1 ? 'cell shows' : 'cells show'} an error that comes from another.` : '',
@@ -303,5 +309,6 @@ export function report(sheets, kept = [], notes = []) {
     kept.length ? `These were saved as text, not formulas, as Jean saves only formulas that work out from the workbook alone: ${listed(kept.map(([name, ref, value]) => `${at(name, ref)}: ${value}`))}` : '',
     ...notes,
   ].filter(Boolean)
-  return [...fix, fix.length ? 'Fix them before saying the file works.' : '', missing.length ? `Excel works out what uses ${missing.join(', ')}, which Jean can't check.` : ''].filter(Boolean).join(' ')
+  return [...fix, fix.length ? 'Fix them before saying the file works.' : '', missing.length ? `Excel works out what uses ${missing.join(', ')}, which Jean can't check.` : '',
+    failed.length ? `These checks came to FALSE: ${listed(failed.map(({ where, cell }) => `${where} (=${cell.formula})`))} Say so in the answer, and fix those that a mistake in the workbook made FALSE.` : ''].filter(Boolean).join(' ')
 }

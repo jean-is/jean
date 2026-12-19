@@ -459,6 +459,9 @@ const width = (text) => [...text].reduce((sum, char) => sum + (/[\u1100-\u115F\u
 
 /** The months' names in some languages, short and long, which head periods as years and quarters do. */
 const MONTHS = new Set(['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'ar'].flatMap((lang) => Array.from({ length: 24 }, (_, i) => new Intl.DateTimeFormat(lang, { month: i < 12 ? 'short' : 'long' }).format(new Date(2001, i % 12, 15)).toLowerCase().replace(/\.$/, ''))))
+/** The word for a year in some languages: a whole number from 1900 to 2100 whose label holds it is one, beside amounts too (=YEAR(B5)). */
+const YEARS = new Set(['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'ar', 'ru', 'pl', 'tr'].map((lang) => String(new Intl.DisplayNames(lang, { type: 'dateTimeField' }).of('year')).toLowerCase().replace(/^ال/, '')))
+const yearly = (/** @type {string} */ words, /** @type {number | undefined} */ value) => Number.isInteger(value) && Number(value) >= 1900 && Number(value) <= 2100 && words.toLowerCase().split(/[^\p{L}]+/u).some((word) => YEARS.has(word))
 /** Whether a head names a period: a year (2027, FY2027, 2027E), a quarter, a month or a year counted (Q1, T3, M12, Y1, 3月, Jan '27, March). @param {string} [head] */
 const isPeriod = (head = '') => /(^|\D)(19|20)\d\d(\D|$)|^\p{L}{1,5}\.?[\s'-]{0,2}\d{1,2}$|^\d{1,2}\s?\p{L}{1,3}$/u.test(head.trim()) || MONTHS.has(head.trim().toLowerCase().replace(/\.$/, ''))
 /** How many decimals a number needs: those written, up to two; a figure computed, fewer the larger it is, enough below 1 to show it. @param {number} value */
@@ -480,14 +483,16 @@ const MARK = /^[█▓▒░■□▪●◆◇✓✔xX\s]+$/
 /**
  * The Gantt chart a sheet holds: a run of three columns or more headed by dates in order, each a period from its date to the next's,
  * and to their left the first two columns whose cells are dates, each row's start and end, and the first whose words come back, two to
- * seven of them (a phase, a lot), its group. @param {string[][]} rows
+ * seven of them (a phase, a lot), its group. A date is typed, or a formula that comes to a day within a year of the periods (=EDATE(C2,1)).
+ * @param {string[][]} rows @param {(row: number, column: number) => unknown} [result] what a formula came to, by its row and column from 0
  * @returns {{ start: number, end: number, first: number, last: number, after: number, months: boolean, group: number, groups: string[] } | null} after: the day the last period ends before
  */
-export function timeline(rows) {
+export function timeline(rows, result = () => undefined) {
   const days = rows.length > 1 ? rows[0].map((value) => (numeric(value)?.[1] === 4 ? Number(numeric(value)?.[0]) : NaN)) : []
   const first = days.findIndex((day, i) => day < days[i + 1] && days[i + 1] < days[i + 2])
   const last = first + days.slice(first).findIndex((day, i, all) => !(all[i + 1] > day))
-  const [start, end] = (rows[0] ?? []).slice(0, Math.max(first, 0)).flatMap((_, c) => (rows.slice(1).some((row) => numeric(row[c] ?? '')?.[1] === 4) && rows.slice(1).every((row) => !row[c] || numeric(row[c])?.[1] === 4) ? [c] : []))
+  const day = (/** @type {string} */ value, /** @type {number} */ r, /** @type {number} */ c, at = computes(value) && result(r, c)) => numeric(value)?.[1] === 4 || (typeof at === 'number' && Math.abs(at - (days[first] + days[last]) / 2) <= (days[last] - days[first]) / 2 + 366)
+  const [start, end] = (rows[0] ?? []).slice(0, Math.max(first, 0)).flatMap((_, c) => (rows.slice(1).some((row, r) => row[c] && day(row[c], r + 1, c)) && rows.slice(1).every((row, r) => !row[c] || day(row[c], r + 1, c)) ? [c] : []))
   if (end === undefined) return null
   // A month or a quarter on in months, so that the last ends with its month; else as long as the one before.
   const months = rows[0].slice(first, last + 1).every((value) => value.endsWith('-01')), [year, month] = rows[0][last].split('-').map(Number), [, before] = rows[0][last - 1].split('-').map(Number)
@@ -529,7 +534,8 @@ const AXES = '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/>
 async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
   const { amid, calculate, columnOf: columnIndex, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
   const shared = (/** @type {string} */ text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
-  const plans = sheets.map(({ rows }) => timeline(rows)), kept = /** @type {[string, string, string][]} */ ([])
+  let plans = sheets.map(({ rows }) => timeline(rows))
+  const kept = /** @type {[string, string, string][]} */ ([])
   /** What a cell holds: a period's mark drawn by hand, which its fill now draws, left out. @param {number} s @param {number} c @param {string} value */
   const held = (s, c, value) => (plans[s] && c >= Number(plans[s]?.first) && c <= Number(plans[s]?.last) && MARK.test(value) ? '' : value)
   // Each cell as the formulas read it: a head row's words, a period's date, a number, a formula that only computes, or text.
@@ -539,10 +545,13 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     return /** @type {[string, import('../files/calc.js').Cell][]} */ (value ? [[ref, number ? { value: number[0] } : !head && computes(value) ? { formula: value.slice(1) } : { value }]] : [])
   }))) }))
   calculate(book)
+  // A Gantt chart's dates may be formulas, now worked out, shown as dates.
+  plans = sheets.map(({ rows }, s) => timeline(rows, (r, c) => book[s].cells.get(`${column(c)}${r + 1}`)?.result))
+  const dates = plans.map((plan) => [plan?.start, plan?.end])
   const styles = sheetStyles(look), [, face] = faces(look), hues = [look.colour ?? '#4472C4', ...APART], charts = /** @type {string[]} */ ([]), modelled = sheets.some(({ rows }) => rows.slice(1).some((row) => row.some(computes)))
   // Each sheet's numbers and formulas by "column,row" (from 0 and from 1), with their style; what each comes to, NaN where it is no number;
   // and its totals' rows, from 1: a label that says so, or a sum of the rows above.
-  const known = sheets.map(({ rows }) => new Map(/** @type {[string, [number, number]][]} */ (rows.flatMap((row, r) => (r || rows.length === 1 ? row.flatMap((value, c) => (numeric(value) || computes(value) ? [[`${c},${r + 1}`, numeric(value) ?? [NaN, 0]]] : [])) : [])))))
+  const known = sheets.map(({ rows }, s) => new Map(/** @type {[string, [number, number]][]} */ (rows.flatMap((row, r) => (r || rows.length === 1 ? row.flatMap((value, c) => (numeric(value) || computes(value) ? [[`${c},${r + 1}`, numeric(value) ?? [NaN, dates[s].includes(c) ? 4 : 0]]] : [])) : [])))))
   const results = known.map((numbers, s) => new Map([...numbers].map(([key, [value]], _, __, [c, r] = key.split(',').map(Number), result = book[s].cells.get(`${column(c)}${r}`)?.result) => [key, Number.isNaN(value) ? (typeof result === 'number' ? Number(result.toPrecision(15)) : NaN) : value])))
   const totals = sheets.map(({ rows }, s) => new Set(rows.flatMap((row, r) => (rows.length > 1 && r > 0 && (/^total/i.test(row.find((value, c) => value && !known[s].has(`${c},${r + 1}`)) ?? '')
     || row.some((value) => ((match) => match?.[1].toUpperCase() === 'SUM' && match[2].toUpperCase() === match[4].toUpperCase() && Math.max(Number(match[3]), Number(match[5])) <= r)(TOTAL.exec(value)))) ? [r + 1] : []))))
@@ -574,14 +583,26 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     const hue = (/** @type {number} */ i) => `<a:solidFill><a:srgbClr val="${hues[i % hues.length].slice(1).toUpperCase()}"/></a:solidFill>`, names = /** @type {string[]} */ ([])
     /** @param {string} tag @param {(string | number | undefined)[]} values @param {string} [head] */
     const cache = (tag, values, head = '') => `<c:${tag}>${head}<c:ptCount val="${values.length}"/>${values.map((value, k) => (value === undefined || Number.isNaN(value) ? '' : `<c:pt idx="${k}"><c:v>${xml(String(value))}</c:v></c:pt>`)).join('')}</c:${tag}>`
-    const each = [series ?? []].flat().map((ref, i) => {
+    // A range of several rows and columns, as Excel reads one: a series a row, or a column where it runs further down than across.
+    const split = (/** @type {unknown} */ ref, [, on = '', a, b, c, d] = /^(.*!)?\$?([A-Z]{1,3})\$?(\d+):\$?([A-Z]{1,3})\$?(\d+)$/i.exec(String(ref).trim()) ?? []) => {
+      const [[left, right], [top, bottom]] = a ? bounds([[columnIndex(a), Number(b)], [columnIndex(c), Number(d)]]) : [[0, 0], [0, 0]], across = right - left >= bottom - top
+      return left === right || top === bottom ? [ref] : Array.from({ length: across ? bottom - top + 1 : right - left + 1 }, (_, k) => (across ? `${on}${column(left)}${top + k}:${column(right)}${top + k}` : `${on}${column(left + k)}${top}:${column(left + k)}${bottom}`))
+    }
+    const labels = /** @type {string[]} */ ([]), each = [series ?? []].flat().flatMap((ref) => split(ref)).map((ref, i) => {
       const { sheet, cells, row } = cellsOf(ref, s), { rows, name } = sheets[sheet], [[left, right], [top, bottom]] = bounds(cells), on = `'${name.replace(/'/g, "''")}'!`, points = Array.from({ length: row ? right - left + 1 : bottom - top + 1 }, (_, k) => (row ? [left + k, top] : [left, top + k]))
+      // Each point's label as its cell shows it, a formula's by what it came to (=A2+1, a year).
+      const label = (/** @type {number} */ c, /** @type {number} */ r, text = rows[r - 1]?.[c] ?? '') => (computes(text) ? said(book[sheet].cells.get(`${column(c)}${r}`)?.result) : text)
+      if (!i) labels.push(...points.map(([c, r]) => (row ? label(c, 1) : label(0, r))))
       names.push((row ? rows[top - 1].find((value, k) => value && !known[sheet].has(`${k},${top}`)) : rows[0][left]) || String(ref))
       return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xml(names[i])}</c:v></c:tx>${type === 'line' ? `<c:spPr><a:ln w="28575" cap="rnd">${hue(i)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>` : type === 'doughnut' ? `<c:spPr><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr>${points.map((_, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${hue(k)}</c:spPr></c:dPt>`).join('')}` : `<c:spPr>${hue(i)}</c:spPr><c:invertIfNegative val="0"/>`}`
-        + `<c:cat><c:strRef><c:f>${xml(on + (row ? fixed(left, 1, right, 1) : fixed(0, top, 0, bottom)))}</c:f>${cache('strCache', points.map(([c, r]) => (row ? rows[0][c] : rows[r - 1][0])))}</c:strRef></c:cat><c:val><c:numRef><c:f>${xml(on + fixed(left, top, right, bottom))}</c:f>${cache('numCache', points.map(([c, r]) => results[sheet].get(`${c},${r}`)), '<c:formatCode>General</c:formatCode>')}</c:numRef></c:val>${type === 'line' ? '<c:smooth val="0"/>' : ''}</c:ser>`
+        + `<c:cat><c:strRef><c:f>${xml(on + (row ? fixed(left, 1, right, 1) : fixed(0, top, 0, bottom)))}</c:f>${cache('strCache', points.map(([c, r]) => (row ? label(c, 1) : label(0, r))))}</c:strRef></c:cat><c:val><c:numRef><c:f>${xml(on + fixed(left, top, right, bottom))}</c:f>${cache('numCache', points.map(([c, r]) => results[sheet].get(`${c},${r}`)), '<c:formatCode>General</c:formatCode>')}</c:numRef></c:val>${type === 'line' ? '<c:smooth val="0"/>' : ''}</c:ser>`
     }).join(''), heading = title || (names.length > 1 ? '' : names[0])
+    // Labels more than a chart's width shows side by side, about 420 pixels of 7 a character: every second, third…, and under bars, which
+    // Jean's pane labels each, tilted.
+    const need = (labels.length * (Math.max(0, ...labels.map(width)) * 7 + 8)) / 420, tilted = type === 'line' ? '' : '<c:txPr><a:bodyPr rot="-2700000" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>'
+    const axes = need > 1 ? AXES.replace('<c:tickLblPos val="low"/>', `$&${tilted}`).replace('<c:noMultiLvlLbl', `<c:tickLblSkip val="${[2, 3, 4, 6, 12].find((k) => k >= need) ?? Math.ceil(need)}"/>$&`) : AXES
     const plot = type === 'doughnut' ? `<c:doughnutChart><c:varyColors val="1"/>${each}<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:showLeaderLines val="1"/></c:dLbls><c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
-      : type === 'line' ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${each}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${AXES}` : `<c:barChart><c:barDir val="col"/><c:grouping val="${type === 'bar' ? 'clustered' : 'stacked'}"/><c:varyColors val="0"/>${each}<c:gapWidth val="60"/>${type === 'bar' ? '' : '<c:overlap val="100"/>'}<c:axId val="1"/><c:axId val="2"/></c:barChart>${AXES}`
+      : type === 'line' ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${each}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${axes}` : `<c:barChart><c:barDir val="col"/><c:grouping val="${type === 'bar' ? 'clustered' : 'stacked'}"/><c:varyColors val="0"/>${each}<c:gapWidth val="60"/>${type === 'bar' ? '' : '<c:overlap val="100"/>'}<c:axId val="1"/><c:axId val="2"/></c:barChart>${axes}`
     charts.push(`${HEAD}<c:chartSpace xmlns:c="${CHART}" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}"><c:roundedCorners val="0"/><c:chart>${heading ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr sz="1200" b="1"/><a:t>${xml(heading)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ''}<c:autoTitleDeleted val="${heading ? 0 : 1}"/><c:plotArea><c:layout/>${plot}</c:plotArea>${names.length > 1 || type === 'doughnut' ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`
       + `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900">${look.ink ? `<a:solidFill><a:srgbClr val="${look.ink.slice(1).toUpperCase()}"/></a:solidFill>` : ''}<a:latin typeface="${xml(face)}"/></a:defRPr></a:pPr></a:p></c:txPr></c:chartSpace>`)
     return title || names.join(', ')
@@ -593,7 +614,7 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
     const first = plan ? -1 : heads.findIndex((_, c) => c > 0 && [0, 1, 2].every((k) => isPeriod(heads[c + k]))), groupOf = /** @type {Map<string, string>} */ (new Map()), groups = /** @type {Map<string, number[]>} */ (new Map())
     numbers.forEach(([, style], key) => {
       const [c, r] = key.split(',').map(Number), row = rows[r - 1], words = `${heads[c] ?? ''} ${row.filter((value, k) => !numbers.has(`${k},${r}`) && (k === 0 || value.length < 5)).join(' ')}`
-      const kind = style === 4 ? 'd' : /^=COUNT/i.test(row[c]) ? 'c' : style ? 'p' : words.includes('%') ? '%' : /(^|[\s(])[x×](?=$|[\s)])/i.test(words) ? 'x' : 'n', [, , left, top] = TOTAL.exec(row[c]) ?? []
+      const kind = style === 4 ? 'd' : /^=COUNT/i.test(row[c]) ? 'c' : style ? 'p' : words.includes('%') ? '%' : /(^|[\s(])[x×](?=$|[\s)])/i.test(words) ? 'x' : yearly(words, values.get(key)) ? 'y' : 'n', [, , left, top] = TOTAL.exec(row[c]) ?? []
       // A total looks like what it adds up.
       const group = (kind === 'n' && left && groupOf.get(`${columnIndex(left)},${top}`)) || `${first > 0 && c >= first ? `r${r}` : `c${c}`}${kind}`
       groupOf.set(key, group)

@@ -635,6 +635,36 @@ test('xlsx: charts of rows or columns, on their sheet or another, in parts of th
   assert.match((await extractPages(file.name, file.bytes) ?? []).join('\n'), /Sheet: Year 1 costs\nItem\tAmount\nFood\t435.6\nStaff\t520\nTotal\t=SUM\(B2:B3\) → 955.6/)
 })
 
+test('xlsx: what formulas come to shows as it is: a Gantt chart\'s dates, a year beside amounts, a chart\'s labels; a range of rows and columns is a series each, and labels too many for the axis every few (D785)', async () => {
+  // A Gantt chart whose dates follow from the first: its bars drawn from them, each shown as a date.
+  const gantt = '# Planning\n\n| Tâche | Phase | Début | Fin | 2027-01-01 | 2027-02-01 | 2027-03-01 | 2027-04-01 |\n|---|---|---|---|---|---|---|---|\n'
+    + '| Études | Amont | 2027-01-04 | =EDATE(C2,1) | | | | |\n| Permis | Amont | =D2+1 | =C3+30 | | | | |\n| Travaux | Chantier | =D3+1 | =EDATE(C4,1) | | | | |'
+  const planned = (await parts((await makeFile('Plan.xlsx', gantt, { date: DATE })).bytes))
+  assert.match(planned['xl/worksheets/sheet1.xml'], /<conditionalFormatting sqref="E2:G4">.*AND\(\$C2&lt;F\$1,\$D2&gt;=E\$1\)/)
+  assert.deepEqual(['C2', 'D2', 'C3', 'D4'].map((ref) => looks(planned, ref).format), ['date', 'date', 'date', 'date'])
+  assert.deepEqual(timeline([['T', 'Start', 'End', '2027-01-01', '2027-02-01', '2027-03-01'], ['a', '2027-01-04', '=B2+5'], ['b', '=C2+1', '=B3+80']], (r, c) => ({ '1,2': 46392, '2,2': 46392, '2,1': 46391 })[`${r},${c}`]), { start: 1, end: 2, first: 3, last: 5, months: true, group: -1, groups: [], after: 46478 })
+  // A cost column of formulas is no column of dates.
+  assert.equal(timeline([['T', 'Start', 'Cost', '2027-01-01', '2027-02-01', '2027-03-01'], ['a', '2027-01-04', '=5*2']], () => 10), null)
+  // A year a formula finds, beside amounts, shows bare, its label saying so in the user's language; an amount stays one.
+  const summary = '# Synthèse\n\n| Indicateur | Valeur |\n|---|---|\n| Apport (k€) | 2000 |\n| Mise en service | 2029-07-01 |\n| Année de mise en service | =YEAR(B3) |\n| Year of the lowest DSCR | =B4+17 |\n| Dette (k€) | =B2*3 |'
+  const shown = await parts((await makeFile('S.xlsx', summary, { date: DATE })).bytes)
+  assert.deepEqual(['B2', 'B4', 'B5', 'B6'].map((ref) => looks(shown, ref).format), ['#,##0', '0', '0', '#,##0'])
+  // A chart over a column of years worked out: its labels are the years, not their formulas; a range of two columns, a series each.
+  const years = '# Dette\n\n| Année | Annuité | Intérêts |\n|---|---|---|\n| 2029 | 522 | 273 |\n| =A2+1 | 522 | 262 |\n| =A3+1 | 522 | 251 |\n\n```json\n{"charts":[{"type":"bar","series":"B2:C4"}]}\n```'
+  const chart = (await parts((await makeFile('D.xlsx', years, { date: DATE })).bytes))['xl/charts/chart1.xml']
+  assert.deepEqual([...chart.matchAll(/<c:tx><c:v>([^<]*)<\/c:v><\/c:tx>/g)].map((match) => match[1]), ['Annuité', 'Intérêts'])
+  assert.deepEqual([...chart.matchAll(/<c:val><c:numRef><c:f>([^<]*)<\/c:f>/g)].map((match) => match[1]), ["'Dette'!$B$2:$B$4", "'Dette'!$C$2:$C$4"])
+  assert.match(chart, /<c:strCache><c:ptCount val="3"\/><c:pt idx="0"><c:v>2029<\/c:v><\/c:pt><c:pt idx="1"><c:v>2030<\/c:v><\/c:pt><c:pt idx="2"><c:v>2031<\/c:v><\/c:pt><\/c:strCache>/)
+  assert.doesNotMatch(chart, /tickLblSkip/)
+  // Twenty-four months of cash headed by their first days, as a brain heads them: a label every six, as many as the axis shows side by
+  // side; twenty years, every second, tilted under bars.
+  const months = Array.from({ length: 24 }, (_, k) => new Date(Date.UTC(2027, k, 1)).toISOString().slice(0, 10))
+  const cash = `# Trésorerie\n\n| Poste | ${months.join(' | ')} |\n|${'---|'.repeat(25)}\n| Trésorerie fin de mois | ${months.map((_, k) => 100 - k * 10).join(' | ')} |\n\n\`\`\`json\n{"charts":[{"type":"line","series":"Trésorerie fin de mois"}]}\n\`\`\``
+  assert.match((await parts((await makeFile('T.xlsx', cash, { date: DATE })).bytes))['xl/charts/chart1.xml'], /<c:lblOffset val="100"\/><c:tickLblSkip val="6"\/><c:noMultiLvlLbl val="0"\/>/)
+  const twenty = `# Résultat\n\n| Poste | ${Array.from({ length: 20 }, (_, k) => 2029 + k).join(' | ')} |\n|${'---|'.repeat(21)}\n| EBITDA | ${Array.from({ length: 20 }, () => 714).join(' | ')} |\n\n\`\`\`json\n{"charts":[{"series":"EBITDA"}]}\n\`\`\``
+  assert.match((await parts((await makeFile('R.xlsx', twenty, { date: DATE })).bytes))['xl/charts/chart1.xml'], /<c:tickLblPos val="low"\/><c:txPr><a:bodyPr rot="-2700000" vert="horz"\/>.*<c:tickLblSkip val="2"\/>/)
+})
+
 test('xlsx: a hint that can\'t be followed says why, for the brain to write it again (D785)', async () => {
   const plan = (/** @type {object} */ hints) => makeFile('p.xlsx', `# P&L\n\n| Item | 2027 | 2028 |\n|---|---|---|\n| Revenue | 100 | 120 |\n| Note | ok | ok |\n\n\`\`\`json\n${JSON.stringify(hints)}\n\`\`\``, { date: DATE })
   await assert.rejects(plan({ charts: [{ series: 'Costs!Revenue' }] }), /^Error: "Costs!Revenue" names no sheet of the workbook, which has P&L\.$/)
