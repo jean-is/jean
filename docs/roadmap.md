@@ -25,6 +25,8 @@ Everything above is checked end to end with `npm run e2e` in Chromium and WebKit
 
 The big things ahead, in this order. Each starts once the one before is done, unless it waits on someone outside the code; the checklists below run beside them.
 
+Until four weeks after 1.0.0, only the first three rows move, and nothing new is built: no new capability, only fixes, deletions and what the launch needs (D787). What comes after the launch is then chosen from what the first people ask for ([open-questions.md](open-questions.md#after-the-launch)).
+
 | Order | Theme | What it brings | Done when |
 |---|---|---|---|
 | **1** | Safe together | What D734 promises a task worked on together, now that Together is live on jean.is: memory off there unless turned on, the card before a task is first shared saying what it holds of the person's own, and going back kept to the person's own last request (D188) | Two people share a task on jean.is, one with memories: nothing of them reaches the other, the card says what goes, and neither can take back the other's request |

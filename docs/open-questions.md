@@ -2,6 +2,13 @@
 
 What is still undecided. An answered question becomes an entry in [decisions.md](decisions.md) and leaves this page.
 
+## After the launch
+
+- **What comes first once 1.0 is out (D787):** to decide from what the first people ask for, among three:
+  - a guide by voice, which sees the person's screen as they talk, points where to click and says the step, and never clicks itself (D93, D699, D715);
+  - Jean kept running on the person's own computer, its routines going on with the window closed and the phone as its remote through the relay: the third part of Between Jeans, brought forward (D45);
+  - the order under [Next](roadmap.md#next) as it stands.
+
 ## Answer certificates
 
 What the certificates' next steps hang on ([certificates.md](certificates.md)):
