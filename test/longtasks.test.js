@@ -107,14 +107,16 @@ test("a task runs through Jean's own loop and capabilities in Node, the room sta
   const brain = { brain: /** @type {any} */ ({ id: 'scripted', provider: 'custom', api: 'openai', baseURL: 'http://127.0.0.1:9/v1', model: 'scripted' }) }
   const files = [{ name: 'sales.csv', bytes: new TextEncoder().encode('region,sales\nNorth,1200\nSouth,950\n') }]
   const plan = (/** @type {string[]} */ status) => ['plan', { entries: [{ content: 'Read', status: status[0] }, { content: 'Write', status: status[1] }] }]
-  // Shared files: a plan the person confirms, a file read and one made, every step settled.
+  // Shared files: a plan the person confirms, a file read and one made, changed and read again as Jean reads it, every step settled.
   const shared = await runTask({ ...brain, stream: /** @type {any} */ (scripted([[plan(['in_progress', 'pending'])], [['read', { file: 'sales.csv' }]],
-    [['write', { name: 'Report.docx', content: '# Sales\n\nNorth sold 1200.' }]], [plan(['completed', 'completed'])], 'end'])) },
+    [['write', { name: 'Report.docx', content: '# Sales\n\nNorth sold 1200.' }]], [['edit', { file: 'Report.docx', old: '1200', new: '1,200' }]], [['read', { file: 'Report.docx' }]],
+    [plan(['completed', 'completed'])], 'end'])) },
   { lang: 'en', request: 'Write a report of these sales.', files, where: 'files', features: { plan: true, compact: true, keep: 0 }, window: 32000, user: willing }, join(dir, 'a'))
   assert.equal(shared.error, undefined)
   assert.deepEqual(shared.made.map((file) => file.name), ['Report.docx'])
-  assert.match(await textOf(shared.made[0]), /North sold 1200/)
-  assert.deepEqual(planOf(shared.records), { first: 0, plans: 2, entries: 2, settled: true, steps: 5 })
+  assert.match(await textOf(shared.made[0]), /North sold 1,200/)
+  assert.deepEqual(shared.records.flatMap(({ update }) => (update?.sessionUpdate === 'tool_call' && ['edit', 'read'].includes(String(update.name)) && update.status && update.status !== 'in_progress' ? [`${update.name} ${update.status}`] : [])), ['read completed', 'edit completed', 'read completed'])
+  assert.deepEqual(planOf(shared.records), { first: 0, plans: 2, entries: 2, settled: true, steps: 7 })
   assert.ok(shared.records.some(({ update }) => update?.sessionUpdate === 'plan' && update._meta?.confirmed))
   // A folder: stopped after two steps, Keep going pressed, a change asked first and allowed, a steer read between steps.
   const steer = { ...willing, steer: { after: 1, text: 'Add the South too.' } }

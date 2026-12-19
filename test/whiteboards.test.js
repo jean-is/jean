@@ -151,9 +151,9 @@ test('svgOf: the board as a picture, its words escaped in HTML that wraps in its
 })
 
 test('found through its skill: `skill`’s line says what whiteboard is read for after the names, in the words measured, and nothing once policy leaves it out', () => {
-  const names = DIRECTORY.map((entry) => entry.name)
-  assert.equal(readFor(names), '; read whiteboard for a brainstorm, a retrospective or things to sort into groups with others, in place of a list or a table')
-  assert.equal(readFor(names.filter((name) => name !== 'whiteboard')), '')
+  const names = DIRECTORY.map((entry) => entry.name), plan = '; read business-plan for a business plan, or a company’s or a project’s budget, cash plan or financing'
+  assert.equal(readFor(names), `${plan}; read whiteboard for a brainstorm, a retrospective or things to sort into groups with others, in place of a list or a table`)
+  assert.equal(readFor(names.filter((name) => name !== 'whiteboard')), plan)
   assert.equal(readFor([]), '')
 })
 
@@ -162,17 +162,17 @@ test('found through its skill once Skills is found: <skills> gives whiteboard wh
   const said = 'Notes in sections, to sort ideas together; read whiteboard for a brainstorm, a retrospective or things to sort into groups with others, in place of a list or a table'
   assert.equal(listedOwn(own, []).find((one) => one.name === 'whiteboard')?.description, said)
   assert.equal(listedOwn(own, [/** @type {any} */ (own.find((entry) => entry.name === 'whiteboard'))]).find((one) => one.name === 'whiteboard')?.description, said)
-  assert.ok(listedOwn(own, []).every((one) => one.name === 'whiteboard' || !one.description.includes('; read ')))
+  assert.ok(listedOwn(own, []).every((one) => DIRECTORY.find((entry) => entry.name === one.name)?.when || !one.description.includes('; read ')))
   // Policy denying Whiteboards keeps the skill from the directory Skills lists (directory() in caps/skills/skills.js), and its words with it.
   assert.ok(!skillLines(listedOwn(own.filter((entry) => entry.cap !== 'whiteboards'), [])).includes('whiteboard'))
 })
 
 test('found through its skill: `skill`’s line names Jean’s own until Skills is found, then none, and says what whiteboard is read for either way, in the words measured', () => {
   const names = DIRECTORY.map((entry) => entry.name), plain = 'read the steps of a skill before asking the user anything for it or following it'
-  const use = '; read whiteboard for a brainstorm, a retrospective or things to sort into groups with others, in place of a list or a table'
-  assert.equal(skillLine(names, false), `${plain}: ${names.join(', ')}${use}`)
-  assert.equal(skillLine(names, true), `${plain}${use}`)
+  const use = '; read whiteboard for a brainstorm, a retrospective or things to sort into groups with others, in place of a list or a table', plan = '; read business-plan for a business plan, or a company’s or a project’s budget, cash plan or financing'
+  assert.equal(skillLine(names, false), `${plain}: ${names.join(', ')}${plan}${use}`)
+  assert.equal(skillLine(names, true), `${plain}${plan}${use}`)
   // Policy denying Whiteboards takes its words from the line, and keeping to the organisation's sources takes every name.
-  assert.equal(skillLine(names.filter((name) => name !== 'whiteboard'), true), plain)
+  assert.equal(skillLine(names.filter((name) => name !== 'whiteboard'), true), `${plain}${plan}`)
   assert.equal(skillLine([], false), plain)
 })

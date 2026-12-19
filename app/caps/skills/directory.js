@@ -23,6 +23,8 @@ export const DIRECTORY = Object.freeze([
   { name: 'study-plan', group: 'learning', icon: 'M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M12 7v5l3.5 2' },
   { name: 'relations', group: 'drawn', icon: 'M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 6h8M6.9 7.8l4.2 8.4M17.1 7.8l-4.2 8.4' },
   { name: 'project-plan', group: 'work', icon: 'M4 4.5v15h16M7 7.5h6M9.5 11.5h7M12.5 15.5h5.5' },
+  // Business plan (D786): when the brain reads it, which a detailed brief for a company's budget otherwise writes past.
+  { name: 'business-plan', group: 'work', icon: 'M4 4.5v15h16M7.5 15l3.5-4 3 2.5 4.5-5.5M15 8h3.5v3.5', when: 'a business plan, or a company’s or a project’s budget, cash plan or financing' },
   { name: 'goals', group: 'work', icon: 'M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M7.5 12a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0' },
   { name: 'problem-solving', group: 'work', icon: 'M4 6.5h4.5M4 12h4.5M4 17.5h4.5M8.5 6.5 12 12l-3.5 5.5M12 12h8.5M17 9l3.5 3-3.5 3' },
   { name: 'process-improvement', group: 'work', icon: 'M3.5 8.5h5v7h-5zM15.5 8.5h5v7h-5zM8.5 12h7M13 9.5l2.5 2.5-2.5 2.5' },

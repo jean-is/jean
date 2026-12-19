@@ -6,11 +6,12 @@ import assert from 'node:assert/strict'
 import { gzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
 import { memoryFS, writeJSON } from '../app/core/fs.js'
-import { writeZip } from '../app/core/zip.js'
+import { readZip, writeZip } from '../app/core/zip.js'
 import { saveSkill, parseSkill, skillSteps } from '../app/core/skills.js'
 import { loadSettings } from '../app/core/settings.js'
 import { SCHEMA, indexURL, siteOf, parseIndex, sha256, gitHash, unpack, untar, readIndexes, fetchSkill, bestFit, SkillError } from '../app/caps/skills/sources.js'
-import { DIRECTORY, readDirectory, shownIn } from '../app/caps/skills/directory.js'
+import { DIRECTORY, readDirectory, readFor, shownIn, skillLine } from '../app/caps/skills/directory.js'
+import { makeFile } from '../app/caps/made/formats.js'
 import { followed } from '../app/caps/skills/followed.js'
 import { LOCALES } from './fixtures/locales.js'
 import { schedule, trigger, dueTime, due, inEnglish, localStamp, listRoutines, newRoutine, writeRoutine, parseRoutine } from '../app/caps/routines/schedule.js'
@@ -287,7 +288,7 @@ test('Jean’s own directory: each skill as its SKILL.md says, named in every la
   assert.deepEqual(ready.map((entry) => entry.name), DIRECTORY.map((entry) => entry.name), 'every one can be read')
   assert.ok(ready.every((entry) => entry.digest === '' && entry.description.length > 40 && entry.icon))
   const blocks = await Promise.all(ready.map(async (entry) => parseSkill(await readFile(new URL(entry.url), 'utf8'), entry.url)?.blocks))
-  assert.deepEqual(blocks, [undefined, undefined, ['echarts'], undefined, undefined, undefined, undefined, undefined, undefined, ['echarts'], ['echarts'], ['echarts'], ['echarts'], ['echarts'], ['echarts'], undefined, undefined, ['echarts'], ['geojson', 'mermaid'], ['abc'], ['deck', 'slidev', 'markdown', 'md'], undefined, undefined, undefined, undefined, undefined, ['deck', 'slidev', 'markdown', 'md'], undefined])
+  assert.deepEqual(blocks, [undefined, undefined, ['echarts'], undefined, undefined, undefined, undefined, undefined, undefined, ['echarts'], ['echarts'], undefined, ['echarts'], ['echarts'], ['echarts'], ['echarts'], undefined, undefined, ['echarts'], ['geojson', 'mermaid'], ['abc'], ['deck', 'slidev', 'markdown', 'md'], undefined, undefined, undefined, undefined, undefined, ['deck', 'slidev', 'markdown', 'md'], undefined])
   for (const entry of ready) {
     for (const tag of LOCALES) {
       for (const key of [`title-${tag}`, `text-${tag}`]) {
@@ -300,6 +301,40 @@ test('Jean’s own directory: each skill as its SKILL.md says, named in every la
   const missing = await readDirectory({ fetch: /** @type {typeof fetch} */ (async () => new Response('', { status: 404 })) })
   assert.deepEqual(missing, [], 'one that can’t be read is left out')
   assert.deepEqual(await readDirectory({ fetch: async () => { throw new TypeError('offline') } }), [], 'nor one that can’t be fetched')
+})
+
+// A business plan, a company's budget and cash plan, a project's financing (D786): the hints and formulas its steps show are
+// the ones Jean's writer and calculator take, so that a brain copying them gets a workbook, not an error.
+test('Business plan is one of Jean’s own: `skill`’s line names it and says what it is read for, in the words measured, it is named in the user’s language, and the hints and formulas its steps show are taken as written (D786)', async () => {
+  const fetchFile = async (/** @type {string | URL | Request} */ url) => new Response(await readFile(new URL(String(url))))
+  const plan = (await readDirectory({ fetch: /** @type {typeof fetch} */ (fetchFile) })).find((entry) => entry.name === 'business-plan')
+  assert.equal(plan?.group, 'work')
+  assert.match(skillLine(DIRECTORY.map((entry) => entry.name), false), /, business-plan,/)
+  assert.equal(readFor(['business-plan']), '; read business-plan for a business plan, or a company’s or a project’s budget, cash plan or financing')
+  assert.deepEqual(shownIn(/** @type {any} */ (plan), 'fr'), { title: 'Business plan', text: 'Prévisionnel, budget et trésorerie dans un tableur, avec formules et graphiques' })
+  assert.equal(shownIn(/** @type {any} */ (plan), 'ar').title, 'خطة عمل')
+  const body = String(plan?.body)
+  const hints = [...body.matchAll(/`(\{[^`]*\}|"\w+":\{[^`]*\})`/g)].map(([, json]) => JSON.parse(json.startsWith('{') ? json : `{${json}}`))
+  assert.deepEqual(hints.map((hint) => Object.keys(hint).join()), ['charts,rules', 'rules', 'rules', 'choices'])
+  const [index, check] = ['=INDEX(', '=ROUND('].map((start) => body.slice(body.indexOf(start)).split(/\s/)[0].replace(/[.,;]$/, ''))
+  /** @param {string} name @param {string[][]} rows @param {object} hint */
+  const sheet = (name, rows, hint) => `# ${name}\n\n${rows.map((row, r) => `| ${row.join(' | ')} |${r ? '' : `\n|${'---|'.repeat(row.length)}`}`).join('\n')}\n\n\`\`\`json\n${JSON.stringify(hint)}\n\`\`\`\n`
+  const content = [
+    sheet('Assumptions', [['Assumption', 'In use', 'Base', 'Low', 'High'], ['Scenario', 'Base', '', '', ''], ['Price (€/MWh)', index, '62', '55', '70']], hints[3]),
+    sheet('Cash plan', [['k€', 'Jan 2027', 'Feb 2027', 'Mar 2027'], ['Receipts', '10', '12', '15'], ['Payments', '14', '12', '11'], ['Cash at end of month', '=B2-B3', '=B4+C2-C3', '=C4+D2-D3']], hints[0]),
+    sheet('Debt', [['Debt', '2027', '2028', '2029'], ['DSCR', '1.1', '1.25', '1.4']], hints[1]),
+    sheet('Checks', [['Item', 'Budget', 'Reference', 'Gap', 'Agrees'], ['Works', '100', '90', '=B2-C2', ''], ['Land', '50', '50', '=B3-C3', ''], ['Studies', '20', '20', '=B4-C4', check]], hints[2]),
+  ].join('\n')
+  const made = await makeFile('Business plan 2027-2029.xlsx', content)
+  assert.equal(made.checks, '', 'every formula works out')
+  const files = Object.fromEntries(await Promise.all(readZip(made.bytes).map(async (entry) => [entry.name, new TextDecoder().decode(await entry.read())])))
+  assert.match(files['xl/worksheets/sheet1.xml'], /<dataValidation type="list"[^>]*sqref="B2"><formula1>&quot;Base,Low,High&quot;/)
+  assert.match(files['xl/worksheets/sheet1.xml'], /<c r="B3"[^>]*><f>INDEX\(C3:E3,MATCH\(\$B\$2,\$C\$1:\$E\$1,0\)\)<\/f><v>62<\/v>/, 'In use takes the scenario chosen')
+  assert.match(files['xl/charts/chart1.xml'], /<c:lineChart>/)
+  assert.match(files['xl/worksheets/sheet2.xml'], /sqref="B4:D4"><cfRule type="cellIs" dxfId="11"[^>]*operator="lessThan"><formula>0<\/formula>/, 'cash below zero in red')
+  assert.match(files['xl/worksheets/sheet3.xml'], /sqref="B2:D2"><cfRule type="cellIs" dxfId="9"[^>]*operator="greaterThanOrEqual"><formula>1.3<\/formula>.*sqref="B2:D2"><cfRule type="cellIs" dxfId="11"[^>]*operator="lessThan"><formula>1.2<\/formula>/)
+  assert.match(files['xl/worksheets/sheet4.xml'], /sqref="D2:D4"><cfRule type="cellIs" dxfId="11"[^>]*operator="notEqual"><formula>0<\/formula>/, 'a gap in red')
+  assert.match(files['xl/worksheets/sheet4.xml'], /<c r="E4"[^>]* t="b"><f>ROUND\(B4-C4,2\)=0<\/f><v>1<\/v>/, 'a check comes to TRUE or FALSE')
 })
 
 test('settings are read as written, over the defaults', async () => {

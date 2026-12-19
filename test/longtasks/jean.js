@@ -79,9 +79,13 @@ Object.assign(room, {
   // The project's look, which reads colours from a page's canvas (D601, D664): none here.
   'kit.js': { onPaper: async () => null, onScreen: async () => null, projectKit: async () => null, kits: signal(0) },
   'prices.js': { priceOf: () => null },
+  // A document written again offers Documents (D485), which a task here never shows.
+  'discovery.js': { offerOnce: () => {} },
   'state.js': {
     app, theme: signal('light'), notify: () => {}, setRule: async () => {}, keepRecords: async () => {},
     conversationOf: (/** @type {AbortSignal | undefined} */ signal) => (signal ? runs.get(signal) : undefined),
+    // The files linked in the task, as ui/state.js gives edit the workbooks the user shared.
+    currentFiles: (/** @type {AbortSignal | undefined} */ signal) => ((run) => linkedFiles(run ? [...run.records, ...run.settled] : []))(signal && runs.get(signal)),
     // Plans ask the user to confirm the first one of a request (D364), the rule left as it comes.
     effective: signal({ settings: { rules: {} }, locked: new Set() }),
   },
@@ -191,7 +195,11 @@ export async function runTask(chosen, task, dir) {
     // As caps/folders/folders.js words the section.
     sections.folder = [`The user's folder "folder" is open in this conversation, on their computer.`, `Its top level:\n${await topLevel(disk)}`, USE].join('\n')
   } else {
-    extra = [readTool({ fs: app.fs, projectDir: () => app.projectDir, files: (signal) => linkedFiles(signal ? [...runs.get(signal)?.records ?? [], ...runs.get(signal)?.settled ?? []] : []) })]
+    // The files shared, then those write and edit made in the task, the latest of each name, as caps/files/files.js's filesNow() gives them.
+    extra = [readTool({ fs: app.fs, projectDir: () => app.projectDir, files: (signal) => {
+      const run = signal && runs.get(signal), all = run ? [...run.records, ...run.settled] : [], made = filesMade(callsIn(all, run?.turn.steps)).map((file) => /** @type {ResourceLink} */ ({ type: 'resource_link', ...file }))
+      return [...linkedFiles(all), ...made.filter((file, i) => !made.slice(i + 1).some((later) => later.name === file.name))]
+    } })]
     links = await shared(task.files, window, task.request)
   }
 

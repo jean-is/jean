@@ -1,6 +1,6 @@
 ---
 name: budget
-description: "Make a budget as a spreadsheet the user can keep up: a household's month or year, a student's, a trip, a wedding or another event, a project, a club or a small business. Money in and out by category, planned against spent, with totals, what is left, and a chart of where the money goes."
+description: "Make a budget as a spreadsheet the user can keep up: a household's month or year, a student's, a trip, a wedding or another event, a club. Money in and out by category, planned against spent, with totals, what is left, and a chart of where the money goes."
 metadata:
   format: "1"
   blocks: echarts
@@ -116,6 +116,8 @@ metadata:
 # Budget
 
 Make the budget an Excel file with `write`, and show where the money goes as a chart in the answer.
+
+A company's or a financed project's budget, with its cash plan, a business plan or a financing plan follows business-plan instead: read it.
 
 ## Steps
 
