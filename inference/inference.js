@@ -111,8 +111,9 @@ const SIGNING = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
  *   tokens (16,000); unknown: what a request is counted whose answer ended before saying what it used, a reader leaving
  *   early among them, in US dollars (0.02)
  * @typedef {{ account: Record<string, string>, world: Place, europe?: Place }} Google  Vertex AI. account: a service
- *   account's key, as Google gives it, allowed Vertex AI; world: its global endpoint, for /v1; europe: its European
- *   multi-region, for /eu/v1
+ *   account's key, as Google gives it, allowed Vertex AI, or on a developer's computer gcloud's own sign-in
+ *   (application_default_credentials.json, its token_uri added), its quota project paying; world: its global endpoint,
+ *   for /v1; europe: its European multi-region, for /eu/v1
  * @typedef {{ api: string, models: Record<string, Price> }} Place  api: the project there
  *   (https://aiplatform.googleapis.com/v1/projects/<project>/locations/global, or
  *   https://aiplatform.eu.rep.googleapis.com/v1/projects/<project>/locations/eu); models: the versions answered there, as
@@ -448,17 +449,23 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
 
   /** Google's access token for the service account, asked for again a minute before its hour ends. @type {{ token: string, until: number, asking: Promise<string> | null }} */
   let access = { token: '', until: 0, asking: null }
+  /** The service account's assertion, which its key signs. @param {Record<string, string>} account */
+  async function assertionOf({ client_email: email, private_key: pem, private_key_id: kid, token_uri: uri }) {
+    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0))
+    const signer = await crypto.subtle.importKey('pkcs8', der, SIGNING, false, ['sign'])
+    const iat = Math.floor(now() / 1000), text = (/** @type {unknown} */ part) => new TextEncoder().encode(JSON.stringify(part))
+    const signed = `${base64urlOf(text({ alg: 'RS256', typ: 'JWT', kid }))}.${base64urlOf(text({ iss: email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: uri, iat, exp: iat + 3600 }))}`
+    return `${signed}.${base64urlOf(new Uint8Array(await crypto.subtle.sign(SIGNING, signer, new TextEncoder().encode(signed))))}`
+  }
   function googleToken() {
     if (access.token && now() < access.until) return Promise.resolve(access.token)
     return (access.asking ??= (async () => {
       try {
-        const { client_email: email, private_key: pem, private_key_id: kid, token_uri: uri } = config.google.account
-        const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0))
-        const signer = await crypto.subtle.importKey('pkcs8', der, SIGNING, false, ['sign'])
-        const iat = Math.floor(now() / 1000), text = (/** @type {unknown} */ part) => new TextEncoder().encode(JSON.stringify(part))
-        const signed = `${base64urlOf(text({ alg: 'RS256', typ: 'JWT', kid }))}.${base64urlOf(text({ iss: email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: uri, iat, exp: iat + 3600 }))}`
-        const assertion = `${signed}.${base64urlOf(new Uint8Array(await crypto.subtle.sign(SIGNING, signer, new TextEncoder().encode(signed))))}`
-        const response = await fetch(uri, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }) })
+        const { account } = config.google, { client_id, client_secret, refresh_token } = account
+        // gcloud's own sign-in, on a developer's computer, by its refresh token; the service account by its assertion.
+        /** @type {Record<string, string>} */
+        const grant = account.type === 'authorized_user' ? { grant_type: 'refresh_token', client_id, client_secret, refresh_token } : { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: await assertionOf(account) }
+        const response = await fetch(account.token_uri, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(grant) })
         const json = response.ok ? await response.json().catch(() => null) : null
         if (!json?.access_token) throw new Error(`Google answered ${response.status}`)
         access = { token: json.access_token, until: now() + (Number(json.expires_in) || 3600) * 1000 - 60_000, asking: null }
@@ -486,10 +493,11 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
     if (admitted instanceof Response) return admitted
     const { asked, settle } = admitted
     const sent = claude ? forClaude(asked, longest) : forGemini(asked, longest)
-    const bearer = await googleToken().catch((/** @type {Error} */ error) => (console.error(`Google refused the gateway's service account: ${error.message}`), null))
+    const bearer = await googleToken().catch((/** @type {Error} */ error) => (console.error(`Google refused the gateway's sign-in: ${error.message}`), null))
     if (!bearer) return (settle(0), refused(503, 'The brain is unavailable for a moment.', { 'retry-after': '60' }))
     const to = claude ? `${api}/publishers/anthropic/models/${encodeURIComponent(asked.model)}:${sent.stream ? 'streamRawPredict' : 'rawPredict'}` : `${api}/endpoints/openapi/chat/completions`
-    const answer = await fetch(to, { method: 'POST', headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' }, body: JSON.stringify(sent), signal: request.signal }).catch(() => null)
+    const paying = config.google.account.quota_project_id, headers = { authorization: `Bearer ${bearer}`, 'content-type': 'application/json', ...(paying && { 'x-goog-user-project': paying }) }
+    const answer = await fetch(to, { method: 'POST', headers, body: JSON.stringify(sent), signal: request.signal }).catch(() => null)
     // Claude's own refusals come in Anthropic's shape, Google's around it in its own; of Gemini's, the request's own are 400 and 413.
     const theirs = claude ? (/** @type {string} */ text) => { try { return JSON.parse(text)?.type === 'error' } catch { return false } } : (/** @type {string} */ _, /** @type {number} */ status) => status === 400 || status === 413
     if (!answer?.ok || !answer.body) return (settle(0), failed(answer, 'Vertex AI', theirs))

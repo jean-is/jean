@@ -80,7 +80,8 @@ function setup(more = {}) {
       if (capture) intent.status = 'processing'
       return Response.json(intent)
     }
-    // Google signs in a service account whose assertion its key signed, for an hour; Vertex answers whoever it signed in.
+    // Google signs in a service account whose assertion its key signed, or gcloud's own sign-in by its refresh token, for an hour; Vertex answers whoever it signed in.
+    if (url === GOOGLE && body.grant_type === 'refresh_token') return body.refresh_token === 'r1' && fakes.google ? Response.json({ access_token: 'ya29.user', expires_in: 3599, token_type: 'Bearer' }) : Response.json({ error: 'invalid_grant' }, { status: 400 })
     if (url === GOOGLE) {
       const [head, claims, mac] = String(body.assertion).split('.')
       const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', keys.publicKey, fromBase64url(mac), new TextEncoder().encode(`${head}.${claims}`))
@@ -186,6 +187,19 @@ test('without an account, a secret gets free AI at once: passed to Vertex AI’s
   assert.match(String((await t.ask(token('a'), { model: HYDROGEN, messages: [] })).error), /isn’t answered here/)
   assert.match(String((await t.ask(token('a'), { model: FLASH, messages: [] }, undefined, undefined, '/v1/messages')).error), /isn’t answered here/)
   assert.equal(t.calls.filter((call) => call.url.startsWith(WORLD)).length, 0)
+})
+
+test('on a developer’s computer, gcloud’s own sign-in stands for the service account: its refresh token, its quota project paying', async () => {
+  const s = setup({ google: { account: { type: 'authorized_user', client_id: 'c1', client_secret: 's1', refresh_token: 'r1', quota_project_id: 'jean-test', token_uri: GOOGLE }, world: { api: WORLD, models: PRICES } } })
+  const out = await s.ask(token('a'), { model: FLASH, stream: true, messages: [{ role: 'user', content: 'Hi' }] })
+  assert.equal(out.status, 200)
+  assert.deepEqual(s.calls.filter((call) => call.url === GOOGLE).map((call) => call.body), [{ grant_type: 'refresh_token', client_id: 'c1', client_secret: 's1', refresh_token: 'r1' }])
+  const [vertex] = s.calls.filter((call) => call.url.startsWith(WORLD))
+  assert.deepEqual([vertex.headers.get('authorization'), vertex.headers.get('x-goog-user-project')], ['Bearer ya29.user', 'jean-test'])
+  // The service account names no quota project: what it asks is its own project's.
+  const t = setup()
+  await t.ask(token('a'), { model: FLASH, stream: true, messages: [] })
+  assert.equal(t.calls.find((call) => call.url.startsWith(WORLD))?.headers.get('x-goog-user-project'), null)
 })
 
 test('free AI has caps: a secret’s day, an address’s day, the secrets an address brings, everyone’s day; a new day starts over', async () => {

@@ -31,9 +31,9 @@
 // and Jean alone served while they can't be made (a page of site/ half written); with
 // --gateway or --share too (npm run dev:gateway -- --home), index.html names their policy, as jean.is's does. The request
 // service (requests/) answers /keys as on jean.is, printing each request rather than mailing it.
-// With INFERENCE_CONFIG (inference/serve.js's, with Stancer's test key, stest_…), Jean's inference gateway answers
-// /inference/ and the policy names it (D784), its state in memory; Stancer's events can't reach it here, but Jean, back
-// from paying, asks for the payment, which the gateway asks Stancer for.
+// With INFERENCE_CONFIG (inference/serve.js's, gcloud's own sign-in as its Google account, Stancer's test key, stest_…),
+// Jean's inference gateway answers /inference/ and the policy names it (D784), its state in memory; Stancer's events
+// can't reach it here, but Jean, back from paying, asks for the payment, which the gateway asks Stancer for.
 // With --csp-reports, each page's own policy (its <meta>) comes again as a report-only header that
 // sends what it blocks to /csp-reports, where GET lists them: every browser says what the policy
 // refused, without a hook into it (test/csp.spec.js). A `csp` cookie names whose they are.
