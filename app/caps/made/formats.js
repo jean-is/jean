@@ -31,10 +31,13 @@ export function fileName(name) {
   return clean.length > 120 ? clean.slice(0, 120 - ext.length).trimEnd() + ext : clean
 }
 
-/** Letter-sized paper where the region of a locale uses it, else A4. @param {string} [locale] @returns {'a4' | 'letter'} */
-export function paperFor(locale) {
+/**
+ * Letter-sized paper where the region of a locale uses it, unless its time zone is where none does, as a browser in American English
+ * in Paris is; else A4. @param {string} [locale] @param {string} [zone] the IANA time zone, this device's by default @returns {'a4' | 'letter'}
+ */
+export function paperFor(locale, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   try {
-    return /^(US|CA|MX|PH|CL|CO|VE|PR)$/.test(new Intl.Locale(locale ?? '').maximize().region ?? '') ? 'letter' : 'a4'
+    return /^(US|CA|MX|PH|CL|CO|VE|PR)$/.test(new Intl.Locale(locale ?? '').maximize().region ?? '') && !/^(Europe|Africa|Asia|Australia|Indian)\/(?!Manila$)/.test(zone ?? '') ? 'letter' : 'a4'
   } catch {
     return 'a4'
   }
@@ -460,8 +463,8 @@ const MONTHS = new Set(['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'ar'].flatMap(
 const isPeriod = (head = '') => /(^|\D)(19|20)\d\d(\D|$)|^\p{L}{1,5}\.?[\s'-]{0,2}\d{1,2}$|^\d{1,2}\s?\p{L}{1,3}$/u.test(head.trim()) || MONTHS.has(head.trim().toLowerCase().replace(/\.$/, ''))
 /** How many decimals a number needs: those written, up to two; a figure computed, fewer the larger it is, enough below 1 to show it. @param {number} value */
 const places = (value, abs = Math.abs(value), written = (String(Number(value.toPrecision(12))).split('.')[1] ?? '').length) => (written <= 2 ? written : abs >= 100 ? 0 : abs >= 10 ? 1 : abs >= 1 ? 2 : Math.min(6, 1 - Math.floor(Math.log10(abs))))
-/** A number format: a share in %, a multiple with its x, a year bare, else with thousands apart. @param {string} kind % x y or n @param {number} decimals */
-const formatOf = (kind, decimals, zeros = decimals ? `.${'0'.repeat(decimals)}` : '') => (kind === '%' ? `0${zeros}%` : kind === 'x' ? `0${zeros}"x"` : kind === 'y' ? '0' : `#,##0${zeros}`)
+/** A number format: a share in %, a multiple with its x, a year bare, else with thousands apart, negatives in red if asked. @param {string} kind % x y or n @param {number} decimals @param {boolean} [red] */
+const formatOf = (kind, decimals, red = false, zeros = decimals ? `.${'0'.repeat(decimals)}` : '') => (kind === '%' ? `0${zeros}%` : kind === 'x' ? `0${zeros}"x"` : kind === 'y' ? '0' : `#,##0${zeros}${red ? `;[Red]-#,##0${zeros}` : ''}`)
 /** How many characters a number shows as in its format: a date's ten. @param {number} value @param {string | number | undefined} format */
 const shown = (value, format = '', decimals = /\.(0+)/.exec(String(format))?.[1].length ?? 0) => (typeof format === 'number' ? 10 : new Intl.NumberFormat('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: format.includes(',') }).format(format.includes('%') ? value * 100 : value).length + (/[%x]/.test(format) ? 1 : 0))
 /** The columns and rows cells span, from the first to the last. @param {[number, number][]} cells @returns {[number, number][]} */
@@ -524,7 +527,7 @@ const AXES = '<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/>
  * @param {Date} [date] @param {Look} [look] @param {string} [title] @param {'a4' | 'letter'} [paper] @returns {Promise<{ bytes: Uint8Array, checks: string, pages: string[] }>}
  */
 async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
-  const { calculate, columnOf: columnIndex, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
+  const { amid, calculate, columnOf: columnIndex, report, saved, shown: said } = await import('../files/calc.js'), sheets = sheetsIn(content, title), strings = /** @type {Map<string, number>} */ (new Map())
   const shared = (/** @type {string} */ text) => strings.get(text) ?? strings.set(text, strings.size).get(text)
   const plans = sheets.map(({ rows }) => timeline(rows)), kept = /** @type {[string, string, string][]} */ ([])
   /** What a cell holds: a period's mark drawn by hand, which its fill now draws, left out. @param {number} s @param {number} c @param {string} value */
@@ -597,22 +600,25 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
       groups.set(group, [...(groups.get(group) ?? []), /** @type {number} */ (values.get(key))])
     })
     // Decimals as the numbers need them, alike unless their sizes are far apart (a list of settings); a share by its words that holds more
-    // than 150 is an amount; formulas Jean can't work out as the sheet's amounts, a count without any.
+    // than 150 is an amount; formulas Jean can't work out as the sheet's amounts, a count without any. Amounts that cross zero, a balance
+    // that dips, show what is under it in red; outflows written below zero, all of them, stay in the ink.
     const fallback = Math.max(0, ...[...groups].flatMap(([group, list]) => (group.endsWith('n') ? list.filter(Number.isFinite).map((value) => places(value)) : [])))
     const formats = new Map([...groups].map(([group, list]) => {
       const sure = list.filter(Number.isFinite), sizes = sure.map(Math.abs).filter(Boolean), kind = group.endsWith('%') && sure.some((value) => Math.abs(value) > 1.5) ? 'n' : group.slice(-1).replace('p', '%'), share = kind === '%' ? 100 : 1
       const year = kind === 'n' && sure.length === list.length && sure.every((value) => Number.isInteger(value) && value >= 1900 && value <= 2100)
-      return [group, { kind: year ? 'y' : kind, share, alike: Math.max(...sizes) <= 1000 * Math.min(...sizes), decimals: sure.length ? Math.max(...sure.map((value) => places(value * share))) : { x: 2, '%': 1, c: 0 }[kind] ?? fallback }]
+      return [group, { kind: year ? 'y' : kind, share, red: sure.some((value) => value < 0) && sure.some((value) => value > 0), alike: Math.max(...sizes) <= 1000 * Math.min(...sizes), decimals: sure.length ? Math.max(...sure.map((value) => places(value * share))) : { x: 2, '%': 1, c: 0 }[kind] ?? fallback }]
     }))
-    const formatAt = (/** @type {string} */ key, value = /** @type {number} */ (values.get(key)), format = formats.get(/** @type {string} */ (groupOf.get(key)))) => (format?.kind === 'd' ? 14 : formatOf(format?.kind ?? 'n', format?.alike || !Number.isFinite(value) ? format?.decimals ?? 0 : places(value * (format?.share ?? 1))))
+    const formatAt = (/** @type {string} */ key, value = /** @type {number} */ (values.get(key)), format = formats.get(/** @type {string} */ (groupOf.get(key)))) => (format?.kind === 'd' ? 14 : formatOf(format?.kind ?? 'n', format?.alike || !Number.isFinite(value) ? format?.decimals ?? 0 : places(value * (format?.share ?? 1)), format?.red))
     // As wide as what a cell shows, not its formula; one Jean can't work out as the widest number shown, and a bit.
     const widest = Math.max(8, ...[...values].map(([key, value]) => (Number.isFinite(value) ? shown(value, formatAt(key)) + 2 : 0)))
     const chars = (/** @type {string} */ key, text = '', value = values.get(key)) => (!numbers.has(key) ? width(text) : value !== undefined && Number.isFinite(value) ? shown(value, formatAt(key)) : widest)
-    const widths = rows.reduce((most, row, r) => Array.from({ length: Math.max(most.length, row.length) }, (_, c) => (gantt(c) ? 5 : Math.min(Math.max(most[c] ?? 0, chars(`${c},${r + 1}`, row[c]), 8), 60))), /** @type {number[]} */ ([]))
-    // The header stays in view as the rows scroll, and a Gantt chart's tasks or periods' labels as the columns do, when they leave it room;
-    // a sheet in Arabic or Hebrew runs right to left.
-    const left = plan ? plan.first : Math.max(first, 0), across = left && widths.slice(0, left).reduce((a, b) => a + b + 2, 0) <= 120 ? left : 0
-    const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(across)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
+    // Longer words wrap in a column 48 characters wide, unless the cell after them is empty, which they run over as Excel shows them.
+    const widths = rows.reduce((most, row, r) => Array.from({ length: Math.max(most.length, row.length) }, (_, c) => (gantt(c) ? 5 : Math.min(Math.max(most[c] ?? 0, chars(`${c},${r + 1}`, row[c]), 8), 48))), /** @type {number[]} */ ([]))
+    // The header stays in view as the rows scroll, and a Gantt chart's tasks or periods' labels as the columns do: all of them when they
+    // take 120 characters at most, else those in the first 60, the periods after them in view; a sheet in Arabic or Hebrew runs right to left.
+    const left = plan ? plan.first : Math.max(first, 0), within = (/** @type {number} */ most) => widths.slice(0, left).findIndex((_, c) => widths.slice(0, c + 1).reduce((a, b) => a + b + 2, 0) > most)
+    const across = left && (within(120) < 0 ? left : Math.max(1, within(60)))
+    const frozen = header ? `<pane${across ? ` xSplit="${across}"` : ''} ySplit="1" topLeftCell="${column(left)}2" activePane="${across ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>` : ''
     const choices = Object.entries(hints.choices ?? {}).map(([ref, options]) => /** @type {const} */ ([cellsOf(ref, s, true).cells, [options].flat().map((option) => String(option).replace(/[,"]/g, ' ').trim()).join(',')]))
     if (choices.some(([, list]) => list.length > 253)) throw new Error('A list to choose from holds 255 characters at most: shorten its choices.')
     const inputs = new Set(choices.flatMap(([cells]) => cells.map(([c, r]) => `${c},${r}`))), tests = Object.entries(hints.rules ?? {}).flatMap(([ref, each]) => Object.entries(each ?? {}).map(([tint, test]) => /** @type {const} */ ([ref, tint, test])))
@@ -621,31 +627,39 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
       if (!operator || dxf < 0) throw new Error(`A rule colours cells green, amber or red by a test such as ">=1.3", not ${tint} by ${test}.`)
       return `<conditionalFormatting sqref="${sqref(cellsOf(ref, s).cells)}"><cfRule type="cellIs" dxfId="${dxf + 9}" priority="${i + 20}" operator="${OPERATORS[operator]}"><formula>${numeric(limit)?.[0]}</formula></cfRule></conditionalFormatting>`
     }).join('')
+    // A section's head: a label alone in its row, or words in a row that leaves empty every column of numbers, two of them at least.
+    const counted = new Set([...numbers.keys()].map((key) => Number(key.split(',')[0])))
     const data = rows.map((row, r) => {
-      const sum = totals[s].has(r + 1), group = r > 0 && !sum && row.length > 2 && Boolean(row[0]) && row.filter(Boolean).length === 1
-      return `<row r="${r + 1}">${Array.from({ length: sum ? Math.max(row.length, heads.length) : row.length }, (_, c) => {
+      const sum = totals[s].has(r + 1), band = r > 0 && !sum && Boolean(row[0]) && ((row.length > 2 && row.filter(Boolean).length === 1) || (counted.size > 1 && [...counted].every((c) => !row[c])))
+      return `<row r="${r + 1}">${Array.from({ length: sum || band ? Math.max(row.length, heads.length) : row.length }, (_, c) => {
       const key = `${c},${r + 1}`, ref = `${column(c)}${r + 1}`, at = numbers.get(key), value = gantt(c) && MARK.test(row[c] ?? '') ? '' : row[c] ?? ''
-      if (r === 0 && header) return gantt(c) ? `<c r="${ref}" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>` : value && `<c r="${ref}" t="s" s="1"><v>${shared(value)}</v></c>`
-      const formula = Boolean(at && Number.isNaN(at[0])), styled = styles.style({ format: at ? formatAt(key) : 0, b: group, total: sum, of: inputs.has(key) || (modelled && at && !formula) ? INPUT : modelled && formula && value.includes('!') ? LINK : undefined }), styledAs = styled ? ` s="${styled}"` : ''
+      if (r === 0 && header) return gantt(c) ? `<c r="${ref}" s="${plan?.months ? 5 : 6}"><v>${numeric(value)?.[0]}</v></c>` : value && `<c r="${ref}" t="s" s="${width(value) > widths[c] ? styles.style({ head: true, wrap: true }) : 1}"><v>${shared(value)}</v></c>`
+      const formula = Boolean(at && Number.isNaN(at[0])), wrap = !at && width(value) > widths[c] && Boolean(row[c + 1] || gantt(c + 1))
+      const styled = styles.style({ format: at ? formatAt(key) : 0, band, total: sum, wrap, of: inputs.has(key) || (modelled && at && !formula) ? INPUT : modelled && formula && value.includes('!') ? LINK : undefined }), styledAs = styled ? ` s="${styled}"` : ''
       // A formula with its result, typed as Excel types it, its newer functions under their prefix.
       const [type, result] = formula ? saved(book[s].cells.get(ref)?.result) : ['', '']
-      return !value ? (sum ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(stored(value.slice(1)))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
+      return !value ? (sum || band ? `<c r="${ref}"${styledAs}/>` : '') : !at ? `<c r="${ref}" t="s"${styledAs}><v>${shared(value)}</v></c>` : formula ? `<c r="${ref}"${styledAs}${type}><f>${xml(stored(value.slice(1)))}</f>${result}</c>` : `<c r="${ref}"${styledAs}><v>${at[0]}</v></c>`
     }).join('')}</row>`
     }).join('')
-    // Charts two by two under the table, past the labels kept in view, 5 inches by 3, the second where the columns have run past the first.
+    // Under a Gantt chart, what its colours tell: each group's words after a square in its colour.
+    const legend = plan?.groups.length ? `<row r="${rows.length + 2}"><c r="A${rows.length + 2}" t="inlineStr"><is>${plan.groups.map((words, k) => `<r><rPr><color ${argb(hues[k])}/></rPr><t>■</t></r><r><t xml:space="preserve"> ${xml(words)}    </t></r>`).join('')}</is></c></row>` : ''
+    // Charts two by two under the table and its legend, past the labels kept in view, 5 inches by 3, the second where the columns have run past the first.
     const titles = [hints.charts ?? []].flat().map((chart) => chartOf(chart, s)), after = charts.length - titles.length, tab = /^#[0-9a-f]{6}$/i.test(String(hints.tab)) ? `<tabColor ${argb(String(hints.tab))}/>` : '', fit = Boolean(hints.fit)
-    const px = Array.from({ length: 64 }, (_, c) => (widths[c] === undefined ? 64 : widths[c] * 7 + 19)), beside = px.findIndex((_, c) => c > across && px.slice(across, c).reduce((a, b) => a + b, 0) >= 500)
-    const drawing = titles.length ? `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}">${titles.map((label, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${i % 2 ? beside : across}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${rows.length + 1 + Math.floor(i / 2) * 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="4572000" cy="2743200"/>`
+    const px = Array.from({ length: 64 }, (_, c) => (widths[c] === undefined ? 64 : widths[c] * 7 + 19)), beside = px.findIndex((_, c) => c > left && px.slice(left, c).reduce((a, b) => a + b, 0) >= 500)
+    const drawing = titles.length ? `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${DRAWN}" xmlns:r="${OFFICE}">${titles.map((label, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${i % 2 ? beside : left}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${rows.length + (legend ? 3 : 1) + Math.floor(i / 2) * 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="4572000" cy="2743200"/>`
       + `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}" descr="${xml(label)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${CHART}"><c:chart xmlns:c="${CHART}" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`).join('')}</xdr:wsDr>` : ''
     // Its parts in the order Excel reads them; a year in a head is no number written as text.
     return { drawing, charts: titles.map((_, i) => after + i + 1), sheet: `${HEAD}<worksheet xmlns="${SHEET}" xmlns:r="${OFFICE}">${tab || fit ? `<sheetPr>${tab}${fit ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>` : ''}<sheetViews><sheetView workbookViewId="0"${rightToLeft(rows.flat().join(' ')) ? ' rightToLeft="1"' : ''}>${frozen}</sheetView></sheetViews>`
-      + `${widths.length ? `<cols>${widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${data}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}${rules}${choices.length ? `<dataValidations count="${choices.length}">${choices.map(([cells, list]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${sqref([...cells])}"><formula1>${xml(`"${list}"`)}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}`
+      + `${widths.length ? `<cols>${widths.map((chars, i) => `<col min="${i + 1}" max="${i + 1}" width="${chars + 2}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${data}${legend}</sheetData>${plan ? bars(plan, rows[0], rows.length) : ''}${rules}${choices.length ? `<dataValidations count="${choices.length}">${choices.map(([cells, list]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${sqref([...cells])}"><formula1>${xml(`"${list}"`)}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}`
       + `${fit ? `<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup paperSize="${paper === 'letter' ? 1 : 9}" orientation="${widths.reduce((a, b) => a + b + 2, 0) > 100 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` : ''}${header ? `<ignoredErrors><ignoredError sqref="A1:${column(heads.length - 1)}1" numberStoredAsText="1"/></ignoredErrors>` : ''}${drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>` }
   })
+  // Tasks that end after a Gantt chart's last period, whose bars it cuts short.
+  const late = sheets.flatMap(({ name, rows }, s, _, plan = plans[s], cut = plan ? rows.slice(1).filter((row) => Number(numeric(row[plan.end] ?? '')?.[0]) >= plan.after) : []) => (plan && cut.length
+    ? [`The periods of the Gantt chart on ${name} end on ${new Date((plan.after - 25570) * 864e5).toISOString().slice(0, 10)}, before these tasks do: ${cut.slice(0, 10).map((row) => `${row.find(Boolean)} (${row[plan.end]})`).join('; ')}. Add periods up to the last end.`] : []))
   // Each formula's result as the brain reads it, in the order the cells come.
   const read = book.flatMap(({ cells }) => [...cells.values()].flatMap(({ formula, result }) => (formula === undefined ? [] : [/** @type {[string, string]} */ ([`=${formula}`, said(result)])])))
   const n = sheets.length, drawn = worksheets.flatMap(({ charts: own }, i) => (own.length ? [/** @type {const} */ ([i + 1, own])] : []))
-  return { checks: report(book, kept), pages: [withResults(content, read)], bytes: await zip({
+  return { checks: report(book, kept, [amid(book), ...late]), pages: [withResults(content, read)], bytes: await zip({
     '[Content_Types].xml': contentTypes([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ...sheets.map((_, i) => /** @type {[string, string]} */ ([`xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])),
       ['xl/styles.xml', 'spreadsheetml.styles'], ['xl/sharedStrings.xml', 'spreadsheetml.sharedStrings'], ['docProps/custom.xml', 'custom-properties'], ['docProps/core.xml', 'core'],
       ...drawn.map(([i]) => /** @type {[string, string]} */ ([`xl/drawings/drawing${i}.xml`, 'drawing'])), ...charts.map((_, i) => /** @type {[string, string]} */ ([`xl/charts/chart${i + 1}.xml`, 'drawingml.chart']))]),
@@ -665,13 +679,14 @@ async function xlsx(content, date, look = {}, title = '', paper = 'a4') {
   }, date) }
 }
 
-/** @param {number} format a number format: 9 is 0%, 10 is 0.00%, 14 the short date of the user's settings, 164 on those written out @param {number} [font] @param {number} [fill] @param {number} [border] */
-const xf = (format, font = 0, fill = 0, border = 0) => `<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0"${format ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''}/>`
+/** @param {number} format a number format: 9 is 0%, 10 is 0.00%, 14 the short date of the user's settings, 164 on those written out @param {number} [font] @param {number} [fill] @param {number} [border] @param {boolean} [wrap] */
+const xf = (format, font = 0, fill = 0, border = 0, wrap = false) => `<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0"${format ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''}${wrap ? ' applyAlignment="1"><alignment wrapText="1"/></xf>' : '/>'}`
 /** @param {string} colour #rrggbb */
 const argb = (colour) => `rgb="FF${colour.slice(1).toUpperCase()}"`
 /**
  * The styles, each made the first time cells ask for it: words in the look's ink and face; a head row in its colour and headings' face on
- * its pale fill over a line in its colour (D664), else on grey over grey; a total in bold under a thin line on the same fill; a number in its
+ * its pale fill over a line in its colour (D664), else on grey over grey; a section's head in bold in that colour over a thin line; a total in
+ * bold under a thin line on the same fill; words that wrap; a number in its
  * format, a Gantt chart's periods as months (17) or days (16). Then rules' fills: a Gantt chart's milestone in its ink, a bar in the look's
  * colour or its group's among six more apart for colour blindness, each over a white line, a year's line in grey; and green, amber and red.
  * @param {Look} look
@@ -680,11 +695,12 @@ function sheetStyles(look) {
   const { colour, ink, soft } = look, [head, body] = faces(look), line = colour ?? '#808080', fill = `<fill><patternFill patternType="solid"><fgColor ${argb(soft ?? '#F2F2F2')}/><bgColor indexed="64"/></patternFill></fill>`
   const [fonts, fills, borders, formats, xfs] = [[], ['none', 'gray125'].map((pattern) => `<fill><patternFill patternType="${pattern}"/></fill>`), ['<border><left/><right/><top/><bottom/><diagonal/></border>'], [], []].map((list) => /** @type {string[]} */ (list))
   const pick = (/** @type {string[]} */ list, /** @type {string} */ item) => (list.indexOf(item) + 1 || list.push(item)) - 1, edge = (/** @type {string} */ side, /** @type {string} */ style, /** @type {string} */ colour) => `<${side} style="${style}"><color ${argb(colour)}/></${side}>`
-  /** A style's place among them. @param {{ format?: number | string, b?: boolean, of?: string, head?: boolean, total?: boolean }} [style] of: the words' colour */
-  const style = ({ format = 0, b = false, of = ink, head: top = false, total = false } = {}, tint = top ? colour ?? ink : of) => pick(xfs, xf(typeof format === 'number' ? format : BUILT_IN[format] ?? 164 + pick(formats, format),
-    pick(fonts, `<font>${b || top || total ? '<b/>' : ''}<sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(top ? head : body)}"/></font>`), top || total ? pick(fills, fill) : 0, top || total ? pick(borders, `<border><left/><right/>${total ? edge('top', 'thin', line) : '<top/>'}${top ? edge('bottom', 'medium', line) : '<bottom/>'}<diagonal/></border>`) : 0))
-  // Those cells name by their place: plain, a head, two percentages, a date, a Gantt chart's months and days, a group's row.
-  for (const each of [{}, { head: true }, { format: 9 }, { format: 10 }, { format: 14 }, { format: 17, head: true }, { format: 16, head: true }, { b: true }]) style(each)
+  /** A style's place among them. @param {{ format?: number | string, of?: string, head?: boolean, band?: boolean, total?: boolean, wrap?: boolean }} [style] of: the words' colour; band: a section's head */
+  const style = ({ format = 0, of = ink, head: top = false, band = false, total = false, wrap = false } = {}, tint = top || band ? colour ?? ink : of) => pick(xfs, xf(typeof format === 'number' ? format : BUILT_IN[format] ?? 164 + pick(formats, format),
+    pick(fonts, `<font>${band || top || total ? '<b/>' : ''}<sz val="11"/>${tint ? `<color ${argb(tint)}/>` : ''}<name val="${xml(top ? head : body)}"/></font>`), top || total ? pick(fills, fill) : 0,
+    top || total || band ? pick(borders, `<border><left/><right/>${total ? edge('top', 'thin', line) : '<top/>'}${top || band ? edge('bottom', top ? 'medium' : 'thin', line) : '<bottom/>'}<diagonal/></border>`) : 0, wrap))
+  // Those cells name by their place: plain, a head, two percentages, a date, a Gantt chart's months and days, a section's head.
+  for (const each of [{}, { head: true }, { format: 9 }, { format: 10 }, { format: 14 }, { format: 17, head: true }, { format: 16, head: true }, { band: true }]) style(each)
   /** @param {string} colour @param {string} [border] @param {string} [font] */
   const solid = (colour, border = `<border>${edge('top', 'medium', '#FFFFFF')}${edge('bottom', 'medium', '#FFFFFF')}</border>`, font = '') => `<dxf>${font}<fill><patternFill patternType="solid"><fgColor ${argb(colour)}/><bgColor ${argb(colour)}/></patternFill></fill>${border}</dxf>`
   return { style, part: () => `${HEAD}<styleSheet xmlns="${SHEET}">${formats.length ? `<numFmts count="${formats.length}">${formats.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xml(code)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`

@@ -265,23 +265,43 @@ export function saved(result, p = '') {
 export const shown = (result) => (result instanceof Fail ? (result.code.startsWith('#') ? result.code : '') : typeof result === 'boolean' ? (result ? 'TRUE' : 'FALSE') : typeof result === 'number'
   ? String(Number(result.toPrecision(Math.min(21, Math.max(6, Math.floor(Math.log10(Math.abs(result))) + 1))))) : /[|,;\t"\r\n]/.test(result ?? '') ? '' : (result ?? '').trim())
 
+/** A cell as a formula names it, on its sheet. @param {string} name @param {string} ref */
+const at = (name, ref) => `${/^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) ? name : `'${name.replace(/'/g, "''")}'`}!${ref}`
+/** @param {string[]} items */
+const listed = (items) => `${items.slice(0, 10).join('; ')}${items.length > 10 ? `, and ${items.length - 10} more` : ''}.`
+// A cell or a range's corner a formula names on its own sheet: its column and its row.
+const CELL = /(?<![\w.$])\$?([A-Z]{1,3})\$?(\d+)(?![\w(!])/gi
+
+/**
+ * Numbers typed where Excel would flag a formula left out of those around it: between two formulas that each work out from their own
+ * row alone, as a column of totals across does, or from their own column alone, as a row of totals down does. @param {Sheet[]} sheets
+ */
+export function amid(sheets) {
+  const found = sheets.flatMap(({ name, cells }) => [...cells].flatMap(([ref, { value, formula }]) => {
+    const [, letters, row] = /^([A-Z]+)(\d+)$/.exec(ref) ?? [], c = columnOf(letters ?? 'A'), r = Number(row)
+    /** Whether the cell this far away works out from its own row (or `down`, column) alone. @param {number} dc @param {number} dr @param {boolean} [down] */
+    const own = (dc, dr, down = false, other = cells.get(`${lettersOf(c + dc)}${r + dr}`)?.formula ?? '!', names = [...other.replace(/"[^"]*"/g, '').matchAll(CELL)]) => !other.includes('!') && names.length > 0
+      && names.every((match) => (down ? columnOf(match[1]) === c + dc : Number(match[2]) === r + dr))
+    return typeof value === 'number' && formula === undefined && ((own(0, -1) && own(0, 1)) || (c > 0 && own(-1, 0, true) && own(1, 0, true))) ? [`${at(name, ref)} (${value})`] : []
+  }))
+  return found.length ? `These hold a number typed where the formulas on either side work theirs out, which Excel flags: ${listed(found)} Make each a formula like theirs, or leave it empty in a row of words alone.` : ''
+}
+
 /**
  * What the brain is told of a workbook's formulas, so that it fixes them before saying the file works: the cells where an error starts,
- * the loops, formulas kept as text, functions Jean doesn't work out; '' when all is well. @param {Sheet[]} sheets
- * @param {[string, string, string][]} [kept] each formula saved as text: its sheet's name, its cell and what it says
+ * the loops, formulas kept as text, what else was found (`notes`), functions Jean doesn't work out; '' when all is well. @param {Sheet[]} sheets
+ * @param {[string, string, string][]} [kept] each formula saved as text: its sheet's name, its cell and what it says @param {string[]} [notes]
  */
-export function report(sheets, kept = []) {
-  const at = (/** @type {string} */ name, /** @type {string} */ ref) => `${/^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) ? name : `'${name.replace(/'/g, "''")}'`}!${ref}`
+export function report(sheets, kept = [], notes = []) {
   const cells = sheets.flatMap((sheet) => [...sheet.cells].flatMap(([ref, cell]) => (cell.formula === undefined ? [] : [{ where: at(sheet.name, ref), cell, code: cell.result instanceof Fail ? cell.result.code : null }])))
   const errors = cells.filter(({ code }) => code?.startsWith('#')), first = errors.filter(({ cell }) => !cell.inherited), loops = cells.filter(({ cell }) => cell.loop)
   const missing = [...new Set(cells.flatMap(({ cell, code }) => (code === '' ? cell.missing ?? [] : [])))], more = errors.length - first.length
-  /** @param {string[]} items */
-  const listed = (items) => `${items.slice(0, 10).join('; ')}${items.length > 10 ? `, and ${items.length - 10} more` : ''}.`
   const fix = [
     first.length ? `These cells show an error in Excel: ${listed(first.map(({ where, cell, code }) => `${where} shows ${code} (=${cell.formula})`))}` : '',
     more ? `${more} more ${more === 1 ? 'cell shows' : 'cells show'} an error that comes from another.` : '',
     loops.length ? `These formulas use themselves through the cells they use, a loop Excel warns of: ${listed(loops.map(({ where, cell }) => `${where} (=${cell.formula})`))}` : '',
     kept.length ? `These were saved as text, not formulas, as Jean saves only formulas that work out from the workbook alone: ${listed(kept.map(([name, ref, value]) => `${at(name, ref)}: ${value}`))}` : '',
+    ...notes,
   ].filter(Boolean)
   return [...fix, fix.length ? 'Fix them before saying the file works.' : '', missing.length ? `Excel works out what uses ${missing.join(', ')}, which Jean can't check.` : ''].filter(Boolean).join(' ')
 }

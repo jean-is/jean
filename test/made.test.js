@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readZip } from '../app/core/zip.js'
 import { extractPages } from '../app/caps/files/extract.js'
-import { bare, csvRows, fileName, makeFile, replaceOnce, sheetsIn, timeline } from '../app/caps/made/formats.js'
+import { bare, csvRows, fileName, makeFile, paperFor, replaceOnce, sheetsIn, timeline } from '../app/caps/made/formats.js'
 import { BRAND } from '../app/brand.js'
 
 const dec = new TextDecoder()
@@ -14,14 +14,16 @@ async function parts(bytes) {
   return Object.fromEntries(await Promise.all(readZip(bytes).map(async (entry) => [entry.name, dec.decode(await entry.read())])))
 }
 
+/** A workbook's cell's style, as its styles list it. @param {Record<string, string>} files @param {string} ref @param {number} [sheet] */
+const xfOf = (files, ref, sheet = 1) => files['xl/styles.xml'].split('<cellXfs')[1].match(/<xf [^>]*?(?:\/>|>.*?<\/xf>)/g)?.[Number(new RegExp(`<c r="${ref}"(?: t="s")? s="(\\d+)"`).exec(files[`xl/worksheets/sheet${sheet}.xml`])?.[1] ?? 0)] ?? ''
+
 /**
  * How a workbook's cell looks: its number format, bold or not, its words' colour and face, its fill and its lines.
  * @param {Record<string, string>} files @param {string} ref @param {number} [sheet]
  */
 function looks(files, ref, sheet = 1) {
   const styles = files['xl/styles.xml'], all = (/** @type {string} */ tag) => styles.match(new RegExp(`<${tag}[ >].*?</${tag}>`, 'g')) ?? []
-  const s = Number(new RegExp(`<c r="${ref}"(?: t="s")? s="(\\d+)"`).exec(files[`xl/worksheets/sheet${sheet}.xml`])?.[1] ?? 0)
-  const xf = styles.split('<cellXfs')[1].match(/<xf [^>]*\/>/g)?.[s] ?? '', id = (/** @type {string} */ name) => Number(new RegExp(`${name}="(\\d+)"`).exec(xf)?.[1])
+  const xf = xfOf(files, ref, sheet), id = (/** @type {string} */ name) => Number(new RegExp(`${name}="(\\d+)"`).exec(xf)?.[1])
   const codes = { 0: 'General', 1: '0', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 14: 'date', ...Object.fromEntries([...styles.matchAll(/<numFmt numFmtId="(\d+)" formatCode="([^"]*)"\/>/g)].map(([, n, code]) => [n, code.replace(/&quot;/g, '"')])) }
   const [font, fill, border] = [all('font')[id('fontId')], all('fill')[id('fillId')], all('border')[id('borderId')]]
   return { format: /** @type {Record<number, string>} */ (codes)[id('numFmtId')], bold: font.includes('<b/>'), colour: /<color rgb="FF(\w+)"/.exec(font)?.[1], face: /<name val="([^"]*)"/.exec(font)?.[1].replace(/&amp;/g, '&'),
@@ -36,6 +38,11 @@ test('fileName: no folders, no characters Windows refuses, at most 120 character
   const long = fileName(`${'é'.repeat(200)}.xlsx`)
   assert.equal(long.length, 120)
   assert.ok(long.endsWith('é.xlsx'))
+})
+
+test('paperFor: Letter where the locale\'s region uses it, unless its time zone is where none does; else A4', () => {
+  assert.deepEqual([['en-US', 'America/New_York'], ['es-MX', 'America/Mexico_City'], ['en', 'America/Chicago'], ['fil-PH', 'Asia/Manila'], ['en-US', 'UTC']].map(([locale, zone]) => paperFor(locale, zone)), Array(5).fill('letter'))
+  assert.deepEqual([['en-US', 'Europe/Paris'], ['en', 'Australia/Sydney'], ['fr', 'America/Montreal'], ['en-GB', 'America/New_York'], ['es', 'America/Mexico_City'], ['not a locale', 'America/New_York']].map(([locale, zone]) => paperFor(locale, zone)), Array(6).fill('a4'))
 })
 
 test('makeFile: text files as written, a CSV with the mark Excel reads as UTF-8', async () => {
@@ -331,6 +338,36 @@ test('xlsx: a Gantt chart\'s bars take their group\'s colour, a phase\'s or a lo
     + '<cfRule type="expression" dxfId="2" priority="3"><formula>AND($A2=&quot;Permis&quot;,$C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule>'
     + '<cfRule type="expression" dxfId="1" priority="9"><formula>AND($C2&lt;F$1,$D2&gt;=E$1)</formula></cfRule></conditionalFormatting>'), sheet)
   assert.ok(sheet.includes('<conditionalFormatting sqref="G1:G5"><cfRule type="expression" dxfId="8" priority="19"><formula>TRUE</formula></cfRule></conditionalFormatting><ignoredErrors>'))
+})
+
+test('xlsx: a Gantt chart whose labels take more than 120 characters keeps those of the first 60 in view and opens at its periods; a legend tells its colours, and tasks past its periods are told (D785)', async () => {
+  const note = 'Livrable signé par les deux parties et déposé au registre'
+  const plan = '## Planning\n\n| Tâche | Phase | Début | Fin | Responsable | Livrable | 2027-01-01 | 2027-02-01 | 2027-03-01 |\n|---|---|---|---|---|---|---|---|---|\n'
+    + `| Mandat de la banque conseil et data room | Finance | 2027-01-04 | 2027-02-15 | ENIA et Tandem | ${note} | | | |\n| Closing | Finance | 2027-03-15 | 2027-03-15 | ENIA | ${note} | | | |\n`
+    + `| Chantier | Travaux | 2027-02-01 | 2027-06-30 | EPC | ${note} | | | |`
+  const file = await makeFile('Planning.xlsx', plan, { date: DATE }), files = await parts(file.bytes), sheet = files['xl/worksheets/sheet1.xml']
+  assert.match(sheet, /<pane xSplit="2" ySplit="1" topLeftCell="G2" activePane="bottomRight" state="frozen"\/>/)
+  // A deliverable beside the bars wraps, which they would run over.
+  assert.match(sheet, /<col min="6" max="6" width="50" customWidth="1"\/>/)
+  assert.match(xfOf(files, 'F2'), /<alignment wrapText="1"\/>/)
+  // Under the chart, each group's words after a square in its colour.
+  assert.ok(sheet.includes('<row r="6"><c r="A6" t="inlineStr"><is><r><rPr><color rgb="FF4472C4"/></rPr><t>■</t></r><r><t xml:space="preserve"> Finance    </t></r>'
+    + '<r><rPr><color rgb="FFE69F00"/></rPr><t>■</t></r><r><t xml:space="preserve"> Travaux    </t></r></is></c></row></sheetData>'), sheet)
+  assert.match(file.checks, /^The periods of the Gantt chart on Planning end on 2027-03-31, before these tasks do: Chantier \(2027-06-30\)\. Add periods up to the last end\./)
+})
+
+test('xlsx: longer words wrap where the next cell holds something, else run over it; a row of words leaving the numbers empty heads a section; a series that crosses zero shows its negatives in red (D785)', async () => {
+  const label = 'Frais de développement du projet, études et honoraires compris'
+  const budget = '## Budget\n\n| Poste | T1 2027 | T2 2027 | T3 2027 | Note |\n|---|---|---|---|---|\n'
+    + `| Dépenses | | | | ${label} |\n| ${label} | -100 | -200 | -300 | ${label} |\n| Trésorerie | 500 | -50 | 120 | |`
+  const files = await parts((await makeFile('Budget.xlsx', budget, { date: DATE })).bytes), sheet = files['xl/worksheets/sheet1.xml']
+  assert.match(sheet, /<col min="1" max="1" width="50" customWidth="1"\/>/)
+  assert.deepEqual(['A3', 'E3', 'E2'].map((ref) => xfOf(files, ref).includes('wrapText')), [true, false, false])
+  // The section's head in bold over a line across the table.
+  assert.deepEqual(looks(files, 'A2'), { format: 'General', bold: true, colour: undefined, face: 'Calibri', fill: undefined, line: 'bottom thin 808080' })
+  assert.match(sheet, /<row r="2"><c r="A2" t="s" s="7"><v>\d+<\/v><\/c><c r="B2" s="7"\/><c r="C2" s="7"\/><c r="D2" s="7"\/><c r="E2" t="s" s="7">/)
+  // Outflows, all below zero, in the ink; a balance that dips, in red under zero.
+  assert.deepEqual(['B3', 'B4'].map((ref) => looks(files, ref).format), ['#,##0', '#,##0;[Red]-#,##0'])
 })
 
 // ─── Changing a file ─────────────────────────────────────────────────────────

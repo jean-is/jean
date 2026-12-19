@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Fail, calculate, report, saved, shown as readAs } from '../app/caps/files/calc.js'
+import { Fail, amid, calculate, report, saved, shown as readAs } from '../app/caps/files/calc.js'
 
 /** @typedef {import('../app/caps/files/calc.js').Sheet} Sheet */
 
@@ -165,4 +165,17 @@ test('calc: what the brain is told: where an error starts, the loops, formulas k
   const many = book({ S: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`A${i + 1}`, '=1/0'])) })
   calculate(many)
   assert.match(report(many), /S!A10 shows #DIV\/0! \(=1\/0\), and 20 more\./)
+})
+
+test('calc: a number typed between formulas that work out from their own row alone, or their own column alone, is told, as Excel flags it', () => {
+  const made = book({ P: {
+    B2: 10, C2: 20, D2: '=SUM(B2:C2)', B3: 5, C3: 5, D3: 99, B4: 1, C4: 2, D4: '=$B4+C4', B5: '=SUM(B2:B4)', C5: 7, D5: '=SUM(D2:D4)',
+    // An input between formulas that read other rows, as a model's are, stays unsaid.
+    F2: '=F4*2', F3: 3, F4: '=F3+1', G2: '="F3"', G3: 4, G4: '=G4',
+  } })
+  calculate(made)
+  const told = amid(made)
+  assert.equal(told, 'These hold a number typed where the formulas on either side work theirs out, which Excel flags: P!D3 (99); P!C5 (7). Make each a formula like theirs, or leave it empty in a row of words alone.')
+  assert.match(report(made, [], [told]), /alone\. Fix them before saying the file works\./)
+  assert.equal(amid(book({ S: { A1: 1, B1: '=A1+1' } })), '')
 })
