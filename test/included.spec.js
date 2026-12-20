@@ -28,8 +28,8 @@ async function gateway(page, actions = {}) {
     return route.fulfill({ response: await route.fetch({ url: `${BRAIN_URL}${path}` }) })
   })
   await page.route(`${GATEWAY}*`, async (route) => {
-    // What it offers, Europe alone among it, isn't one of the actions for credits.
-    if (route.request().method() === 'GET') return route.fulfill({ json: actions['']?.({}) ?? {} })
+    // What it offers, credits and Europe alone among it, isn't one of the actions for credits.
+    if (route.request().method() === 'GET') return route.fulfill({ json: actions['']?.({}) ?? { format: 1, free: true, credits: true } })
     const action = new URL(route.request().url()).pathname.slice(1), body = route.request().postDataJSON()
     seen.asked.push({ action, ...body })
     // An invoice is a page of HTML; the rest, JSON.
@@ -274,6 +274,25 @@ async function startFree(page) {
   await expect(page.locator('.msg-jean .prose').last()).not.toBeEmpty()
   await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
 }
+
+test('a gateway that sells no credits gives free AI alone: its day used up offers no credits, nor does Settings › Brains', async ({ page }) => {
+  await withPolicy(page, { urls: { inference: GATEWAY } })
+  const seen = await gateway(page, { '': () => ({ format: 1, free: true, credits: false, europe: false }) })
+  await startFree(page)
+  seen.cap = 'day'
+  await ask(page, 'And now the water cycle')
+  const question = page.locator('.ask')
+  await expect(question).toContainText('Today’s free AI is used up. It comes back tomorrow.')
+  await expect(question.getByRole('radio', { name: 'Not now' })).toBeChecked()
+  await expect(question.getByRole('radio', { name: 'Use another brain' })).toBeVisible()
+  await expect(question.getByRole('radio', { name: /Buy credits/ })).toHaveCount(0)
+  await question.getByRole('button', { name: 'Send' }).click()
+  await expect(question).toHaveCount(0)
+  const part = (await openSettings(page, 'Brains')).locator('section.included')
+  await expect(part.locator('h3')).toHaveText('Jean Cloud')
+  await expect(part.locator('button')).toHaveCount(0)
+  expect(seen.asked.map(({ action }) => action)).not.toContain('checkout')
+})
 
 test.describe('in Paris', () => {
   test.use({ timezoneId: 'Europe/Paris' })

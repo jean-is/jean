@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Jean Cloud (D784): Jean's inference gateway, which the policy names (`urls.inference`), as a brain for whoever has no
 // key of their own. Its key is a secret Jean makes, 32 random bytes: with no account it is free AI, so much a day, at
-// once, and welcome credits past it; credits pay for the rest as it is used, so many euros of them chosen here, then paid
-// on Stancer's page, which the gateway opens. Whoever bought finds what is left and an invitation for colleagues in
+// once, and welcome credits past it; credits, where the gateway sells them, pay for the rest as it is used, so many euros
+// of them chosen here, then paid on Stancer's page, which the gateway opens. Whoever bought finds what is left and an invitation for colleagues in
 // Settings › Brains, and in Settings › Invoices the invoices the gateway made and the link that moves the credits to
 // another device, opened there right after buying. The gateway passes each request to Vertex AI and keeps none itself;
 // refused when nothing pays, this asks what to do. From Europe alone, at its /eu/, where the device's time zone is in
@@ -52,9 +52,11 @@ const tokenOf = async () => { const brain = mine(); return brain ? /** @type {st
 const become = (included) => updateSettings({ brains: app.settings.peek().brains.map((brain) => (brain.included ? { ...brain, included } : brain)) })
 /** Where the gateway's brain answers from as policy holds it, `europe` or `world`, or nothing where the person chooses. */
 const held = () => /** @type {'europe' | 'world' | undefined} */ (app.policy.region)
-/** What the gateway offers, Europe alone among it, asked once. @type {import('@preact/signals-core').Signal<{ europe?: boolean } | null>} */
+/** What the gateway offers, credits and Europe alone among it, asked once. @type {import('@preact/signals-core').Signal<{ credits?: boolean, europe?: boolean } | null>} */
 const offers = signal(null)
 const offered = async () => offers.peek() ?? (offers.value = await fetch(/** @type {string} */ (gateway())).then((response) => response.json()).catch(() => ({})))
+/** Whether the gateway sells credits, as it last said: without a payment service it gives free AI alone. */
+const sells = () => { if (!offers.value) void offered(); return Boolean(offers.value?.credits) }
 /** The gateway's brain at its address, the world's or Europe's, at its everyday version. @param {boolean} europe @returns {Pick<BrainConfig, 'baseURL' | 'api' | 'model'>} */
 const at = (europe) => ({ baseURL: `${gateway()}${europe ? 'eu/' : ''}v1`, api: 'openai', model: TIERS.included[1] })
 /** Its versions listed again, as credits or a place change them, and what is left to spend asked again. @param {BrainConfig} brain */
@@ -189,7 +191,8 @@ async function* guarded(e, next) {
     const member = e.brain.included === 'member'
     // Bought from here, the conversation is kept, to ask its request again once the credits come.
     const buy = () => { sessionStorage.setItem(AGAIN, app.current.peek()?.path ?? ''); return start() }
-    const choices = /** @type {[string, (() => unknown) | null][]} */ ([['approval.rejectOnce', null], ...(member ? [] : [['included.buy', buy]]), ['included.other', () => openSettings('brains')]])
+    const sold = Boolean((await offered()).credits)
+    const choices = /** @type {[string, (() => unknown) | null][]} */ ([['approval.rejectOnce', null], ...(member || !sold ? [] : [['included.buy', buy]]), ['included.other', () => openSettings('brains')]])
     const question = t(why === 'credits' && member ? 'included.team' : `included.${why}`)
     const [answer] = await (await import('../../ui/send.js')).askUser([{ multiple: false, question, options: choices.map(([label], at) => ({ label: t(label, { price: price() }), description: '', recommended: !at })) }], undefined, e.signal) ?? []
     void choices[answer?.chosen[0] ?? -1]?.[1]?.()
@@ -234,8 +237,8 @@ const form = () => html`<form class="stack" @submit=${(/** @type {SubmitEvent} *
 /** In Settings › Brains, under who answers: what Jean Cloud is, where it answers from, the credits left; free, or for whoever bought them, more, invoices and invitations. */
 function settings() {
   const brain = app.settings.value.brains.find((one) => one.included)
-  const buy = buying.value ? nothing : html`<button class="button" @click=${() => { buying.value = true }}>${t('included.buy', { price: price() })}</button>`
-  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t('included.text')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`${buying.value ? form() : nothing}<div class="row">${buy}${brain.included === 'owner'
+  const sold = sells(), buy = buying.value || !sold ? nothing : html`<button class="button" @click=${() => { buying.value = true }}>${t('included.buy', { price: price() })}</button>`
+  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t('included.text')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`${buying.value && sold ? form() : nothing}<div class="row">${buy}${brain.included === 'owner'
     ? html`<button class="button" @click=${() => openSettings('invoices')}>${t('included.manage')}</button><button class="button" @click=${invite}>${t('included.invite')}</button>` : nothing}</div>`}</section>` : nothing
 }
 
