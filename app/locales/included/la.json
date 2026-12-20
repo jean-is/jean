@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Petitiones tuae per servitium transeunt quod nullam earum servat, ad societates quae ne ipsae quidem quicquam servant. Cotidie paulum gratis datur, praeterea credita ad incipiendum; postea quod adhibes creditis emptis solvis.",
+  "included.text": "Petitiones tuae per servitium transeunt quod nullam earum servat, ad societates quae eas aliquamdiu servare possunt, tantum ut abusus deprehendant. Cotidie paulum gratis datur, praeterea credita ad incipiendum; postea quod adhibes creditis emptis solvis.",
+  "included.textFree": "Petitiones tuae per servitium transeunt quod nullam earum servat, ad societates quae eas aliquamdiu servare possunt, tantum ut abusus deprehendant. Cotidie paulum gratis datur, praeterea credita ad incipiendum.",
   "included.europe": "Petitiones in Europa tenere",
   "included.europeText": "Soli servitores in Europa positi eis respondent.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Nomen societatis, ad rationem (ad libitum)",
   "included.vat": "Numerus vectigalis valoris additi (ad libitum)",
   "included.address": "Inscriptio societatis (ad libitum)",
+  "included.consent": "Peto ut creditis meis statim uti liceat, et intellego, si intra 14 dies ab emptione recessero, ea tantum quae nondum consumpta sint mihi reddi, et, postquam omnia consumpta sint, me iam recedere non posse.",
   "included.pay": "Perge ad solutionem",
   "included.manage": "Rationes",
   "included.keep": "Hunc nexum serva: in alio instrumento apertus, credita tua eo transfert. Quaeque etiam ratio eum continet.",

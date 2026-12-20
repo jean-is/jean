@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "İsteklerin, hiçbirini saklamayan bir hizmetten geçip kendileri de hiçbir şey saklamayan sağlayıcılara gider. Her gün biraz ücretsizdir, başlangıçta da kredi verilir; sonrasında kullandıklarının karşılığını satın aldığın kredilerle ödersin.",
+  "included.text": "İsteklerin, hiçbirini saklamayan bir hizmetten geçip onları yalnızca kötüye kullanımı denetlemek için bir süre saklayabilecek sağlayıcılara gider. Her gün biraz ücretsizdir, başlangıçta da kredi verilir; sonrasında kullandıklarının karşılığını satın aldığın kredilerle ödersin.",
+  "included.textFree": "İsteklerin, hiçbirini saklamayan bir hizmetten geçip onları yalnızca kötüye kullanımı denetlemek için bir süre saklayabilecek sağlayıcılara gider. Her gün biraz ücretsizdir, başlangıçta da kredi verilir.",
   "included.europe": "İstekler Avrupa’da kalsın",
   "included.europeText": "Onları yalnızca Avrupa’daki sunucular yanıtlar.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Fatura için şirket adı (isteğe bağlı)",
   "included.vat": "Vergi numarası (isteğe bağlı)",
   "included.address": "Şirket adresi (isteğe bağlı)",
+  "included.consent": "Kredilerimi hemen kullanmayı talep ediyorum ve 14 gün içinde cayarsam yalnızca henüz kullanılmamış kredilerin iade edileceğini, hepsi kullanıldıktan sonra ise artık cayamayacağımı anlıyorum.",
   "included.pay": "Ödemeye geç",
   "included.manage": "Faturalar",
   "included.keep": "Bu bağlantıyı sakla: başka bir cihazda açıldığında kredilerini oraya taşır. Her faturada da yer alır.",

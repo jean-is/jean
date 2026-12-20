@@ -4,6 +4,7 @@
   "first.free": "Commencer gratuitement",
   "first.freeText": "Un compte gratuit sur le site d’OpenRouter, puis retour ici.",
   "first.includedText": "Sans compte ni clé : des crédits offerts pour commencer, puis un peu d’IA gratuite chaque jour. D’autres crédits dès {price}.",
+  "first.includedFree": "Sans compte ni clé : des crédits offerts pour commencer, puis un peu d’IA gratuite chaque jour.",
   "first.also": "Ajouter aussi un cerveau privé sur cet ordinateur",
   "first.alsoText": "{size}, téléchargé en arrière-plan, pour ce qui doit rester sur cet ordinateur.",
   "first.plans": "J’utilise déjà ChatGPT, Claude, Gemini ou Copilot",

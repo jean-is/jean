@@ -4,6 +4,7 @@
   "first.free": "Anza bure",
   "first.freeText": "Akaunti ya bure kwenye tovuti ya OpenRouter, kisha urudi hapa.",
   "first.includedText": "Bila akaunti wala ufunguo: krediti za bure za kuanzia, kisha kidogo bure kila siku. Krediti zaidi kuanzia {price}.",
+  "first.includedFree": "Bila akaunti wala ufunguo: krediti za bure za kuanzia, kisha kidogo bure kila siku.",
   "first.also": "Pata pia ubongo wa faragha kwa kompyuta hii",
   "first.alsoText": "{size}, unapakuliwa chinichini, kwa yale yanayopaswa kubaki kwenye kompyuta hii.",
   "first.plans": "Tayari natumia ChatGPT, Claude, Gemini au Copilot",

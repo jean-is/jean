@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Twoje prośby przechodzą przez usługę, która żadnej z nich nie zachowuje, do dostawców, którzy też niczego nie zachowują. Każdego dnia trochę jest za darmo, do tego kredyty na start; potem za to, czego używasz, płacisz kupionymi kredytami.",
+  "included.text": "Twoje prośby przechodzą przez usługę, która żadnej z nich nie zachowuje, do dostawców, którzy mogą je przez jakiś czas zachować, wyłącznie w celu wykrywania nadużyć. Każdego dnia trochę jest za darmo, do tego kredyty na start; potem za to, czego używasz, płacisz kupionymi kredytami.",
+  "included.textFree": "Twoje prośby przechodzą przez usługę, która żadnej z nich nie zachowuje, do dostawców, którzy mogą je przez jakiś czas zachować, wyłącznie w celu wykrywania nadużyć. Każdego dnia trochę jest za darmo, do tego kredyty na start.",
   "included.europe": "Prośby zostają w Europie",
   "included.europeText": "Odpowiadają na nie tylko serwery w Europie.",
   "included.left": {
@@ -20,6 +21,7 @@
   "included.company": "Nazwa firmy do faktury (opcjonalnie)",
   "included.vat": "Numer VAT (opcjonalnie)",
   "included.address": "Adres firmy (opcjonalnie)",
+  "included.consent": "Proszę o możliwość natychmiastowego korzystania z moich kredytów i rozumiem, że jeśli odstąpię od umowy w ciągu 14 dni, zwrot obejmie tylko kredyty jeszcze niewykorzystane, a po wykorzystaniu ich wszystkich nie mogę już odstąpić od umowy.",
   "included.pay": "Przejdź do płatności",
   "included.manage": "Faktury",
   "included.keep": "Zachowaj ten link: otwarty na innym urządzeniu przeniesie tam twoje kredyty. Każda faktura też go zawiera.",

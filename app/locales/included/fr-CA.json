@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Vos demandes passent par un service qui n’en garde aucune, puis vont à des fournisseurs qui ne gardent rien non plus. Un peu d’IA est gratuite chaque jour, avec des crédits offerts pour commencer; ensuite, les crédits que vous achetez paient ce que vous utilisez.",
+  "included.text": "Vos demandes passent par un service qui n’en garde aucune, puis vont à des fournisseurs qui peuvent les garder quelque temps, uniquement pour détecter les abus. Un peu d’IA est gratuite chaque jour, avec des crédits offerts pour commencer; ensuite, les crédits que vous achetez paient ce que vous utilisez.",
+  "included.textFree": "Vos demandes passent par un service qui n’en garde aucune, puis vont à des fournisseurs qui peuvent les garder quelque temps, uniquement pour détecter les abus. Un peu d’IA est gratuite chaque jour, avec des crédits offerts pour commencer.",
   "included.europe": "Demandes traitées en Europe seulement",
   "included.europeText": "Seuls des serveurs situés en Europe y répondent.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Nom de l’entreprise, pour la facture (facultatif)",
   "included.vat": "Numéro de TVA (facultatif)",
   "included.address": "Adresse de l’entreprise (facultatif)",
+  "included.consent": "Je demande à utiliser mes crédits immédiatement, et je comprends que si je me rétracte dans les 14 jours, seuls ceux que je n’ai pas encore utilisés me sont remboursés, et qu’une fois qu’ils sont tous utilisés, je ne peux plus me rétracter.",
   "included.pay": "Continuer vers le paiement",
   "included.manage": "Factures",
   "included.keep": "Gardez ce lien : ouvert sur un autre appareil, il y transfère vos crédits. Chaque facture le contient aussi.",

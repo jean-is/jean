@@ -4,6 +4,7 @@
   "first.free": "Start for free",
   "first.freeText": "A free account on OpenRouter’s site, then back here.",
   "first.includedText": "No account and no key: free credits to start, then a little free each day. More credits from {price}.",
+  "first.includedFree": "No account and no key: free credits to start, then a little free each day.",
   "first.also": "Also get a private brain for this computer",
   "first.alsoText": "{size}, downloaded in the background, for what should stay on this computer.",
   "first.plans": "I already use ChatGPT, Claude, Gemini or Copilot",

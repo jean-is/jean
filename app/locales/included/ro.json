@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Solicitările dvs. trec printr-un serviciu care nu păstrează niciuna dintre ele, spre furnizori care nici ei nu păstrează nimic. În fiecare zi aveți puțin gratuit, plus credite pentru început; după aceea, plătiți ce folosiți cu creditele pe care le cumpărați.",
+  "included.text": "Solicitările dvs. trec printr-un serviciu care nu păstrează niciuna dintre ele, spre furnizori care le pot păstra o vreme, doar pentru a depista abuzurile. În fiecare zi aveți puțin gratuit, plus credite pentru început; după aceea, plătiți ce folosiți cu creditele pe care le cumpărați.",
+  "included.textFree": "Solicitările dvs. trec printr-un serviciu care nu păstrează niciuna dintre ele, spre furnizori care le pot păstra o vreme, doar pentru a depista abuzurile. În fiecare zi aveți puțin gratuit, plus credite pentru început.",
   "included.europe": "Solicitările rămân în Europa",
   "included.europeText": "Le răspund doar servere din Europa.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Numele firmei, pentru factură (opțional)",
   "included.vat": "Cod de TVA (opțional)",
   "included.address": "Adresa firmei (opțional)",
+  "included.consent": "Solicit să îmi folosesc creditele imediat și înțeleg că, dacă mă retrag din contract în 14 zile, îmi sunt rambursate doar cele încă nefolosite, iar odată ce sunt toate folosite, nu mă mai pot retrage.",
   "included.pay": "Continuați spre plată",
   "included.manage": "Facturi",
   "included.keep": "Păstrați acest link: deschis pe alt dispozitiv, vă mută creditele acolo. Îl conține și fiecare factură.",

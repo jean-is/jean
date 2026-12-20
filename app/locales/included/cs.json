@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Vaše požadavky jdou přes službu, která žádný z nich neukládá, k poskytovatelům, kteří také nic neukládají. Každý den dostanete trochu zdarma a na začátek kredity; potom za to, co použijete, platíte kredity, které si koupíte.",
+  "included.text": "Vaše požadavky jdou přes službu, která žádný z nich neukládá, k poskytovatelům, kteří je mohou nějakou dobu uchovávat, jen kvůli kontrole zneužití. Každý den dostanete trochu zdarma a na začátek kredity; potom za to, co použijete, platíte kredity, které si koupíte.",
+  "included.textFree": "Vaše požadavky jdou přes službu, která žádný z nich neukládá, k poskytovatelům, kteří je mohou nějakou dobu uchovávat, jen kvůli kontrole zneužití. Každý den dostanete trochu zdarma a na začátek kredity.",
   "included.europe": "Ponechat požadavky v Evropě",
   "included.europeText": "Odpovídají na ně jen servery v Evropě.",
   "included.left": {
@@ -20,6 +21,7 @@
   "included.company": "Název firmy na fakturu (nepovinné)",
   "included.vat": "DIČ (nepovinné)",
   "included.address": "Adresa firmy (nepovinné)",
+  "included.consent": "Žádám o okamžité použití svých kreditů a beru na vědomí, že pokud do 14 dnů od smlouvy odstoupím, vrátí se mi peníze jen za dosud nevyčerpané kredity, a že jakmile budou všechny vyčerpané, už od smlouvy odstoupit nemohu.",
   "included.pay": "Pokračovat k platbě",
   "included.manage": "Faktury",
   "included.keep": "Uschovejte si tento odkaz: otevřený na jiném zařízení tam přesune vaše kredity. Obsahuje ho také každá faktura.",

@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Your requests go through a service that keeps none of them, to providers that keep nothing either. A little is free each day, plus credits to start; after that, credits you buy pay for what you use.",
+  "included.text": "Your requests go through a service that keeps none of them, to providers that may keep them for a while, only to check for abuse. A little is free each day, plus credits to start; after that, credits you buy pay for what you use.",
+  "included.textFree": "Your requests go through a service that keeps none of them, to providers that may keep them for a while, only to check for abuse. A little is free each day, plus credits to start.",
   "included.europe": "Keep requests in Europe",
   "included.europeText": "Only servers in Europe answer them.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Company name, for the invoice (optional)",
   "included.vat": "VAT number (optional)",
   "included.address": "Company address (optional)",
+  "included.consent": "I ask to use my credits at once, and I understand that if I withdraw within 14 days, only those not yet spent are refunded, and that once they are all spent, I can no longer withdraw.",
   "included.pay": "Continue to payment",
   "included.manage": "Invoices",
   "included.keep": "Keep this link: opened on another device, it moves your credits there. Each invoice holds it too.",

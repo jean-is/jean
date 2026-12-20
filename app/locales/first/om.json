@@ -4,6 +4,7 @@
   "first.free": "Bilisaan jalqabi",
   "first.freeText": "Herrega bilisaa marsariitii OpenRouter irratti, achii gara asiitti deebi'i.",
   "first.includedText": "Herrega fi furtuu malee: jalqabaaf kireeditii bilisaa, sana booda guyyaa guyyaan xiqqoo bilisaan. Kireeditii dabalataa {price} irraa eegalee.",
+  "first.includedFree": "Herrega fi furtuu malee: jalqabaaf kireeditii bilisaa, sana booda guyyaa guyyaan xiqqoo bilisaan.",
   "first.also": "Kompiitara kanaaf sammuu dhuunfaa illee argadhu",
   "first.alsoText": "{size}, duubaan buufama, waan kompiitara kana irra turuu qabuuf.",
   "first.plans": "Ani duraanuu ChatGPT, Claude, Gemini ykn Copilot fayyadama",

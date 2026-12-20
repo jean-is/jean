@@ -29,7 +29,8 @@
 //   GET  <gateway>/eu/v1/models, POST <gateway>/eu/v1/chat/completions, POST <gateway>/eu/v1/messages
 //                                        the same, answered from Europe alone; 404 where Europe isn't offered, its message
 //                                        opening with europe
-//   POST <gateway>/checkout   { token, back, amount, company?, vat?, address? } → { url }: Stancer's page for so many euros
+//   POST <gateway>/checkout   { token, back, amount, consent, company?, vat?, address? } → { url }: Stancer's page for so many euros,
+//                             once the buyer asked to use the credits at once, knowing what a withdrawal then refunds
 //                             of credits, a business's details for its invoice; back, the address Jean is at, comes back
 //                             with ?included
 //   POST <gateway>/claim      { token } → { state: 'live', owner } | { state: 'waiting' | 'unpaid' | 'unknown' }: credits
@@ -234,6 +235,8 @@ ${buyer.company || buyer.vat || buyer.address ? `<div><h2>${say('Client', 'Custo
 <tbody><tr><td>${escaped(item)}</td><td>1</td><td>${euros(net)}</td></tr></tbody></table>
 <table>${row(say('Total HT', 'Total excl. VAT'), euros(net))}${row(say(`TVA ${percent[0]}`, `VAT ${percent[1]}`), euros(amount - net))}${row(`<strong>${say('Total TTC', 'Total incl. VAT')}</strong>`, `<strong>${euros(amount)}</strong>`)}</table>
 <p>${say(`Payée par carte le ${day[0]}, paiement ${escaped(payment)}.`, `Paid by card on ${day[1]}, payment ${escaped(payment)}.`)}</p>
+<p>${say('Crédits utilisables dès l’achat, à votre demande expresse : en cas de rétractation dans les 14 jours, seuls les crédits non dépensés sont remboursés (code de la consommation, article L221-25), et une fois tous dépensés, il n’y a plus de droit de rétractation (article L221-28, 1°).',
+    'Credits usable from purchase, at your express request: if you withdraw within 14 days, only the credits not yet spent are refunded (French consumer code, article L221-25), and once all are spent, there is no right of withdrawal (article L221-28, 1°).')}</p>
 <p>${say('Pour utiliser ces crédits sur un autre appareil, ouvrez-y ce lien :', 'To use these credits on another device, open this link there:')}<br><a href="${escaped(link)}">${escaped(link)}</a></p>
 </body></html>
 `
@@ -554,9 +557,11 @@ export function inference(config, { state, save, fetch = globalThis.fetch, now =
 
   /** @type {Record<string, (asked: Record<string, string>) => Promise<Response>>} */
   const actions = {
-    async checkout({ token, back, amount, ...asked }) {
+    async checkout({ token, back, amount, consent, ...asked }) {
       const euros = Number(amount)
-      if (!Number.isInteger(euros) || euros < EUROS.least || euros > EUROS.most) return Response.json({ state: 'refused' }, { status: 400 })
+      // Credits are spent from the moment they are bought: a consumer asks for that expressly, knowing that a withdrawal within
+      // 14 days then refunds only those not yet spent, and none once all are (French consumer code, L221-25 and L221-28 1°).
+      if (!Number.isInteger(euros) || euros < EUROS.least || euros > EUROS.most || /** @type {unknown} */ (consent) !== true) return Response.json({ state: 'refused' }, { status: 400 })
       const found = await find(token)
       // A team's credits are bought by whoever bought them first.
       if (found.account && found.at) return Response.json({ state: 'member' }, { status: 409 })

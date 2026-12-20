@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Dumadaan ang mga hiling mo sa isang serbisyong hindi nagtatabi ng alinman sa mga ito, papunta sa mga provider na wala ring itinatabi. May kaunting libre bawat araw, at may credits ka para makapagsimula; pagkatapos noon, ang credits na binibili mo ang pambayad sa ginagamit mo.",
+  "included.text": "Dumadaan ang mga hiling mo sa isang serbisyong hindi nagtatabi ng alinman sa mga ito, papunta sa mga provider na maaaring magtabi ng mga ito nang ilang panahon, para lang suriin kung may pang-aabuso. May kaunting libre bawat araw, at may credits ka para makapagsimula; pagkatapos noon, ang credits na binibili mo ang pambayad sa ginagamit mo.",
+  "included.textFree": "Dumadaan ang mga hiling mo sa isang serbisyong hindi nagtatabi ng alinman sa mga ito, papunta sa mga provider na maaaring magtabi ng mga ito nang ilang panahon, para lang suriin kung may pang-aabuso. May kaunting libre bawat araw, at may credits ka para makapagsimula.",
   "included.europe": "Manatili sa Europa ang mga hiling",
   "included.europeText": "Mga server lang sa Europa ang sumasagot sa mga ito.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Pangalan ng kompanya, para sa invoice (opsyonal)",
   "included.vat": "VAT number (opsyonal)",
   "included.address": "Address ng kompanya (opsyonal)",
+  "included.consent": "Hinihiling kong magamit agad ang credits ko, at nauunawaan kong kung babawiin ko ang pagbili sa loob ng 14 araw, ang credits lang na hindi pa nagagamit ang ire-refund, at kapag nagamit na ang lahat ng ito, hindi ko na mababawi ang pagbili.",
   "included.pay": "Magpatuloy sa pagbabayad",
   "included.manage": "Mga invoice",
   "included.keep": "Itago ang link na ito: kapag binuksan sa ibang device, inililipat nito roon ang credits mo. Nasa bawat invoice din ito.",

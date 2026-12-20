@@ -4,6 +4,7 @@
   "first.free": "Počnite besplatno",
   "first.freeText": "Besplatan račun na web-mjestu OpenRoutera, zatim natrag ovamo.",
   "first.includedText": "Bez računa i bez ključa: besplatni krediti za početak, zatim pomalo besplatno svaki dan. Više kredita od {price}.",
+  "first.includedFree": "Bez računa i bez ključa: besplatni krediti za početak, zatim pomalo besplatno svaki dan.",
   "first.also": "Nabavi i privatni mozak za ovo računalo",
   "first.alsoText": "{size}, preuzima se u pozadini, za ono što treba ostati na ovom računalu.",
   "first.plans": "Već koristim ChatGPT, Claude, Gemini ili Copilot",

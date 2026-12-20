@@ -4,6 +4,7 @@
   "first.free": "በነፃ ይጀምሩ",
   "first.freeText": "በOpenRouter ድረ-ገጽ ላይ ነፃ መለያ፣ ከዚያ ወደዚህ መመለስ።",
   "first.includedText": "ያለ መለያ እና ያለ ቁልፍ፦ ለመጀመር ነፃ ክሬዲቶች፣ ከዚያ በየቀኑ ትንሽ በነፃ። ተጨማሪ ክሬዲቶች ከ{price} ጀምሮ።",
+  "first.includedFree": "ያለ መለያ እና ያለ ቁልፍ፦ ለመጀመር ነፃ ክሬዲቶች፣ ከዚያ በየቀኑ ትንሽ በነፃ።",
   "first.also": "ለዚህ ኮምፒውተር የግል አንጎልም ይውሰዱ",
   "first.alsoText": "{size}፣ ከበስተጀርባ ይወርዳል፣ በዚህ ኮምፒውተር ላይ መቆየት ላለባቸው ነገሮች።",
   "first.plans": "ChatGPT፣ Claude፣ Gemini ወይም Copilot አስቀድሜ እጠቀማለሁ",

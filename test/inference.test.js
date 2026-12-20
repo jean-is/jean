@@ -106,7 +106,9 @@ function setup(more = {}) {
   const handle = inference(config, { state, save: async () => { saved++ }, fetch: fake, now: () => clock })
   /** @param {string} action @param {Record<string, unknown>} body */
   const post = async (action, body, origin = ORIGIN) => {
-    const response = await handle(new Request(`https://gateway.jean.is/inference/${action}`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }), { address: '203.0.113.9' })
+    // A checkout carries the buyer's consent, as Jean's form asks for it, unless a test says otherwise.
+    const sent = action === 'checkout' ? { consent: true, ...body } : body
+    const response = await handle(new Request(`https://gateway.jean.is/inference/${action}`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(sent) }), { address: '203.0.113.9' })
     const text = await response.text()
     return { status: response.status, json: text.startsWith('{') ? JSON.parse(text) : null, text, headers: response.headers }
   }
@@ -293,6 +295,9 @@ test('credits bought on Stancer’s page are the secret’s: so many euros chose
   const s = setup()
   // Whole euros, from five to 250, chosen before Stancer's page, whose amount is fixed.
   for (const amount of [4, 251, 10.5, 'ten', undefined]) assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount })).status, 400)
+  // Only once the buyer asked to use the credits at once, knowing what a withdrawal then refunds.
+  for (const consent of [false, 'on', undefined]) assert.equal((await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5, consent })).status, 400)
+  assert.equal(s.calls.filter((call) => call.url.startsWith(STANCER)).length, 0)
   const out = await s.post('checkout', { token: token('a'), back: `${ORIGIN}/`, amount: 5 })
   assert.equal(out.json.url, 'https://payment.stancer.test/payment_intents/pi_1')
   const [made] = s.calls.filter((call) => call.url.startsWith(STANCER))
@@ -376,6 +381,8 @@ test('the gateway makes the invoices: numbered in sequence across buyers, in Fre
   assert.match(text, /TVA 20\s% <span lang="en">VAT 20%<\/span><\/th><td>1,67\s€ <span lang="en">€1\.67<\/span>/)
   assert.match(text, /10,00\s€ <span lang="en">€10\.00<\/span>/)
   assert.match(text, /Payée par carte le 10 mars 2027, paiement pi_1\. <span lang="en">Paid by card on 10 March 2027, payment pi_1\./)
+  // The confirmation of what the buyer asked for at checkout, on what they keep.
+  assert.match(text, /à votre demande expresse : en cas de rétractation dans les 14 jours, seuls les crédits non dépensés sont remboursés \(code de la consommation, article L221-25\)/)
   assert.match(text, new RegExp(`<a href="https://jean\\.is/\\?recover=${json.recover}">`))
   // A buyer who gave nothing has no customer's part.
   assert.ok(!(await s.post('invoice', { token: token('b'), back: `${ORIGIN}/`, number: 'JC-000002' })).text.includes('Client'))

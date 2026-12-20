@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Arịrịọ gị na-agafe na sevisi na-anaghị edebe nke ọ bụla n’ime ha, gaa n’aka ndị na-enye ọrụ na-anaghịkwa edebe ihe ọ bụla. Ntakịrị bụ n’efu kwa ụbọchị, gbakwunyere kredit iji malite; mgbe nke ahụ gasịrị, kredit ị zụrụ na-akwụ ụgwọ ihe ị na-eji.",
+  "included.text": "Arịrịọ gị na-agafe na sevisi na-anaghị edebe nke ọ bụla n’ime ha, gaa n’aka ndị na-enye ọrụ nwere ike idebe ha nwa oge, naanị iji chọpụta ojiji na-ezighị ezi. Ntakịrị bụ n’efu kwa ụbọchị, gbakwunyere kredit iji malite; mgbe nke ahụ gasịrị, kredit ị zụrụ na-akwụ ụgwọ ihe ị na-eji.",
+  "included.textFree": "Arịrịọ gị na-agafe na sevisi na-anaghị edebe nke ọ bụla n’ime ha, gaa n’aka ndị na-enye ọrụ nwere ike idebe ha nwa oge, naanị iji chọpụta ojiji na-ezighị ezi. Ntakịrị bụ n’efu kwa ụbọchị, gbakwunyere kredit iji malite.",
   "included.europe": "Ka arịrịọ nọrọ n’Europe",
   "included.europeText": "Naanị sava ndị dị n’Europe na-aza ha.",
   "included.left": {
@@ -14,6 +15,7 @@
   "included.company": "Aha ụlọ ọrụ, maka akwụkwọ ụgwọ (nhọrọ)",
   "included.vat": "Nọmba VAT (nhọrọ)",
   "included.address": "Adreesị ụlọ ọrụ (nhọrọ)",
+  "included.consent": "Ana m arịọ ka m jiri kredit m ozugbo, aghọtakwara m na ọ bụrụ na m kagbuo ịzụta ahụ n’ime ụbọchị 14, ọ bụ naanị kredit m na-ejibeghị ka a ga-akwụghachi m ego ya, nakwa na ozugbo e jiri ha niile, agaghị m enwe ike ịkagbu ya ọzọ.",
   "included.pay": "Gaa n’ihu ịkwụ ụgwọ",
   "included.manage": "Akwụkwọ ụgwọ",
   "included.keep": "Debe njikọ a: ọ bụrụ na e mepee ya na ngwaọrụ ọzọ, ọ ga-ebuga kredit gị ebe ahụ. Ọ dịkwa n’akwụkwọ ụgwọ ọ bụla.",

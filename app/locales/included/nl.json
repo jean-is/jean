@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Je verzoeken gaan via een dienst die er niets van bewaart, naar aanbieders die ook niets bewaren. Elke dag is een beetje gratis, plus credits om mee te beginnen; daarna betaal je wat je gebruikt met credits die je koopt.",
+  "included.text": "Je verzoeken gaan via een dienst die er niets van bewaart, naar aanbieders die ze een tijdje kunnen bewaren, alleen om misbruik op te sporen. Elke dag is een beetje gratis, plus credits om mee te beginnen; daarna betaal je wat je gebruikt met credits die je koopt.",
+  "included.textFree": "Je verzoeken gaan via een dienst die er niets van bewaart, naar aanbieders die ze een tijdje kunnen bewaren, alleen om misbruik op te sporen. Elke dag is een beetje gratis, plus credits om mee te beginnen.",
   "included.europe": "Verzoeken in Europa houden",
   "included.europeText": "Alleen servers in Europa beantwoorden ze.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Bedrijfsnaam, voor de factuur (optioneel)",
   "included.vat": "Btw-nummer (optioneel)",
   "included.address": "Bedrijfsadres (optioneel)",
+  "included.consent": "Ik vraag om mijn credits meteen te kunnen gebruiken en begrijp dat als ik de aankoop binnen 14 dagen herroep, alleen de nog niet gebruikte credits worden terugbetaald, en dat ik niet meer kan herroepen zodra ze allemaal zijn gebruikt.",
   "included.pay": "Verder naar betalen",
   "included.manage": "Facturen",
   "included.keep": "Bewaar deze link: geopend op een ander apparaat, zet hij je credits daarheen over. Elke factuur bevat hem ook.",

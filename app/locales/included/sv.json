@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Dina förfrågningar går via en tjänst som inte sparar någon av dem, till leverantörer som inte heller sparar något. Lite är gratis varje dag, plus krediter att börja med; sedan betalar du för det du använder med krediter du köper.",
+  "included.text": "Dina förfrågningar går via en tjänst som inte sparar någon av dem, till leverantörer som kan spara dem en tid, bara för att upptäcka missbruk. Lite är gratis varje dag, plus krediter att börja med; sedan betalar du för det du använder med krediter du köper.",
+  "included.textFree": "Dina förfrågningar går via en tjänst som inte sparar någon av dem, till leverantörer som kan spara dem en tid, bara för att upptäcka missbruk. Lite är gratis varje dag, plus krediter att börja med.",
   "included.europe": "Håll förfrågningar i Europa",
   "included.europeText": "Bara servrar i Europa besvarar dem.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Företagsnamn för fakturan (valfritt)",
   "included.vat": "Momsregistreringsnummer (valfritt)",
   "included.address": "Företagets adress (valfritt)",
+  "included.consent": "Jag begär att få använda mina krediter direkt och förstår att om jag ångrar köpet inom 14 dagar får jag bara tillbaka pengarna för de krediter som ännu inte har använts, och att jag inte längre kan ångra köpet när alla har använts.",
   "included.pay": "Fortsätt till betalning",
   "included.manage": "Fakturor",
   "included.keep": "Spara den här länken: öppnad på en annan enhet flyttar den dina krediter dit. Varje faktura innehåller den också.",

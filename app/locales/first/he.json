@@ -4,6 +4,7 @@
   "first.free": "להתחיל בחינם",
   "first.freeText": "חשבון חינמי באתר של OpenRouter, ואז חזרה לכאן.",
   "first.includedText": "בלי חשבון ובלי מפתח: קרדיטים בחינם להתחלה, ואז קצת בחינם בכל יום. עוד קרדיטים החל מ־{price}.",
+  "first.includedFree": "בלי חשבון ובלי מפתח: קרדיטים בחינם להתחלה, ואז קצת בחינם בכל יום.",
   "first.also": "גם מוח פרטי למחשב הזה",
   "first.alsoText": "{size}, יורד ברקע, בשביל מה שצריך להישאר במחשב הזה.",
   "first.plans": "כבר יש לי ChatGPT, Claude, Gemini או Copilot",

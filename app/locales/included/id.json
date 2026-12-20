@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Permintaan Anda melewati layanan yang tidak menyimpan satu pun darinya, menuju penyedia yang juga tidak menyimpan apa pun. Setiap hari ada sedikit yang gratis, ditambah kredit untuk memulai; setelah itu, apa yang Anda pakai dibayar dengan kredit yang Anda beli.",
+  "included.text": "Permintaan Anda melewati layanan yang tidak menyimpan satu pun darinya, menuju penyedia yang mungkin menyimpannya untuk sementara waktu, hanya untuk memeriksa penyalahgunaan. Setiap hari ada sedikit yang gratis, ditambah kredit untuk memulai; setelah itu, apa yang Anda pakai dibayar dengan kredit yang Anda beli.",
+  "included.textFree": "Permintaan Anda melewati layanan yang tidak menyimpan satu pun darinya, menuju penyedia yang mungkin menyimpannya untuk sementara waktu, hanya untuk memeriksa penyalahgunaan. Setiap hari ada sedikit yang gratis, ditambah kredit untuk memulai.",
   "included.europe": "Permintaan tetap di Eropa",
   "included.europeText": "Hanya server di Eropa yang menjawabnya.",
   "included.left": {
@@ -14,6 +15,7 @@
   "included.company": "Nama perusahaan, untuk faktur (opsional)",
   "included.vat": "Nomor PPN (opsional)",
   "included.address": "Alamat perusahaan (opsional)",
+  "included.consent": "Saya meminta agar kredit saya bisa langsung dipakai, dan saya mengerti bahwa jika saya membatalkan pembelian dalam 14 hari, hanya kredit yang belum terpakai yang dikembalikan, dan setelah semuanya terpakai, saya tidak bisa lagi membatalkannya.",
   "included.pay": "Lanjut ke pembayaran",
   "included.manage": "Faktur",
   "included.keep": "Simpan tautan ini: jika dibuka di perangkat lain, tautan ini memindahkan kredit Anda ke sana. Setiap faktur juga memuatnya.",

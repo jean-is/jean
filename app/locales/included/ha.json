@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Buƙatunka suna wucewa ta wani sabis da ba ya ajiye ko ɗaya daga cikinsu, zuwa ga masu bayar da sabis waɗanda su ma ba sa ajiye komai. Ana samun kaɗan kyauta kowace rana, da kiredit na farawa; bayan haka, kiredit ɗin da ka saya ne ke biyan abin da kake amfani da shi.",
+  "included.text": "Buƙatunka suna wucewa ta wani sabis da ba ya ajiye ko ɗaya daga cikinsu, zuwa ga masu bayar da sabis waɗanda za su iya ajiye su na ɗan lokaci, don gano amfani ba bisa ƙa'ida ba kawai. Ana samun kaɗan kyauta kowace rana, da kiredit na farawa; bayan haka, kiredit ɗin da ka saya ne ke biyan abin da kake amfani da shi.",
+  "included.textFree": "Buƙatunka suna wucewa ta wani sabis da ba ya ajiye ko ɗaya daga cikinsu, zuwa ga masu bayar da sabis waɗanda za su iya ajiye su na ɗan lokaci, don gano amfani ba bisa ƙa'ida ba kawai. Ana samun kaɗan kyauta kowace rana, da kiredit na farawa.",
   "included.europe": "Buƙatu su tsaya a Turai",
   "included.europeText": "Sabobi a Turai kaɗai ke amsa su.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Sunan kamfani, don takardar kuɗi (zaɓi)",
   "included.vat": "Lambar VAT (zaɓi)",
   "included.address": "Adireshin kamfani (zaɓi)",
+  "included.consent": "Ina neman in yi amfani da kiredit ɗina nan take, kuma na fahimci cewa idan na janye daga sayen cikin kwanaki 14, kuɗin kiredit ɗin da ban yi amfani da shi ba tukuna kawai za a mayar mini, kuma da zarar an yi amfani da shi duka, ba zan iya janyewa ba kuma.",
   "included.pay": "Ci gaba zuwa biya",
   "included.manage": "Takardun kuɗi",
   "included.keep": "Ajiye wannan hanyar haɗi: idan aka buɗe ta a wata na'ura, za ta kai kiredit ɗinka can. Tana cikin kowace takardar kuɗi ma.",

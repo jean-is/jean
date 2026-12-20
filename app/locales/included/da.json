@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Dine forespørgsler går gennem en tjeneste, der ikke gemmer nogen af dem, videre til udbydere, der heller ikke gemmer noget. Lidt er gratis hver dag, plus kreditter til at starte med; derefter betaler de kreditter, du køber, for det, du bruger.",
+  "included.text": "Dine forespørgsler går gennem en tjeneste, der ikke gemmer nogen af dem, videre til udbydere, der kan gemme dem et stykke tid, kun for at tjekke for misbrug. Lidt er gratis hver dag, plus kreditter til at starte med; derefter betaler de kreditter, du køber, for det, du bruger.",
+  "included.textFree": "Dine forespørgsler går gennem en tjeneste, der ikke gemmer nogen af dem, videre til udbydere, der kan gemme dem et stykke tid, kun for at tjekke for misbrug. Lidt er gratis hver dag, plus kreditter til at starte med.",
   "included.europe": "Hold forespørgsler i Europa",
   "included.europeText": "Kun servere i Europa besvarer dem.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Firmanavn til fakturaen (valgfrit)",
   "included.vat": "Momsnummer (valgfrit)",
   "included.address": "Firmaadresse (valgfrit)",
+  "included.consent": "Jeg beder om at bruge mine kreditter med det samme, og jeg forstår, at hvis jeg fortryder købet inden for 14 dage, får jeg kun refunderet de kreditter, der endnu ikke er brugt, og at jeg ikke længere kan fortryde, når de alle er brugt.",
   "included.pay": "Fortsæt til betaling",
   "included.manage": "Fakturaer",
   "included.keep": "Gem dette link: Åbnet på en anden enhed flytter det dine kreditter derhen. Hver faktura indeholder det også.",

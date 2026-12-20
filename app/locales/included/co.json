@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "E vostre dumande passanu per un serviziu chì ùn ne tene nisuna, è ghjunghjenu à furnitori chì mancu elli ùn tenenu nunda. Un pocu hè di rigalu ogni ghjornu, cù crediti per principià ; dopu, i crediti ch’è vo cumprate paganu ciò ch’è vo impiegate.",
+  "included.text": "E vostre dumande passanu per un serviziu chì ùn ne tene nisuna, è ghjunghjenu à furnitori chì ponu tenele un pezzu, solu per cuntrullà l’abusi. Un pocu hè di rigalu ogni ghjornu, cù crediti per principià ; dopu, i crediti ch’è vo cumprate paganu ciò ch’è vo impiegate.",
+  "included.textFree": "E vostre dumande passanu per un serviziu chì ùn ne tene nisuna, è ghjunghjenu à furnitori chì ponu tenele un pezzu, solu per cuntrullà l’abusi. Un pocu hè di rigalu ogni ghjornu, cù crediti per principià.",
   "included.europe": "E dumande fermanu in Auropa",
   "included.europeText": "Solu servori in Auropa ci rispondenu.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Nome di a sucietà, per a fattura (facultativu)",
   "included.vat": "Numeru di TVA (facultativu)",
   "included.address": "Indirizzu di a sucietà (facultativu)",
+  "included.consent": "Dumandu d’impiegà i mo crediti subitu, è capiscu chì, s’è mi ritrattu in 14 ghjorni, solu quelli ch’ùn sò ancu impiegati sò rimbursati, è chì, una volta ch’elli sò tutti impiegati, ùn mi possu più ritrattà.",
   "included.pay": "Cuntinuà versu u pagamentu",
   "included.manage": "Fatture",
   "included.keep": "Tenite stu ligame : apertu nant’à un altru apparechju, ci porta i vostri crediti. Ogni fattura u cuntene dinò.",

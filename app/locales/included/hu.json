@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "A kéréseid egy olyan szolgáltatáson mennek át, amely egyiket sem őrzi meg, és olyan szolgáltatókhoz jutnak, amelyek szintén semmit sem őriznek meg. Minden nap jár egy kevés ingyen, kezdésnek pedig kredit is; utána a vásárolt kreditekből fizeted, amit használsz.",
+  "included.text": "A kéréseid egy olyan szolgáltatáson mennek át, amely egyiket sem őrzi meg, és olyan szolgáltatókhoz jutnak, amelyek egy ideig megőrizhetik őket, kizárólag a visszaélések kiszűrése céljából. Minden nap jár egy kevés ingyen, kezdésnek pedig kredit is; utána a vásárolt kreditekből fizeted, amit használsz.",
+  "included.textFree": "A kéréseid egy olyan szolgáltatáson mennek át, amely egyiket sem őrzi meg, és olyan szolgáltatókhoz jutnak, amelyek egy ideig megőrizhetik őket, kizárólag a visszaélések kiszűrése céljából. Minden nap jár egy kevés ingyen, kezdésnek pedig kredit is.",
   "included.europe": "Kérések Európában tartása",
   "included.europeText": "Csak európai szerverek válaszolnak rájuk.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Cégnév a számlára (nem kötelező)",
   "included.vat": "Közösségi adószám (nem kötelező)",
   "included.address": "Cég címe (nem kötelező)",
+  "included.consent": "Kérem, hogy a kreditjeimet azonnal használhassam, és tudomásul veszem, hogy ha 14 napon belül elállok a vásárlástól, csak a még fel nem használt kreditek árát kapom vissza, és hogy ha már mindet felhasználtam, többé nem állhatok el.",
   "included.pay": "Tovább a fizetéshez",
   "included.manage": "Számlák",
   "included.keep": "Őrizd meg ezt a linket: egy másik eszközön megnyitva oda viszi a kreditjeidet. Minden számlán is szerepel.",

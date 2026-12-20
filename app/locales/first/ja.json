@@ -4,6 +4,7 @@
   "first.free": "無料で始める",
   "first.freeText": "OpenRouter のサイトで無料アカウントを作り、ここに戻ります。",
   "first.includedText": "アカウントもキーも不要です。最初は無料のクレジット、その後も毎日少しずつ無料で使えます。追加のクレジットは {price} から。",
+  "first.includedFree": "アカウントもキーも不要です。最初は無料のクレジット、その後も毎日少しずつ無料で使えます。",
   "first.also": "このコンピューター用のプライベートな頭脳も用意する",
   "first.alsoText": "{size}。バックグラウンドでダウンロードされ、このコンピューターに残しておきたいものに使います。",
   "first.plans": "ChatGPT・Claude・Gemini・Copilot をもう使っている",

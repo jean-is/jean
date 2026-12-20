@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Le tue richieste passano da un servizio che non ne conserva nessuna, e arrivano a fornitori che a loro volta non conservano nulla. Ogni giorno un po’ è gratis, più dei crediti per iniziare; poi, quello che usi lo paghi con i crediti che compri.",
+  "included.text": "Le tue richieste passano da un servizio che non ne conserva nessuna, e arrivano a fornitori che possono conservarle per un po’, solo per controllare eventuali abusi. Ogni giorno un po’ è gratis, più dei crediti per iniziare; poi, quello che usi lo paghi con i crediti che compri.",
+  "included.textFree": "Le tue richieste passano da un servizio che non ne conserva nessuna, e arrivano a fornitori che possono conservarle per un po’, solo per controllare eventuali abusi. Ogni giorno un po’ è gratis, più dei crediti per iniziare.",
   "included.europe": "Tenere le richieste in Europa",
   "included.europeText": "Rispondono solo server in Europa.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Nome dell’azienda, per la fattura (facoltativo)",
   "included.vat": "Partita IVA (facoltativa)",
   "included.address": "Indirizzo dell’azienda (facoltativo)",
+  "included.consent": "Chiedo di usare subito i miei crediti e capisco che, se recedo entro 14 giorni, mi vengono rimborsati solo quelli non ancora usati, e che, una volta usati tutti, non posso più recedere.",
   "included.pay": "Continua al pagamento",
   "included.manage": "Fatture",
   "included.keep": "Conserva questo link: aperto su un altro dispositivo, vi sposta i tuoi crediti. Lo contiene anche ogni fattura.",

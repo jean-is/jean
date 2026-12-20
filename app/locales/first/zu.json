@@ -4,6 +4,7 @@
   "first.free": "Qala mahhala",
   "first.freeText": "I-akhawunti yamahhala kusayithi le-OpenRouter, bese ubuyela lapha.",
   "first.includedText": "Ngaphandle kwe-akhawunti nokhiye: amakhredithi amahhala okuqala, bese kuba okuncane kwamahhala nsuku zonke. Amanye amakhredithi kusukela ku-{price}.",
+  "first.includedFree": "Ngaphandle kwe-akhawunti nokhiye: amakhredithi amahhala okuqala, bese kuba okuncane kwamahhala nsuku zonke.",
   "first.also": "Thola nengqondo eyimfihlo yale khompyutha",
   "first.alsoText": "{size}, kulandwa ngemuva, kokufanele kuhlale kule khompyutha.",
   "first.plans": "Sengivele ngisebenzisa i-ChatGPT, Claude, Gemini noma Copilot",

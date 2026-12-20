@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Yêu cầu của bạn đi qua một dịch vụ không giữ lại yêu cầu nào, đến các nhà cung cấp cũng không giữ lại gì. Mỗi ngày được dùng miễn phí một ít, kèm tín dụng để bắt đầu; sau đó, bạn trả cho những gì mình dùng bằng tín dụng đã mua.",
+  "included.text": "Yêu cầu của bạn đi qua một dịch vụ không giữ lại yêu cầu nào, đến các nhà cung cấp có thể giữ lại chúng một thời gian, chỉ để kiểm tra hành vi lạm dụng. Mỗi ngày được dùng miễn phí một ít, kèm tín dụng để bắt đầu; sau đó, bạn trả cho những gì mình dùng bằng tín dụng đã mua.",
+  "included.textFree": "Yêu cầu của bạn đi qua một dịch vụ không giữ lại yêu cầu nào, đến các nhà cung cấp có thể giữ lại chúng một thời gian, chỉ để kiểm tra hành vi lạm dụng. Mỗi ngày được dùng miễn phí một ít, kèm tín dụng để bắt đầu.",
   "included.europe": "Chỉ xử lý yêu cầu tại châu Âu",
   "included.europeText": "Chỉ các máy chủ ở châu Âu trả lời các yêu cầu này.",
   "included.left": {
@@ -14,6 +15,7 @@
   "included.company": "Tên công ty, để ghi trên hóa đơn (không bắt buộc)",
   "included.vat": "Mã số thuế VAT (không bắt buộc)",
   "included.address": "Địa chỉ công ty (không bắt buộc)",
+  "included.consent": "Tôi yêu cầu được dùng tín dụng ngay, và tôi hiểu rằng nếu tôi hủy giao dịch mua trong vòng 14 ngày, chỉ những tín dụng chưa dùng mới được hoàn tiền, và khi đã dùng hết thì tôi không thể hủy nữa.",
   "included.pay": "Tiếp tục thanh toán",
   "included.manage": "Hóa đơn",
   "included.keep": "Hãy giữ đường liên kết này: khi mở trên thiết bị khác, nó sẽ chuyển tín dụng của bạn sang đó. Mỗi hóa đơn cũng có đường liên kết này.",

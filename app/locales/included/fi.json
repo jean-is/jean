@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Pyyntösi kulkevat palvelun kautta, joka ei säilytä niistä yhtäkään, palveluntarjoajille, jotka eivät myöskään säilytä mitään. Vähän on ilmaista joka päivä, ja alkuun saat krediittejä; sen jälkeen ostamasi krediitit maksavat sen, mitä käytät.",
+  "included.text": "Pyyntösi kulkevat palvelun kautta, joka ei säilytä niistä yhtäkään, palveluntarjoajille, jotka voivat säilyttää niitä jonkin aikaa, vain väärinkäytösten tarkistamista varten. Vähän on ilmaista joka päivä, ja alkuun saat krediittejä; sen jälkeen ostamasi krediitit maksavat sen, mitä käytät.",
+  "included.textFree": "Pyyntösi kulkevat palvelun kautta, joka ei säilytä niistä yhtäkään, palveluntarjoajille, jotka voivat säilyttää niitä jonkin aikaa, vain väärinkäytösten tarkistamista varten. Vähän on ilmaista joka päivä, ja alkuun saat krediittejä.",
   "included.europe": "Pidä pyynnöt Euroopassa",
   "included.europeText": "Niihin vastaavat vain palvelimet Euroopassa.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Yrityksen nimi laskuun (valinnainen)",
   "included.vat": "ALV-numero (valinnainen)",
   "included.address": "Yrityksen osoite (valinnainen)",
+  "included.consent": "Pyydän saada käyttää krediittini heti ja ymmärrän, että jos peruutan oston 14 päivän kuluessa, rahat palautetaan vain vielä käyttämättömistä krediiteistä, ja että kun ne kaikki on käytetty, en voi enää peruuttaa ostoa.",
   "included.pay": "Jatka maksamaan",
   "included.manage": "Laskut",
   "included.keep": "Säilytä tämä linkki: toisella laitteella avattuna se siirtää krediittisi sinne. Jokainen lasku sisältää sen myös.",

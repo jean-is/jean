@@ -92,6 +92,11 @@ test('the first message offers free AI at once; today’s cap offers credits, so
   await amount.selectOption('20')
   await buying.getByLabel('Company name, for the invoice (optional)').fill('Acme SARL')
   await expect(buying.getByLabel('VAT number (optional)')).toHaveValue('')
+  // Not without the buyer's express request to use the credits at once, knowing what a withdrawal then refunds.
+  await buying.getByRole('button', { name: 'Continue to payment' }).click()
+  await expect(buying.getByLabel(/I ask to use my credits at once/)).toBeFocused()
+  expect(seen.asked.map(({ action }) => action)).not.toContain('checkout')
+  await buying.getByLabel(/I ask to use my credits at once/).check()
   await buying.getByRole('button', { name: 'Continue to payment' }).click()
 
   // Back from paying, said on screen while Stancer's event comes: the same secret holds the credits, the request stopped is
@@ -113,7 +118,7 @@ test('the first message offers free AI at once; today’s cap offers credits, so
   // What is left is asked each time Settings › Brains shows it after a change.
   const asked = seen.asked.filter(({ action }) => action !== 'balance')
   expect(asked.map(({ action }) => action)).toEqual(['checkout', 'claim', 'claim', 'invoices', 'invoice'])
-  expect(asked[0]).toMatchObject({ amount: 20, company: 'Acme SARL', vat: '', address: '' })
+  expect(asked[0]).toMatchObject({ amount: 20, consent: true, company: 'Acme SARL', vat: '', address: '' })
   expect(`Bearer ${asked[0].token}`).toBe(key)
   expect(new Set(seen.asked.map(({ token }) => token))).toEqual(new Set([asked[0].token]))
   expect(asked.at(-1)).toMatchObject({ number: 'JC-000001' })
@@ -200,16 +205,18 @@ test('free, Settings › Brains offers credits: how much, then Stancer’s page;
   await expect(part.getByRole('button', { name: 'Invoices' })).toHaveCount(0)
   await part.getByRole('button', { name: /Buy credits, from €5/ }).click()
   await expect(part.getByRole('button', { name: /Buy credits/ })).toHaveCount(0)
+  await part.getByLabel(/I ask to use my credits at once/).check()
   await part.getByRole('button', { name: 'Continue to payment' }).click()
   await expect(page).toHaveURL('https://payment.stancer.test/payment_intents/pi_1')
   expect(seen.asked.map(({ action }) => action)).toEqual(['balance', 'checkout'])
-  expect(seen.asked[1]).toMatchObject({ amount: 10, company: '', vat: '', address: '' })
+  expect(seen.asked[1]).toMatchObject({ amount: 10, consent: true, company: '', vat: '', address: '' })
 })
 
 for (const lang of ['ar', 'ja']) {
   test(`in ${lang}, the first message offers free AI in its own words, the price in its numbers, nothing cut at 320 px`, async ({ page }) => {
     const words = JSON.parse(await readFile(new URL(`../app/locales/first/${lang}.json`, import.meta.url), 'utf8'))
     await withPolicy(page, { urls: { inference: GATEWAY } })
+    await gateway(page)
     await page.setViewportSize({ width: 320, height: 720 })
     await start(page, lang)
     await ask(page, 'Hello')
@@ -245,7 +252,7 @@ for (const lang of ['ar', 'ja']) {
     const first = await page.evaluate(({ lang, forms }) => forms[new Intl.PluralRules(lang).select(500)].replace('{price}', new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(5))
       .replace('{count}', new Intl.NumberFormat(lang).format(500)), { lang, forms: words['included.pack'] })
     await expect(part.locator('option').first()).toHaveText(first)
-    await expect(part.locator('label')).toContainText([words['included.amount'], words['included.company'], words['included.vat'], words['included.address']])
+    await expect(part.locator('label')).toContainText([words['included.amount'], words['included.company'], words['included.vat'], words['included.address'], words['included.consent']])
     await expect(part.getByRole('button', { name: words['included.pay'] })).toBeVisible()
     expect(await fits('app-settings section.included')).toEqual([true, true])
     await settings.locator('.settings-nav button', { hasText: words['included.manage'] }).click()
@@ -275,10 +282,15 @@ async function startFree(page) {
   await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
 }
 
-test('a gateway that sells no credits gives free AI alone: its day used up offers no credits, nor does Settings › Brains', async ({ page }) => {
+test('a gateway that sells no credits gives free AI alone: the first message promises none, its day used up offers none, nor does Settings › Brains', async ({ page }) => {
   await withPolicy(page, { urls: { inference: GATEWAY } })
   const seen = await gateway(page, { '': () => ({ format: 1, free: true, credits: false, europe: false }) })
-  await startFree(page)
+  await start(page)
+  await ask(page, 'Hello')
+  await expect(page.locator('app-first .first-where')).toHaveText('No account and no key: free credits to start, then a little free each day.')
+  await page.locator('app-first .first-included').click()
+  await expect(page.locator('.msg-jean .prose').last()).not.toBeEmpty()
+  await expect(page.locator('.msg-jean.is-streaming')).toHaveCount(0)
   seen.cap = 'day'
   await ask(page, 'And now the water cycle')
   const question = page.locator('.ask')
@@ -290,6 +302,8 @@ test('a gateway that sells no credits gives free AI alone: its day used up offer
   await expect(question).toHaveCount(0)
   const part = (await openSettings(page, 'Brains')).locator('section.included')
   await expect(part.locator('h3')).toHaveText('Jean Cloud')
+  await expect(part).toContainText('only to check for abuse. A little is free each day, plus credits to start.')
+  await expect(part).not.toContainText('credits you buy')
   await expect(part.locator('button')).toHaveCount(0)
   expect(seen.asked.map(({ action }) => action)).not.toContain('checkout')
 })

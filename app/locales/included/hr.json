@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Vaši zahtjevi prolaze kroz uslugu koja ne čuva nijedan od njih, do pružatelja koji također ništa ne čuvaju. Pomalo je besplatno svaki dan, uz kredite za početak; nakon toga ono što koristite plaćate kreditima koje kupite.",
+  "included.text": "Vaši zahtjevi prolaze kroz uslugu koja ne čuva nijedan od njih, do pružatelja koji ih mogu neko vrijeme čuvati, samo radi provjere zlouporabe. Pomalo je besplatno svaki dan, uz kredite za početak; nakon toga ono što koristite plaćate kreditima koje kupite.",
+  "included.textFree": "Vaši zahtjevi prolaze kroz uslugu koja ne čuva nijedan od njih, do pružatelja koji ih mogu neko vrijeme čuvati, samo radi provjere zlouporabe. Pomalo je besplatno svaki dan, uz kredite za početak.",
   "included.europe": "Zadrži zahtjeve u Europi",
   "included.europeText": "Na njih odgovaraju samo poslužitelji u Europi.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Naziv tvrtke za račun (neobavezno)",
   "included.vat": "PDV ID broj (neobavezno)",
   "included.address": "Adresa tvrtke (neobavezno)",
+  "included.consent": "Tražim da svoje kredite mogu koristiti odmah i razumijem da mi se, ako raskinem ugovor u roku od 14 dana, vraća novac samo za kredite koji još nisu potrošeni te da ugovor više ne mogu raskinuti kad se svi potroše.",
   "included.pay": "Nastavite na plaćanje",
   "included.manage": "Računi",
   "included.keep": "Sačuvajte ovu poveznicu: otvorena na drugom uređaju, ondje premješta vaše kredite. Sadrži je i svaki račun.",

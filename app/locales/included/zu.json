@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Izicelo zakho zidlula ensizeni engagcini nesisodwa sazo, ziye kubahlinzeki nabo abangagcini lutho. Kukhona okuncane kwamahhala nsuku zonke, kanye namakhredithi okuqala; ngemuva kwalokho, ukhokhela lokho okusebenzisayo ngamakhredithi owathengayo.",
+  "included.text": "Izicelo zakho zidlula ensizeni engagcini nesisodwa sazo, ziye kubahlinzeki abangase bazigcine isikhashana, kuphela ukuze bahlole ukusetshenziswa kabi. Kukhona okuncane kwamahhala nsuku zonke, kanye namakhredithi okuqala; ngemuva kwalokho, ukhokhela lokho okusebenzisayo ngamakhredithi owathengayo.",
+  "included.textFree": "Izicelo zakho zidlula ensizeni engagcini nesisodwa sazo, ziye kubahlinzeki abangase bazigcine isikhashana, kuphela ukuze bahlole ukusetshenziswa kabi. Kukhona okuncane kwamahhala nsuku zonke, kanye namakhredithi okuqala.",
   "included.europe": "Izicelo zihlale eYurophu",
   "included.europeText": "Amaseva aseYurophu kuphela aziphendulayo.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Igama lenkampani, le-invoyisi (akuphoqelekile)",
   "included.vat": "Inombolo ye-VAT (akuphoqelekile)",
   "included.address": "Ikheli lenkampani (akuphoqelekile)",
+  "included.consent": "Ngicela ukusebenzisa amakhredithi ami ngokushesha, futhi ngiyaqonda ukuthi uma ngihoxa ekuthengeni phakathi kwezinsuku eziyi-14, ngizobuyiselwa imali yamakhredithi angakasetshenziswa kuphela, nokuthi uma onke esesetshenzisiwe, angisakwazi ukuhoxa.",
   "included.pay": "Qhubeka uye enkokhelweni",
   "included.manage": "Ama-invoyisi",
   "included.keep": "Gcina lesi sixhumanisi: uma sivulwa kwenye idivayisi, sihambisa amakhredithi akho lapho. Sikhona nakuyi-invoyisi ngayinye.",

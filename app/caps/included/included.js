@@ -106,7 +106,8 @@ export async function start() {
 async function pay(e) {
   e.preventDefault()
   const asked = Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (e.currentTarget)))
-  const out = await call('checkout', { ...asked, amount: Number(asked.amount), token: await tokenOf(), back: location.origin + location.pathname })
+  // The box ticked is the buyer's express request to use the credits at once (L221-25), which the form can't send without.
+  const out = await call('checkout', { ...asked, consent: asked.consent === 'on', amount: Number(asked.amount), token: await tokenOf(), back: location.origin + location.pathname })
   return out?.url ? leave(out.url) : failed()
 }
 
@@ -227,18 +228,19 @@ function balance() {
   return typeof left.value !== 'number' ? nothing : html`<p><strong>${t('included.left', { count: left.value })}</strong></p>`
 }
 
-/** How much to buy, from five euros, and a business's details for its invoice, before Stancer's page. */
+/** How much to buy, from five euros, a business's details for its invoice, and the buyer's request to use the credits at once, before Stancer's page. */
 const form = () => html`<form class="stack" @submit=${(/** @type {SubmitEvent} */ e) => pay(e).catch(showError)}>
   <label for="included-amount">${t('included.amount')}<select id="included-amount" name="amount">${AMOUNTS.map((euros) => html`<option value=${euros} ?selected=${euros === 10}>${t('included.pack', { count: euros * 100, price: money(euros) })}</option>`)}</select></label>
   ${['company', 'vat', 'address'].map((part) => html`<label for=${`included-${part}`}>${t(`included.${part}`)}<input id=${`included-${part}`} name=${part} maxlength=${part === 'vat' ? 20 : 200}
     autocomplete=${part === 'vat' ? 'off' : part === 'company' ? 'organization' : 'street-address'} dir=${part === 'vat' ? 'ltr' : 'auto'}></label>`)}
+  <label class="check" for="included-consent"><input id="included-consent" name="consent" type="checkbox" required> ${t('included.consent')}</label>
   <div class="row"><button class="button primary">${t('included.pay')} ${icons.external}</button></div></form>`
 
 /** In Settings › Brains, under who answers: what Jean Cloud is, where it answers from, the credits left; free, or for whoever bought them, more, invoices and invitations. */
 function settings() {
   const brain = app.settings.value.brains.find((one) => one.included)
   const sold = sells(), buy = buying.value || !sold ? nothing : html`<button class="button" @click=${() => { buying.value = true }}>${t('included.buy', { price: price() })}</button>`
-  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t('included.text')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`${buying.value && sold ? form() : nothing}<div class="row">${buy}${brain.included === 'owner'
+  return brain ? html`<section class="included"><h3>${t('included.name', { name: BRAND.name })}</h3><p class="muted">${t(sold ? 'included.text' : 'included.textFree')}</p>${europe(brain)}${balance()}${brain.included === 'member' ? nothing : html`${buying.value && sold ? form() : nothing}<div class="row">${buy}${brain.included === 'owner'
     ? html`<button class="button" @click=${() => openSettings('invoices')}>${t('included.manage')}</button><button class="button" @click=${invite}>${t('included.invite')}</button>` : nothing}</div>`}</section>` : nothing
 }
 

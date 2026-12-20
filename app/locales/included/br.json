@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Tremen a ra ho koulennoù dre ur servij na vir hini ebet anezho, betek pourvezerien na vir netra kennebeut. Un tammig a zo digoust bemdez, gant kreditoù evit kregiñ ; goude-se e pae ar c’hreditoù a brenit evit ar pezh a implijit.",
+  "included.text": "Tremen a ra ho koulennoù dre ur servij na vir hini ebet anezho, betek pourvezerien a c’hall o mirout ur pennad, hepken evit gwiriañ n’eus droukimplij ebet. Un tammig a zo digoust bemdez, gant kreditoù evit kregiñ ; goude-se e pae ar c’hreditoù a brenit evit ar pezh a implijit.",
+  "included.textFree": "Tremen a ra ho koulennoù dre ur servij na vir hini ebet anezho, betek pourvezerien a c’hall o mirout ur pennad, hepken evit gwiriañ n’eus droukimplij ebet. Un tammig a zo digoust bemdez, gant kreditoù evit kregiñ.",
   "included.europe": "Ar goulennoù a chom en Europa",
   "included.europeText": "Servijerioù en Europa hepken a respont dezho.",
   "included.left": {
@@ -22,6 +23,7 @@
   "included.company": "Anv an embregerezh, evit ar fakturenn (diret)",
   "included.vat": "Niverenn TGO (diret)",
   "included.address": "Chomlec’h an embregerezh (diret)",
+  "included.consent": "Goulenn a ran implijout ma c’hreditoù diouzhtu, ha kompren a ran, mar en em dennan a-benn 14 devezh, ne vo distaolet din nemet ar re n’int ket bet dispignet c’hoazh, ha pa vint bet dispignet holl, ne c’hallin ket mui en em dennañ.",
   "included.pay": "Kenderc’hel betek ar paeamant",
   "included.manage": "Fakturennoù",
   "included.keep": "Mirit al liamm-mañ : digoret war un trevnad all, e kas ho kreditoù di. Bez’ emañ ivez e pep fakturenn.",

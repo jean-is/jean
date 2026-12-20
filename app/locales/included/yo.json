@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Àwọn ìbéèrè yín ń kọjá láàárín iṣẹ́ kan tí kì í tọ́jú ìkankan nínú wọn, lọ sọ́dọ̀ àwọn olùpèsè tí àwọn náà kì í tọ́jú nǹkankan. Díẹ̀ jẹ́ ọ̀fẹ́ lójoojúmọ́, pẹ̀lú kírẹ́dìtì láti bẹ̀rẹ̀; lẹ́yìn náà, kírẹ́dìtì tí ẹ bá rà ni yóò sanwó ohun tí ẹ bá lò.",
+  "included.text": "Àwọn ìbéèrè yín ń kọjá láàárín iṣẹ́ kan tí kì í tọ́jú ìkankan nínú wọn, lọ sọ́dọ̀ àwọn olùpèsè tí wọ́n lè tọ́jú wọn fún ìgbà díẹ̀, kìkì láti ṣàyẹ̀wò ìlòkulò. Díẹ̀ jẹ́ ọ̀fẹ́ lójoojúmọ́, pẹ̀lú kírẹ́dìtì láti bẹ̀rẹ̀; lẹ́yìn náà, kírẹ́dìtì tí ẹ bá rà ni yóò sanwó ohun tí ẹ bá lò.",
+  "included.textFree": "Àwọn ìbéèrè yín ń kọjá láàárín iṣẹ́ kan tí kì í tọ́jú ìkankan nínú wọn, lọ sọ́dọ̀ àwọn olùpèsè tí wọ́n lè tọ́jú wọn fún ìgbà díẹ̀, kìkì láti ṣàyẹ̀wò ìlòkulò. Díẹ̀ jẹ́ ọ̀fẹ́ lójoojúmọ́, pẹ̀lú kírẹ́dìtì láti bẹ̀rẹ̀.",
   "included.europe": "Kí àwọn ìbéèrè dúró sí Yúróòpù",
   "included.europeText": "Àwọn sáfà ní Yúróòpù nìkan ló ń dá wọn lóhùn.",
   "included.left": {
@@ -14,6 +15,7 @@
   "included.company": "Orúkọ ilé-iṣẹ́, fún ìwé ìbéèrè owó (àṣàyàn)",
   "included.vat": "Nọ́mbà VAT (àṣàyàn)",
   "included.address": "Àdírẹ́sì ilé-iṣẹ́ (àṣàyàn)",
+  "included.consent": "Mo béèrè láti lo kírẹ́dìtì mi lẹ́sẹ̀kẹsẹ̀, ó sì yé mi pé tí mo bá fagilé ìrajà náà láàárín ọjọ́ 14, owó kírẹ́dìtì tí n kò tíì lò nìkan ni a ó dá padà, àti pé tí gbogbo wọn bá ti tán, n kò lè fagilé e mọ́.",
   "included.pay": "Ẹ tẹ̀síwájú sí ìsanwó",
   "included.manage": "Àwọn ìwé ìbéèrè owó",
   "included.keep": "Ẹ pa ìjápọ̀ yìí mọ́: tí ẹ bá ṣí i lórí ẹ̀rọ mìíràn, yóò gbé kírẹ́dìtì yín lọ síbẹ̀. Ó tún wà nínú gbogbo ìwé ìbéèrè owó.",

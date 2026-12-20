@@ -4,6 +4,7 @@
   "first.free": "무료로 시작",
   "first.freeText": "OpenRouter 사이트에서 무료 계정을 만든 뒤 여기로 돌아와요.",
   "first.includedText": "계정도 키도 필요 없어요. 처음에는 무료 크레딧을, 그 뒤로는 매일 조금씩 무료로 쓸 수 있어요. 크레딧 추가는 {price}부터예요.",
+  "first.includedFree": "계정도 키도 필요 없어요. 처음에는 무료 크레딧을, 그 뒤로는 매일 조금씩 무료로 쓸 수 있어요.",
   "first.also": "이 컴퓨터용 비공개 두뇌도 받기",
   "first.alsoText": "이 컴퓨터에 남겨야 할 내용을 위해 {size}를 백그라운드에서 다운로드해요.",
   "first.plans": "ChatGPT, Claude, Gemini 또는 Copilot을 이미 쓰고 있어요",

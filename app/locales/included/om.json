@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Gaaffiin kee tajaajila isaan keessaa tokkollee hin kuufanne keessa darbee, gara dhiyeessitoota isaanis homaa hin kuufannetti deema. Guyyaa guyyaan xiqqoon bilisaan argama, jalqabaaf immoo kireeditii; sana booda, waan itti fayyadamtu kireeditii bitatteen kaffalta.",
+  "included.text": "Gaaffiin kee tajaajila isaan keessaa tokkollee hin kuufanne keessa darbee, gara dhiyeessitoota fayyadama sirrii hin taane sakatta'uuf qofa yeroo muraasaaf isaan kuusuu danda'aniitti deema. Guyyaa guyyaan xiqqoon bilisaan argama, jalqabaaf immoo kireeditii; sana booda, waan itti fayyadamtu kireeditii bitatteen kaffalta.",
+  "included.textFree": "Gaaffiin kee tajaajila isaan keessaa tokkollee hin kuufanne keessa darbee, gara dhiyeessitoota fayyadama sirrii hin taane sakatta'uuf qofa yeroo muraasaaf isaan kuusuu danda'aniitti deema. Guyyaa guyyaan xiqqoon bilisaan argama, jalqabaaf immoo kireeditii.",
   "included.europe": "Gaaffiiwwan Awurooppaa keessa tursi",
   "included.europeText": "Saarvaroota Awurooppaa keessa jiran qofatu deebisa.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Maqaa dhaabbataa, invooyisiif (filannoo)",
   "included.vat": "Lakkoofsa VAT (filannoo)",
   "included.address": "Teessoo dhaabbataa (filannoo)",
+  "included.consent": "Kireeditii koo battalumatti fayyadamuu nan gaafadha, akkasumas yoo guyyoota 14 keessatti bittaa haqe, kireeditii ammallee hin fayyadamne qofaaf maallaqni akka naaf deebi'u, erga hundi isaanii fayyadamamee booda immoo bittaa haquu akka hin dandeenye nan hubadha.",
   "included.pay": "Gara kaffaltiitti itti fufi",
   "included.manage": "Invooyisii",
   "included.keep": "Liinkii kana kuusi: meeshaa biraa irratti yoo banamte, kireeditii kee achitti dabarsa. Invooyisii hunda keessas ni jira.",

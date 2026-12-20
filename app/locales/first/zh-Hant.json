@@ -4,6 +4,7 @@
   "first.free": "免費開始",
   "first.freeText": "在 OpenRouter 網站上註冊免費帳號，然後回到這裡。",
   "first.includedText": "不需要帳號，也不需要金鑰：先送免費點數，之後每天還可以免費用一點。更多點數 {price} 起。",
+  "first.includedFree": "不需要帳號，也不需要金鑰：先送免費點數，之後每天還可以免費用一點。",
   "first.also": "同時為這台電腦取得一個私密大腦",
   "first.alsoText": "{size}，在背景下載，用於應該留在這台電腦上的內容。",
   "first.plans": "我已經在用 ChatGPT、Claude、Gemini 或 Copilot",

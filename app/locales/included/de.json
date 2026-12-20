@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Deine Anfragen laufen über einen Dienst, der nichts davon speichert, zu Anbietern, die ebenfalls nichts speichern. Jeden Tag gibt es ein wenig kostenlos, dazu Credits für den Anfang; danach bezahlen gekaufte Credits, was du nutzt.",
+  "included.text": "Deine Anfragen laufen über einen Dienst, der nichts davon speichert, zu Anbietern, die sie eine Weile speichern können, nur um Missbrauch zu erkennen. Jeden Tag gibt es ein wenig kostenlos, dazu Credits für den Anfang; danach bezahlen gekaufte Credits, was du nutzt.",
+  "included.textFree": "Deine Anfragen laufen über einen Dienst, der nichts davon speichert, zu Anbietern, die sie eine Weile speichern können, nur um Missbrauch zu erkennen. Jeden Tag gibt es ein wenig kostenlos, dazu Credits für den Anfang.",
   "included.europe": "Anfragen in Europa halten",
   "included.europeText": "Nur Server in Europa beantworten sie.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Firmenname, für die Rechnung (optional)",
   "included.vat": "USt-IdNr. (optional)",
   "included.address": "Firmenadresse (optional)",
+  "included.consent": "Ich möchte meine Credits sofort nutzen und verstehe, dass mir, wenn ich innerhalb von 14 Tagen widerrufe, nur die noch nicht verbrauchten erstattet werden und dass ich nicht mehr widerrufen kann, sobald alle verbraucht sind.",
   "included.pay": "Weiter zur Zahlung",
   "included.manage": "Rechnungen",
   "included.keep": "Bewahre diesen Link auf: Auf einem anderen Gerät geöffnet, bringt er deine Credits dorthin. Jede Rechnung enthält ihn auch.",

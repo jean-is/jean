@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Maombi yako hupitia huduma isiyohifadhi hata moja kati yake, kwenda kwa watoa huduma ambao nao hawahifadhi chochote. Kila siku unapata kidogo bure, pamoja na krediti za kuanzia; baada ya hapo, unalipia unachotumia kwa krediti unazonunua.",
+  "included.text": "Maombi yako hupitia huduma isiyohifadhi hata moja kati yake, kwenda kwa watoa huduma ambao wanaweza kuyahifadhi kwa muda, ili tu kukagua matumizi mabaya. Kila siku unapata kidogo bure, pamoja na krediti za kuanzia; baada ya hapo, unalipia unachotumia kwa krediti unazonunua.",
+  "included.textFree": "Maombi yako hupitia huduma isiyohifadhi hata moja kati yake, kwenda kwa watoa huduma ambao wanaweza kuyahifadhi kwa muda, ili tu kukagua matumizi mabaya. Kila siku unapata kidogo bure, pamoja na krediti za kuanzia.",
   "included.europe": "Weka maombi ndani ya Ulaya",
   "included.europeText": "Ni seva zilizo Ulaya pekee zinazoyajibu.",
   "included.left": {
@@ -16,6 +17,7 @@
   "included.company": "Jina la kampuni, kwa ankara (si lazima)",
   "included.vat": "Namba ya VAT (si lazima)",
   "included.address": "Anwani ya kampuni (si lazima)",
+  "included.consent": "Ninaomba kutumia krediti zangu mara moja, na ninaelewa kwamba nikighairi ununuzi ndani ya siku 14, nitarejeshewa pesa za krediti ambazo bado hazijatumika pekee, na kwamba zikishatumika zote, siwezi tena kughairi.",
   "included.pay": "Endelea kulipa",
   "included.manage": "Ankara",
   "included.keep": "Hifadhi kiungo hiki: kikifunguliwa kwenye kifaa kingine, kinahamishia krediti zako huko. Kimo pia katika kila ankara.",

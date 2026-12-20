@@ -4,6 +4,7 @@
   "first.free": "Start gratis",
   "first.freeText": "En gratis konto på OpenRouters websted, og så tilbage hertil.",
   "first.includedText": "Ingen konto og ingen nøgle: gratis kreditter til at starte med, derefter lidt gratis hver dag. Flere kreditter fra {price}.",
+  "first.includedFree": "Ingen konto og ingen nøgle: gratis kreditter til at starte med, derefter lidt gratis hver dag.",
   "first.also": "Få også en privat hjerne til denne computer",
   "first.alsoText": "{size}, hentet i baggrunden, til det, der skal blive på denne computer.",
   "first.plans": "Jeg bruger allerede ChatGPT, Claude, Gemini eller Copilot",

@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Os teus pedidos passam por um serviço que não guarda nenhum deles, a caminho de fornecedores que também não guardam nada. Todos os dias há um pouco grátis, mais créditos para começar; depois, o que usas é pago com os créditos que compras.",
+  "included.text": "Os teus pedidos passam por um serviço que não guarda nenhum deles, a caminho de fornecedores que podem guardá-los durante algum tempo, apenas para detetar abusos. Todos os dias há um pouco grátis, mais créditos para começar; depois, o que usas é pago com os créditos que compras.",
+  "included.textFree": "Os teus pedidos passam por um serviço que não guarda nenhum deles, a caminho de fornecedores que podem guardá-los durante algum tempo, apenas para detetar abusos. Todos os dias há um pouco grátis, mais créditos para começar.",
   "included.europe": "Manter os pedidos na Europa",
   "included.europeText": "Só lhes respondem servidores na Europa.",
   "included.left": {
@@ -18,6 +19,7 @@
   "included.company": "Nome da empresa, para a fatura (opcional)",
   "included.vat": "Número de IVA (opcional)",
   "included.address": "Morada da empresa (opcional)",
+  "included.consent": "Peço para usar os meus créditos de imediato e compreendo que, se desistir da compra no prazo de 14 dias, só me são reembolsados os que ainda não usei, e que, depois de usados todos, já não posso desistir.",
   "included.pay": "Continuar para o pagamento",
   "included.manage": "Faturas",
   "included.keep": "Guarda este link: aberto noutro dispositivo, leva para lá os teus créditos. Cada fatura também o contém.",

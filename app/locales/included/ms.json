@@ -1,6 +1,7 @@
 {
   "included.name": "{name} Cloud",
-  "included.text": "Permintaan anda melalui perkhidmatan yang tidak menyimpan satu pun daripadanya, lalu ke penyedia yang juga tidak menyimpan apa-apa. Sedikit percuma setiap hari, serta kredit untuk bermula; selepas itu, apa yang anda guna dibayar dengan kredit yang anda beli.",
+  "included.text": "Permintaan anda melalui perkhidmatan yang tidak menyimpan satu pun daripadanya, lalu ke penyedia yang mungkin menyimpannya untuk suatu tempoh, hanya untuk memeriksa penyalahgunaan. Sedikit percuma setiap hari, serta kredit untuk bermula; selepas itu, apa yang anda guna dibayar dengan kredit yang anda beli.",
+  "included.textFree": "Permintaan anda melalui perkhidmatan yang tidak menyimpan satu pun daripadanya, lalu ke penyedia yang mungkin menyimpannya untuk suatu tempoh, hanya untuk memeriksa penyalahgunaan. Sedikit percuma setiap hari, serta kredit untuk bermula.",
   "included.europe": "Kekalkan permintaan di Eropah",
   "included.europeText": "Hanya pelayan di Eropah yang menjawabnya.",
   "included.left": {
@@ -14,6 +15,7 @@
   "included.company": "Nama syarikat, untuk invois (pilihan)",
   "included.vat": "Nombor VAT (pilihan)",
   "included.address": "Alamat syarikat (pilihan)",
+  "included.consent": "Saya meminta untuk menggunakan kredit saya serta-merta, dan saya faham bahawa jika saya membatalkan pembelian dalam tempoh 14 hari, hanya kredit yang belum digunakan akan dibayar balik, dan apabila semuanya telah digunakan, saya tidak boleh lagi membatalkannya.",
   "included.pay": "Teruskan ke pembayaran",
   "included.manage": "Invois",
   "included.keep": "Simpan pautan ini: jika dibuka pada peranti lain, ia memindahkan kredit anda ke sana. Setiap invois juga mengandunginya.",

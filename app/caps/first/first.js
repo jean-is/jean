@@ -5,7 +5,8 @@
 // key the user already has and to a choice of what matters. Never offered: its strings and look come with it, once,
 // before any brain (D97). Not precached: offline, what it offers can't be had but for a brain on this computer, which
 // Settings › Brains has in its place (D667). Where the policy names Jean's inference gateway, its free AI is the one way
-// first, at once, in OpenRouter's place, which What matters keeps with the line saying Jean has no tie to it (D784).
+// first, at once, in OpenRouter's place, which What matters keeps with the line saying Jean has no tie to it (D784);
+// credits to buy after it are promised only once the gateway says it sells them.
 import { html, nothing } from 'lit-html'
 import { signal } from '@preact/signals-core'
 import { Element, define } from '../../ui/base.js'
@@ -58,6 +59,16 @@ const back = () => html`<button class="button subtle first-back" @click=${go('st
 /** Jean has no tie to OpenRouter, said where it is offered. */
 const neutral = () => html`<p class="hint">${t('first.neutral', { name: BRAND.name })}</p>`
 const included = () => serviceURL('inference', app.settings.value, app.policy)
+/** Whether Jean's inference gateway sells credits, asked of it once: until it says so, its free AI alone is promised. */
+const sold = signal(false)
+let asked = false
+const sells = (/** @type {string} */ gateway) => {
+  if (!asked) {
+    asked = true
+    void fetch(gateway).then((response) => response.json()).then((out) => { sold.value = Boolean(out?.credits) }, () => {})
+  }
+  return sold.value
+}
 
 function start() {
   const device = fit(), gateway = included()
@@ -65,7 +76,7 @@ function start() {
   return html`${head(t('first.title'))}<p class="lede">${t('first.text', { name: BRAND.name })}</p>
     <button class=${`button primary first-free${gateway ? ' first-included' : ''}`} @click=${() => { if (also.value) sessionStorage.setItem('app.private', '1'); return gateway ? import('../included/included.js').then((module) => module.begin()) : signUp() }}>
       ${t('first.free')} ${gateway ? nothing : icons.external}</button>
-    <p class="hint first-where">${t(gateway ? 'first.includedText' : 'first.freeText', { price })}</p>
+    <p class="hint first-where">${t(gateway ? (sells(gateway) ? 'first.includedText' : 'first.includedFree') : 'first.freeText', { price })}</p>
     ${device ? html`<label class="first-also" for="first-also"><input id="first-also" type="checkbox" .checked=${also.value} @change=${(/** @type {Event} */ e) => { also.value = /** @type {HTMLInputElement} */ (e.target).checked }}>
       <span class="item-text"><strong>${t('first.also')}</strong><small>${t('first.alsoText', { size: formatBytes(device.GEMMA.bytes) })}</small></span></label>` : nothing}
     <ul class="list first-doors">${door('plans')}${door('choose')}</ul>

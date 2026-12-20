@@ -4,6 +4,7 @@
   "first.free": "Kezdés ingyen",
   "first.freeText": "Ingyenes fiók az OpenRouter webhelyén, aztán vissza ide.",
   "first.includedText": "Fiók és kulcs nélkül: kezdésnek ingyen kredit, utána minden nap egy kevés ingyen. További kredit {price} összegtől.",
+  "first.includedFree": "Fiók és kulcs nélkül: kezdésnek ingyen kredit, utána minden nap egy kevés ingyen.",
   "first.also": "Egy privát agyat is kérek ehhez a számítógéphez",
   "first.alsoText": "{size}, a háttérben letöltve, ahhoz, aminek ezen a számítógépen kell maradnia.",
   "first.plans": "Már használom a ChatGPT-t, a Claude-ot, a Geminit vagy a Copilotot",
