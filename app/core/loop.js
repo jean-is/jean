@@ -100,7 +100,7 @@ const KEPT = 12_000
 /** @param {TurnOptions} options */
 export async function runTurn(options) {
   const {
-    brain, apiKey, system, label, meta, signal, maxSteps = 12, retries = RETRIES, stream = defaultStream,
+    brain, apiKey, system, label, meta, signal, maxSteps = 60, retries = RETRIES, stream = defaultStream,
     rule = () => 'ask', askPermission = async () => 'reject_once',
     onUpdate = () => {}, persist = async () => {},
   } = options
