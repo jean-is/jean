@@ -222,6 +222,8 @@ test('the drawer opens beside the conversation or is put away, as the user left 
   const file = test.info().outputPath(download.suggestedFilename())
   await download.saveAs(file)
   const saved = await page.context().newPage()
+  // Its own lines alone, whether or not npm has this version's render package yet (test/export.spec.js draws it with one).
+  await saved.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@jean-is\/render@/, (route) => route.abort('internetdisconnected'))
   await saved.goto(pathToFileURL(file).href)
   await expect(saved.locator('h1')).toHaveText('Plan the month')
   await expect(saved.locator('section p')).toHaveText(['Which day is free? </script>', 'Thursday.'])
