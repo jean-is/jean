@@ -247,6 +247,8 @@ for (const lang of ['ar', 'ja']) {
       [...document.querySelectorAll(`${within} *`)].every((element) => element.scrollWidth <= element.clientWidth + 1 || getComputedStyle(element).display === 'inline')], within)
     const settings = await openSettings(page, words['settings.brains'])
     const part = settings.locator('section.included')
+    // More credits is the first of three, once the gateway has said it sells them, which outside Europe is only asked here.
+    await expect(part.locator('.row .button')).toHaveCount(3)
     await part.locator('.row .button').first().click()
     // The amounts in this language's numbers, each with its credits, the language's own plural.
     const first = await page.evaluate(({ lang, forms }) => forms[new Intl.PluralRules(lang).select(500)].replace('{price}', new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(5))
